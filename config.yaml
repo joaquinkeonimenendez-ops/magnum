@@ -1,0 +1,13 @@
+auto_reject_ignore_count: 3
+current_business_type: plumber
+db_path: data/websiteseller.db
+default_sort: priority_score
+demo_base_url: http://localhost:8000/output
+demo_buffer_size: 10
+demo_expiry_days: 30
+demos_dir: output
+follow_up_default_days: 3
+leads_dir: leads
+photos_dir: data/photos
+template_buffer_size: 5
+templates_dir: templates

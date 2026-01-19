@@ -1,0 +1,332 @@
+"""Demo website builder for generating static HTML sites."""
+
+from pathlib import Path
+from typing import Optional, List
+import shutil
+import logging
+
+from ..database.models import Lead, Demo, DemoStatus, TemplateVariant, Photo, EnrichedData
+from ..database.repository import DemoRepository, LeadRepository, PhotoRepository, TemplateVariantRepository, EnrichedDataRepository
+from ..templates.renderer import TemplateRenderer
+from .slug_generator import generate_slug, generate_demo_url
+from ..enrichment.scraper import GoogleMapsScraper, scrape_lead_sync
+
+logger = logging.getLogger(__name__)
+
+
+class DemoBuilder:
+    """Build static HTML demo websites from templates."""
+
+    def __init__(
+        self,
+        templates_dir: Path,
+        output_dir: Path,
+        demo_base_url: str,
+        business_type: str
+    ):
+        self.templates_dir = templates_dir
+        self.output_dir = output_dir
+        self.demo_base_url = demo_base_url
+        self.business_type = business_type
+        self.renderer = TemplateRenderer(templates_dir)
+
+        # Ensure output directory exists
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+
+    def build_demo(
+        self,
+        lead: Lead,
+        variant: TemplateVariant,
+        photos: Optional[List[Photo]] = None,
+        enriched: Optional[EnrichedData] = None,
+        existing_slugs: Optional[set] = None
+    ) -> Demo:
+        """
+        Build a demo website for a lead using the specified template variant.
+
+        Returns a Demo object with the generated paths and URLs.
+        """
+        # Generate unique slug
+        slug = generate_slug(lead.business_name, lead.city, existing_slugs)
+
+        # Create output directory for this demo
+        demo_output_dir = self.output_dir / self.business_type / slug
+        demo_output_dir.mkdir(parents=True, exist_ok=True)
+
+        # Render HTML
+        html_content = self.renderer.render_template(variant, lead, photos, enriched)
+
+        # Write HTML file
+        html_file = demo_output_dir / "index.html"
+        html_file.write_text(html_content, encoding='utf-8')
+
+        # Copy static assets (CSS, images, etc.)
+        self.renderer.copy_static_assets(variant, demo_output_dir)
+
+        # Copy lead photos if available
+        if photos:
+            self._copy_photos(photos, demo_output_dir)
+
+        # Generate URLs
+        local_url = generate_demo_url(self.demo_base_url, f"{self.business_type}/{slug}")
+
+        # Create Demo object
+        demo = Demo(
+            lead_id=lead.id,
+            template_variant_id=variant.id,
+            slug=slug,
+            output_folder=str(demo_output_dir),
+            local_url=local_url,
+            status=DemoStatus.READY,
+        )
+
+        return demo
+
+    def _copy_photos(self, photos: List[Photo], output_dir: Path) -> None:
+        """Copy photos to demo output directory."""
+        photos_dir = output_dir / "photos"
+        photos_dir.mkdir(exist_ok=True)
+
+        for photo in photos:
+            source = Path(photo.local_path)
+            if source.exists():
+                dest = photos_dir / source.name
+                shutil.copy2(source, dest)
+
+    def build_buffer_demo(
+        self,
+        variant: TemplateVariant,
+        buffer_position: int,
+        placeholder_lead: Optional[Lead] = None
+    ) -> Demo:
+        """
+        Build a buffer demo (not yet assigned to a lead).
+        Uses placeholder data for pre-generation.
+        """
+        if not placeholder_lead:
+            placeholder_lead = Lead(
+                business_name="Your Business Name",
+                city="Your City",
+                phone="(555) 123-4567",
+                address="123 Main Street",
+                rating=5.0,
+                review_count=100,
+            )
+
+        # Generate a unique slug for buffer item
+        slug = f"buffer-{self.business_type}-{buffer_position}"
+
+        demo_output_dir = self.output_dir / self.business_type / slug
+        demo_output_dir.mkdir(parents=True, exist_ok=True)
+
+        html_content = self.renderer.render_template(variant, placeholder_lead)
+        html_file = demo_output_dir / "index.html"
+        html_file.write_text(html_content, encoding='utf-8')
+
+        self.renderer.copy_static_assets(variant, demo_output_dir)
+
+        local_url = generate_demo_url(self.demo_base_url, f"{self.business_type}/{slug}")
+
+        demo = Demo(
+            lead_id=None,
+            template_variant_id=variant.id,
+            slug=slug,
+            output_folder=str(demo_output_dir),
+            local_url=local_url,
+            status=DemoStatus.READY,
+            is_buffer_item=True,
+            buffer_position=buffer_position,
+        )
+
+        return demo
+
+    def regenerate_demo(
+        self,
+        demo: Demo,
+        lead: Lead,
+        variant: TemplateVariant,
+        photos: Optional[List[Photo]] = None,
+        enriched: Optional[EnrichedData] = None
+    ) -> Demo:
+        """Regenerate an existing demo with new lead data (e.g., when assigning buffer demo)."""
+        demo_output_dir = Path(demo.output_folder)
+
+        # Re-render with actual lead data
+        html_content = self.renderer.render_template(variant, lead, photos, enriched)
+        html_file = demo_output_dir / "index.html"
+        html_file.write_text(html_content, encoding='utf-8')
+
+        # Update demo object
+        demo.lead_id = lead.id
+        demo.status = DemoStatus.ASSIGNED
+
+        return demo
+
+    def cleanup_demo(self, demo: Demo) -> bool:
+        """Remove a demo's files from disk."""
+        try:
+            demo_dir = Path(demo.output_folder)
+            if demo_dir.exists():
+                shutil.rmtree(demo_dir)
+            return True
+        except Exception:
+            return False
+
+
+class DemoService:
+    """High-level service for demo management."""
+
+    def __init__(
+        self,
+        demo_repo: DemoRepository,
+        lead_repo: LeadRepository,
+        photo_repo: PhotoRepository,
+        variant_repo: TemplateVariantRepository,
+        builder: DemoBuilder,
+        enriched_repo: EnrichedDataRepository = None,
+        photos_dir: Path = None,
+        business_type: str = None
+    ):
+        self.demo_repo = demo_repo
+        self.lead_repo = lead_repo
+        self.photo_repo = photo_repo
+        self.variant_repo = variant_repo
+        self.builder = builder
+        self.enriched_repo = enriched_repo
+        self.photos_dir = photos_dir
+        self.business_type = business_type
+
+    def get_or_create_demo(self, lead: Lead) -> Demo:
+        """Get existing demo for lead or create a new one."""
+        # Check if lead already has a demo
+        existing = self.demo_repo.get_by_lead(lead.id)
+        if existing:
+            return existing
+
+        # Always enrich first (scrapes Google Maps for photos, hours, etc.)
+        enriched_data = self._enrich_lead_if_needed(lead)
+
+        # Try to assign a buffer demo with enriched data
+        buffer_demo = self.demo_repo.get_next_buffer_item()
+        if buffer_demo:
+            return self._assign_buffer_demo(buffer_demo, lead, enriched_data)
+
+        # No buffer demo available - generate new one
+        return self._generate_new_demo(lead, enriched_data)
+
+    def _enrich_lead_if_needed(self, lead: Lead) -> Optional[EnrichedData]:
+        """
+        Auto-enrich lead from Google Maps if not already enriched.
+        Returns enriched data if available.
+        """
+        # Check if already enriched
+        if self.enriched_repo:
+            existing_enriched = self.enriched_repo.get_by_lead(lead.id)
+            if existing_enriched:
+                return existing_enriched
+
+        # If lead is already marked enriched, just return None (no data)
+        if lead.is_enriched:
+            return None
+
+        # Can't enrich without Google Maps URL
+        if not lead.google_maps_url:
+            logger.debug(f"Lead {lead.id} has no Google Maps URL, skipping enrichment")
+            return None
+
+        # Can't enrich without required dependencies
+        if not self.enriched_repo or not self.photos_dir or not self.business_type:
+            logger.debug("Enrichment dependencies not configured, skipping")
+            return None
+
+        logger.info(f"Auto-enriching lead {lead.id}: {lead.business_name}")
+
+        try:
+            # Scrape Google Maps data
+            result = scrape_lead_sync(
+                maps_url=lead.google_maps_url,
+                lead_id=lead.id,
+                photos_dir=self.photos_dir,
+                business_type=self.business_type
+            )
+
+            if not result.success:
+                logger.warning(f"Enrichment failed for lead {lead.id}: {result.error}")
+                return None
+
+            # Save enriched data
+            enriched = EnrichedData(
+                lead_id=lead.id,
+                hours_json=result.hours,
+                website=result.website,
+                description=result.description,
+                categories=result.categories,
+                photo_count=len(result.photo_urls)
+            )
+            self.enriched_repo.create_or_update(enriched)
+
+            # Download and save photos
+            scraper = GoogleMapsScraper(self.photos_dir, self.business_type)
+            for i, photo_url in enumerate(result.photo_urls):
+                local_path = scraper.download_photo(photo_url, lead.id, i)
+                if local_path:
+                    photo = Photo(
+                        lead_id=lead.id,
+                        photo_url=photo_url,
+                        local_path=local_path,
+                        photo_type='general',
+                        is_primary=(i == 0)
+                    )
+                    self.photo_repo.create(photo)
+
+            # Mark lead as enriched
+            self.lead_repo.mark_enriched(lead.id)
+            lead.is_enriched = True
+
+            logger.info(f"Successfully enriched lead {lead.id} with {len(result.photo_urls)} photos")
+            return enriched
+
+        except Exception as e:
+            logger.error(f"Error enriching lead {lead.id}: {e}")
+            return None
+
+    def _assign_buffer_demo(self, demo: Demo, lead: Lead, enriched: Optional[EnrichedData] = None) -> Demo:
+        """Assign a buffer demo to a lead and regenerate with real data."""
+        variant = self.variant_repo.get_by_id(demo.template_variant_id)
+        photos = self.photo_repo.get_by_lead(lead.id)
+
+        # Regenerate with real lead data and enriched info
+        updated_demo = self.builder.regenerate_demo(demo, lead, variant, photos, enriched)
+
+        # Update in database
+        self.demo_repo.assign_to_lead(demo.id, lead.id)
+        self.lead_repo.update_demo(lead.id, demo.id, updated_demo.local_url)
+
+        # Mark variant as used
+        self.variant_repo.mark_used(variant.id)
+
+        return updated_demo
+
+    def _generate_new_demo(self, lead: Lead, enriched: Optional[EnrichedData] = None) -> Demo:
+        """Generate a new demo for a lead."""
+        # Get least-used variant
+        variant = self.variant_repo.get_least_used()
+        if not variant:
+            raise ValueError("No template variants available")
+
+        photos = self.photo_repo.get_by_lead(lead.id)
+
+        # Build demo with enriched data
+        demo = self.builder.build_demo(lead, variant, photos, enriched)
+
+        # Save to database
+        demo_id = self.demo_repo.create(demo)
+        demo.id = demo_id
+
+        # Update lead
+        self.lead_repo.update_demo(lead.id, demo_id, demo.local_url)
+
+        # Mark variant as used
+        self.variant_repo.mark_used(variant.id)
+
+        return demo

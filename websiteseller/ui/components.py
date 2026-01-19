@@ -1,0 +1,161 @@
+"""Reusable UI components for terminal interface."""
+
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
+from rich import box
+
+from ..database.models import Lead, LeadStatus
+
+
+def create_header(business_type: str) -> Panel:
+    """Create the application header panel."""
+    header_text = Text()
+    header_text.append("Current business type: ", style="dim")
+    header_text.append(business_type.replace('_', ' ').title(), style="bold yellow")
+
+    return Panel(header_text, box=box.ROUNDED, padding=(0, 2))
+
+
+def create_lead_panel(lead: Lead, position: int, total: int, business_type: str) -> Panel:
+    """Create a panel displaying lead details."""
+    table = Table(show_header=False, box=None, padding=(0, 2))
+    table.add_column("Label", style="bold cyan", width=15)
+    table.add_column("Value")
+
+    table.add_row("Business:", lead.business_name)
+    table.add_row("City:", lead.city)
+
+    if lead.rating:
+        stars = "★" * int(lead.rating) + "☆" * (5 - int(lead.rating))
+        rating_str = f"{lead.rating} {stars} ({lead.review_count} reviews)"
+    else:
+        rating_str = f"No rating ({lead.review_count} reviews)"
+    table.add_row("Rating:", rating_str)
+
+    table.add_row("Phone:", lead.phone or "[dim]N/A[/dim]")
+    table.add_row("Address:", lead.address or "[dim]N/A[/dim]")
+    table.add_row("Priority:", f"{lead.priority_score:.2f}")
+
+    if lead.demo_url:
+        table.add_row("Demo URL:", f"[link={lead.demo_url}]{lead.demo_url}[/link]")
+    else:
+        if position <= 10:
+            table.add_row("Demo URL:", f"[dim]Generating... (Buffer position {position})[/dim]")
+        else:
+            table.add_row("Demo URL:", f"[dim]Queued (Position {position - 10})[/dim]")
+
+    # Show ignore history if lead has been ignored before
+    if lead.ignore_count > 0:
+        table.add_row("", "")  # Blank row for spacing
+        table.add_row("Ignored:", f"[grey70]{lead.ignore_count} time(s)[/grey70]")
+        if lead.ignore_history:
+            for i, timestamp in enumerate(lead.ignore_history[-3:], 1):  # Show last 3
+                table.add_row("", f"[dim]  {timestamp}[/dim]")
+
+    title = f"[{business_type.replace('_', ' ').title()}] Lead #{position} of {total}"
+    return Panel(table, title=title, box=box.ROUNDED, padding=(1, 2))
+
+
+def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: int = 0) -> Panel:
+    """Create a panel showing available keyboard shortcuts with highlighting."""
+    table = Table(show_header=False, box=None, padding=(0, 1))
+    table.add_column("Key", width=5)
+    table.add_column("Action", width=35)
+
+    if has_demo:
+        shortcuts = [
+            ("O", "Open Demo", "white"),
+            ("S", "Sold", "green"),
+            ("R", "Rejected", "red"),
+            ("I", "Ignored", "grey62"),
+            ("L", "Later/Follow-up", "blue"),
+            ("A", "Agent CLI", "purple"),
+        ]
+        for i, (key, action, color) in enumerate(shortcuts):
+            if i == selected:
+                table.add_row(f"[black on white] [{key}] [/black on white]", f"[black on white] {action} [/black on white]")
+            else:
+                table.add_row(f"[{color}]\\[{key}][/{color}]", f"[{color}]{action}[/{color}]")
+    elif position <= 10:
+        # Generating (buffer positions 1-10)
+        table.add_row("", "[dim]Wait for demosite to finish generating[/dim]")
+    else:
+        # Queued (positions 11+)
+        if selected == 0:
+            table.add_row("[black on white] [M] [/black on white]", "[black on white] Move to Queue #1 [/black on white]")
+        else:
+            table.add_row("[yellow]\\[M][/yellow]", "[yellow]Move to Queue #1[/yellow]")
+
+    return Panel(table, title="Actions (↑/↓ select, Enter confirm)", box=box.ROUNDED, padding=(0, 1))
+
+
+def create_stats_table(stats: dict) -> Table:
+    """Create a table showing lead statistics."""
+    table = Table(title="Lead Statistics", box=box.ROUNDED)
+    table.add_column("Status", style="cyan")
+    table.add_column("Count", justify="right")
+    table.add_column("Percentage", justify="right")
+
+    total = stats.get('total', 0)
+
+    status_order = ['new', 'sold', 'rejected', 'ignored', 'follow_up']
+    status_colors = {
+        'new': 'white',
+        'sold': 'green',
+        'rejected': 'red',
+        'follow_up': 'blue',
+        'ignored': 'grey62',
+    }
+
+    for status in status_order:
+        count = stats.get(status, 0)
+        pct = (count / total * 100) if total > 0 else 0
+        color = status_colors.get(status, 'white')
+        table.add_row(
+            f"[{color}]{status.replace('_', ' ').title()}[/{color}]",
+            str(count),
+            f"{pct:.1f}%"
+        )
+
+    table.add_row("[bold]Total[/bold]", f"[bold]{total}[/bold]", "100%")
+
+    return table
+
+
+def create_follow_up_table(leads: list) -> Table:
+    """Create a table showing follow-up leads."""
+    table = Table(title="Follow-ups", box=box.ROUNDED)
+    table.add_column("#", style="dim", width=4)
+    table.add_column("Business", style="cyan")
+    table.add_column("Phone")
+    table.add_column("City")
+
+    for i, lead in enumerate(leads, 1):
+        table.add_row(str(i), lead.business_name, lead.phone or "N/A", lead.city or "N/A")
+
+    return table
+
+
+def format_status_badge(status: LeadStatus) -> str:
+    """Format a status as a colored badge."""
+    colors = {
+        LeadStatus.NEW: 'white',
+        LeadStatus.SOLD: 'green',
+        LeadStatus.REJECTED: 'red',
+        LeadStatus.FOLLOW_UP: 'blue',
+        LeadStatus.IGNORED: 'grey62',
+    }
+    color = colors.get(status, 'white')
+    return f"[{color}]{status.value.replace('_', ' ').upper()}[/{color}]"
+
+
+def clear_screen(console: Console) -> None:
+    """Clear the terminal screen."""
+    console.clear()
+
+
+def print_divider(console: Console, char: str = "─") -> None:
+    """Print a horizontal divider."""
+    console.print(char * console.width, style="dim")

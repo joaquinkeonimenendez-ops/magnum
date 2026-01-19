@@ -1,0 +1,31 @@
+# Debug files
+before_click.png
+full_page.html
+hours_html.txt
+monitor_log.txt
+monitor_output.txt
+nul
+
+# Data/runtime files
+data/
+leads/*.csv
+photos/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
