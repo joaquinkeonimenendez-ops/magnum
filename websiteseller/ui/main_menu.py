@@ -74,6 +74,10 @@ class MainMenu:
 
     def _show_menu_options(self, selected: int = 0):
         """Display the main menu options with highlight."""
+        table = Table(show_header=False, box=None, padding=(0, 1))
+        table.add_column("Key", width=5)
+        table.add_column("Action")
+
         options = [
             "Start selling",
             "View follow-ups",
@@ -84,9 +88,11 @@ class MainMenu:
         for i, opt in enumerate(options):
             num = i + 1
             if i == selected:
-                self.console.print(f"[black on white] [{num}] {opt} [/black on white]")
+                table.add_row(f"[black on bright_cyan]\\[{num}][/black on bright_cyan]", f"[black on bright_cyan]{opt}[/black on bright_cyan]")
             else:
-                self.console.print(f"[cyan][{num}][/cyan] {opt}")
+                table.add_row(f"[cyan]\\[{num}][/cyan]", f"{opt}")
+
+        self.console.print(table)
 
     def show(self, selected: int = 0):
         """Display the main menu and return."""
@@ -184,69 +190,92 @@ class MainMenu:
 
     def _switch_business_type(self):
         """Switch to a different business type or create a new one."""
-        clear_screen(self.console)
-        self._show_header()
-
-        self.console.print(Panel("Switch Business Type", box=box.ROUNDED))
-        self.console.print()
-
         business_types = self.bt_repo.get_all()
+        selected = 0
+        # Options: all business types + create new + remove
+        option_count = len(business_types) + 2
 
-        # Show the nice table
-        table = Table(box=box.ROUNDED)
-        table.add_column("#", style="dim", width=4)
-        table.add_column("Name", style="cyan")
-        table.add_column("New", justify="right")
-        table.add_column("Sold", justify="right")
-        table.add_column("Total", justify="right")
+        while True:
+            clear_screen(self.console)
+            self._show_header()
 
-        for i, bt in enumerate(business_types, 1):
-            stats = self.bt_repo.get_stats(bt.name)
-            marker = " ◄" if bt.name == self.current_business_type.name else ""
-            table.add_row(
-                str(i),
-                bt.display_name + marker,
-                str(stats.get('new', 0)),
-                str(stats.get('sold', 0)),
-                str(stats.get('total', 0))
-            )
+            self.console.print(Panel("Switch Business Type", box=box.ROUNDED))
+            self.console.print()
 
-        table.add_row("c", "Create new...", "", "", "")
-        table.add_row("r", "Remove business type...", "", "", "")
+            # Build menu table
+            table = Table(show_header=False, box=None, padding=(0, 1))
+            table.add_column("Key", width=5)
+            table.add_column("Name", width=25)
+            table.add_column("Stats", width=30)
 
-        self.console.print(table)
-        self.console.print()
+            for i, bt in enumerate(business_types):
+                stats = self.bt_repo.get_stats(bt.name)
+                marker = " ◄" if bt.name == self.current_business_type.name else ""
+                name = f"{bt.display_name}{marker}"
+                stats_str = f"New: {stats.get('new', 0)}  Sold: {stats.get('sold', 0)}  Total: {stats.get('total', 0)}"
 
-        # Build choices for questionary
-        choices = []
-        for bt in business_types:
-            choices.append(questionary.Choice(title=bt.display_name, value=bt.name))
-        choices.append(questionary.Choice(title="Create new...", value="__create_new__", shortcut_key="c"))
-        choices.append(questionary.Choice(title="Remove business type...", value="__remove__", shortcut_key="r"))
+                if i == selected:
+                    table.add_row(
+                        f"[black on bright_cyan]\\[{i+1}][/black on bright_cyan]",
+                        f"[black on bright_cyan]{name}[/black on bright_cyan]",
+                        f"[black on bright_cyan]{stats_str}[/black on bright_cyan]"
+                    )
+                else:
+                    table.add_row(f"[cyan]\\[{i+1}][/cyan]", name, f"[dim]{stats_str}[/dim]")
 
-        result = questionary.select(
-            "Select (Esc to cancel):",
-            choices=choices,
-            use_shortcuts=True,
-            use_arrow_keys=True,
-        ).ask()
+            # Create new option
+            create_idx = len(business_types)
+            if selected == create_idx:
+                table.add_row(
+                    f"[black on bright_cyan]\\[C][/black on bright_cyan]",
+                    f"[black on bright_cyan]Create new...[/black on bright_cyan]",
+                    ""
+                )
+            else:
+                table.add_row(f"[cyan]\\[C][/cyan]", "Create new...", "")
 
-        if result is None:
-            return
+            # Remove option
+            remove_idx = len(business_types) + 1
+            if selected == remove_idx:
+                table.add_row(
+                    f"[white on red]\\[R][/white on red]",
+                    f"[white on red]Remove business type...[/white on red]",
+                    ""
+                )
+            else:
+                table.add_row(f"[red]\\[R][/red]", "[red]Remove business type...[/red]", "")
 
-        if result == "__create_new__":
-            self._create_business_type()
-            return
+            self.console.print(table)
+            self.console.print()
+            self.console.print("[dim]↑/↓ to move, Enter to select, Esc to cancel[/dim]")
 
-        if result == "__remove__":
-            self._remove_business_type()
-            return
+            key = self._get_keypress()
 
-        bt = self.bt_repo.get_by_name(result)
-        if bt:
-            self._current_business_type = bt
-            self.config.current_business_type = bt.name
-            self.console.print(f"\n[green]Switched to {bt.display_name}[/green]")
+            if key == 'escape':
+                return
+            elif key == 'up':
+                selected = (selected - 1) % option_count
+            elif key == 'down':
+                selected = (selected + 1) % option_count
+            elif key == 'enter':
+                if selected < len(business_types):
+                    bt = business_types[selected]
+                    self._current_business_type = bt
+                    self.config.current_business_type = bt.name
+                    self.console.print(f"\n[green]Switched to {bt.display_name}[/green]")
+                    return
+                elif selected == create_idx:
+                    self._create_business_type()
+                    return
+                elif selected == remove_idx:
+                    self._remove_business_type()
+                    return
+            elif key == 'c':
+                selected = create_idx
+            elif key == 'r':
+                selected = remove_idx
+            elif key.isdigit() and 1 <= int(key) <= len(business_types):
+                selected = int(key) - 1
 
     def _create_business_type(self):
         """Create a new business type."""
@@ -283,9 +312,6 @@ class MainMenu:
 
     def _remove_business_type(self):
         """Remove a business type and all its data."""
-        clear_screen(self.console)
-        self._show_header()
-
         business_types = self.bt_repo.get_all()
 
         if len(business_types) <= 1:
@@ -293,41 +319,70 @@ class MainMenu:
             Prompt.ask("Press Enter to continue")
             return
 
-        # Build choices - exclude current if it's the only option
-        choices = []
-        for bt in business_types:
-            stats = self.bt_repo.get_stats(bt.name)
-            current = " (current)" if bt.name == self.current_business_type.name else ""
-            label = f"{bt.display_name}{current} - {stats.get('total', 0)} leads"
-            choices.append(questionary.Choice(title=label, value=bt.name))
+        selected = 0
+        option_count = len(business_types)
 
-        result = questionary.select(
-            "Select business type to remove (Esc to cancel):",
-            choices=choices,
-            use_shortcuts=True,
-            use_arrow_keys=True,
-        ).ask()
+        while True:
+            clear_screen(self.console)
+            self._show_header()
 
-        if result is None:
-            return
+            self.console.print(Panel("[red]Remove Business Type[/red]", box=box.ROUNDED))
+            self.console.print()
 
-        bt = self.bt_repo.get_by_name(result)
-        stats = self.bt_repo.get_stats(result)
-        total = stats.get('total', 0)
+            # Build menu table
+            table = Table(show_header=False, box=None, padding=(0, 1))
+            table.add_column("Key", width=5)
+            table.add_column("Name", width=25)
+            table.add_column("Stats", width=20)
 
-        self.console.print(f"\n[red]Warning:[/red] This will permanently delete [yellow]{bt.display_name}[/yellow] and all [cyan]{total}[/cyan] leads.")
-        if not Confirm.ask("Are you sure?", default=False):
-            return
+            for i, bt in enumerate(business_types):
+                stats = self.bt_repo.get_stats(bt.name)
+                marker = " (current)" if bt.name == self.current_business_type.name else ""
+                name = f"{bt.display_name}{marker}"
+                stats_str = f"{stats.get('total', 0)} leads"
 
-        # If removing current business type, switch to another first
-        if result == self.current_business_type.name:
-            other = next(b for b in business_types if b.name != result)
-            self._current_business_type = other
-            self.config.current_business_type = other.name
+                if i == selected:
+                    table.add_row(
+                        f"[white on red]\\[{i+1}][/white on red]",
+                        f"[white on red]{name}[/white on red]",
+                        f"[white on red]{stats_str}[/white on red]"
+                    )
+                else:
+                    table.add_row(f"[red]\\[{i+1}][/red]", name, f"[dim]{stats_str}[/dim]")
 
-        # Remove the business type
-        self.schema.remove_business_type(result)
-        self.console.print(f"[green]Removed {bt.display_name}.[/green]")
+            self.console.print(table)
+            self.console.print()
+            self.console.print("[dim]↑/↓ to move, Enter to select, Esc to cancel[/dim]")
+
+            key = self._get_keypress()
+
+            if key == 'escape':
+                return
+            elif key == 'up':
+                selected = (selected - 1) % option_count
+            elif key == 'down':
+                selected = (selected + 1) % option_count
+            elif key == 'enter':
+                bt = business_types[selected]
+                stats = self.bt_repo.get_stats(bt.name)
+                total = stats.get('total', 0)
+
+                self.console.print(f"\n[red]Warning:[/red] This will permanently delete [yellow]{bt.display_name}[/yellow] and all [bright_cyan]{total}[/bright_cyan] leads.")
+                if not Confirm.ask("Are you sure?", default=False):
+                    return
+
+                # If removing current business type, switch to another first
+                if bt.name == self.current_business_type.name:
+                    other = next(b for b in business_types if b.name != bt.name)
+                    self._current_business_type = other
+                    self.config.current_business_type = other.name
+
+                # Remove the business type
+                self.schema.remove_business_type(bt.name)
+                self.console.print(f"[green]Removed {bt.display_name}.[/green]")
+                return
+            elif key.isdigit() and 1 <= int(key) <= len(business_types):
+                selected = int(key) - 1
 
     def _get_keypress(self) -> str:
         """Get a single keypress, returning arrow keys and special keys."""

@@ -218,8 +218,8 @@ class SalesMode:
             else:
                 webbrowser.open(self.current_lead.demo_url)
 
-    def _handle_edit_with_claude(self):
-        """Spawn Claude Code CLI in the demo's directory."""
+    def _handle_edit_with_codex(self):
+        """Spawn Codex CLI in the demo's directory."""
         if not self.current_lead.demo_id:
             self.console.print("[yellow]No demo available for this lead.[/yellow]")
             return
@@ -234,24 +234,24 @@ class SalesMode:
             self.console.print(f"[red]Demo folder does not exist: {demo_path}[/red]")
             return
 
-        self.console.print(f"[cyan]Launching Claude Code in {demo_path}...[/cyan]")
+        self.console.print(f"[cyan]Launching Codex in {demo_path}...[/cyan]")
 
         try:
             if os.name == 'nt':
                 subprocess.Popen(
-                    ["cmd", "/k", "claude"],
+                    ["cmd", "/k", "codex"],
                     cwd=str(demo_path),
                     creationflags=subprocess.CREATE_NEW_CONSOLE
                 )
             else:
                 subprocess.Popen(
-                    ["claude"],
+                    ["codex"],
                     cwd=str(demo_path),
                     start_new_session=True
                 )
-            self.console.print("[green]Claude Code launched in new terminal.[/green]")
+            self.console.print("[green]Codex launched in new terminal.[/green]")
         except Exception as e:
-            self.console.print(f"[red]Failed to launch Claude Code: {e}[/red]")
+            self.console.print(f"[red]Failed to launch Codex: {e}[/red]")
 
     def _get_keypress(self) -> str:
         """Get a single keypress, handling arrow keys and escape on Windows."""
@@ -334,7 +334,7 @@ class SalesMode:
             self._handle_rejected,
             self._handle_ignored,
             self._handle_later,
-            self._handle_edit_with_claude,
+            self._handle_edit_with_codex,
         ]
         if 0 <= self.selected_action < len(actions):
             actions[self.selected_action]()
@@ -509,7 +509,7 @@ class FollowUpMode:
 
         for i, (key, action, color) in enumerate(shortcuts):
             if i == self.selected_action:
-                table.add_row(f"[black on white] [{key}] [/black on white]", f"[black on white] {action} [/black on white]")
+                table.add_row(f"[black on bright_cyan]\\[{key}][/black on bright_cyan]", f"[black on bright_cyan]{action}[/black on bright_cyan]")
             else:
                 table.add_row(f"[{color}]\\[{key}][/{color}]", f"[{color}]{action}[/{color}]")
 
@@ -574,8 +574,8 @@ class FollowUpMode:
         else:
             self.console.print("[yellow]No demo URL available for this lead.[/yellow]")
 
-    def _handle_edit_with_claude(self):
-        """Spawn Claude Code CLI in the demo's directory."""
+    def _handle_edit_with_codex(self):
+        """Spawn Codex CLI in the demo's directory."""
         if not self.current_lead.demo_id:
             self.console.print("[yellow]No demo available for this lead.[/yellow]")
             return
@@ -590,24 +590,24 @@ class FollowUpMode:
             self.console.print(f"[red]Demo folder does not exist: {demo_path}[/red]")
             return
 
-        self.console.print(f"[cyan]Launching Claude Code in {demo_path}...[/cyan]")
+        self.console.print(f"[cyan]Launching Codex in {demo_path}...[/cyan]")
 
         try:
             if os.name == 'nt':
                 subprocess.Popen(
-                    ["cmd", "/k", "claude"],
+                    ["cmd", "/k", "codex"],
                     cwd=str(demo_path),
                     creationflags=subprocess.CREATE_NEW_CONSOLE
                 )
             else:
                 subprocess.Popen(
-                    ["claude"],
+                    ["codex"],
                     cwd=str(demo_path),
                     start_new_session=True
                 )
-            self.console.print("[green]Claude Code launched in new terminal.[/green]")
+            self.console.print("[green]Codex launched in new terminal.[/green]")
         except Exception as e:
-            self.console.print(f"[red]Failed to launch Claude Code: {e}[/red]")
+            self.console.print(f"[red]Failed to launch Codex: {e}[/red]")
 
     def _handle_sold(self):
         """Mark lead as sold."""
@@ -638,7 +638,7 @@ class FollowUpMode:
             self._handle_sold,
             self._handle_rejected,
             self._handle_ignored,
-            self._handle_edit_with_claude,
+            self._handle_edit_with_codex,
         ]
         if 0 <= self.selected_action < len(actions):
             actions[self.selected_action]()

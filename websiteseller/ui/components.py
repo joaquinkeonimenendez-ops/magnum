@@ -75,7 +75,7 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
         ]
         for i, (key, action, color) in enumerate(shortcuts):
             if i == selected:
-                table.add_row(f"[black on white] [{key}] [/black on white]", f"[black on white] {action} [/black on white]")
+                table.add_row(f"[black on bright_cyan]\\[{key}][/black on bright_cyan]", f"[black on bright_cyan]{action}[/black on bright_cyan]")
             else:
                 table.add_row(f"[{color}]\\[{key}][/{color}]", f"[{color}]{action}[/{color}]")
     elif position <= 10:
@@ -84,7 +84,7 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
     else:
         # Queued (positions 11+)
         if selected == 0:
-            table.add_row("[black on white] [M] [/black on white]", "[black on white] Move to Queue #1 [/black on white]")
+            table.add_row("[black on bright_cyan]\\[M][/black on bright_cyan]", "[black on bright_cyan] Move to Queue #1 [/black on bright_cyan]")
         else:
             table.add_row("[yellow]\\[M][/yellow]", "[yellow]Move to Queue #1[/yellow]")
 
