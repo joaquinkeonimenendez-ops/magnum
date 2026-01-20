@@ -24,6 +24,7 @@ class SchemaManager:
         self._create_global_tables()
         self._create_default_business_types()
         self._migrate_template_variants()
+        self._auto_assign_queue_positions()
 
     def _create_global_tables(self) -> None:
         """Create global tables (not per business type)."""
@@ -186,6 +187,8 @@ class SchemaManager:
                     ),
                     assigned_demo_id INTEGER,
                     retired_at TIMESTAMP,
+                    queue_position INTEGER,
+                    retired_to_customer TEXT,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -221,6 +224,7 @@ class SchemaManager:
                     ),
                     is_buffer_item INTEGER DEFAULT 0,
                     buffer_position INTEGER,
+                    demo_type TEXT DEFAULT 'primary',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     assigned_at TIMESTAMP,
                     FOREIGN KEY (lead_id) REFERENCES leads_{name}(id),
@@ -324,6 +328,35 @@ class SchemaManager:
                 except Exception:
                     pass
 
+            if 'queue_position' not in column_names:
+                try:
+                    self.db.execute(f"ALTER TABLE {table} ADD COLUMN queue_position INTEGER")
+                    self.db.commit()
+                except Exception:
+                    pass
+
+            if 'retired_to_customer' not in column_names:
+                try:
+                    self.db.execute(f"ALTER TABLE {table} ADD COLUMN retired_to_customer TEXT")
+                    self.db.commit()
+                except Exception:
+                    pass
+
+            # Migrate demos table
+            demos_table = f"demos_{bt['name']}"
+            if not self.table_exists(demos_table):
+                continue
+
+            demos_columns = self.db.fetchall(f"PRAGMA table_info({demos_table})")
+            demos_column_names = {col['name'] for col in demos_columns}
+
+            if 'demo_type' not in demos_column_names:
+                try:
+                    self.db.execute(f"ALTER TABLE {demos_table} ADD COLUMN demo_type TEXT DEFAULT 'primary'")
+                    self.db.commit()
+                except Exception:
+                    pass
+
     def get_business_types(self) -> List[dict]:
         """Get all registered business types."""
         return self.db.fetchall(
@@ -358,3 +391,67 @@ class SchemaManager:
             (table_name,)
         )
         return result is not None
+
+    def _auto_assign_queue_positions(self) -> None:
+        """
+        Automatically assign queue positions to variants.
+        Available variants get sequential positions 1, 2, 3... based on variant number order.
+        E.g., if variant_1 is retired and we have variant_2, 3, 4, 5:
+        - variant_2 gets position 1
+        - variant_3 gets position 2
+        - variant_4 gets position 3
+        - variant_5 gets position 4
+        Runs on every startup to handle sales and new variants.
+        """
+        import re
+
+        # Get all business types
+        business_types = self.db.fetchall(
+            "SELECT name FROM business_types WHERE is_active = 1"
+        )
+
+        for bt in business_types:
+            business_type = bt['name']
+            variants_table = f"template_variants_{business_type}"
+            demos_table = f"demos_{business_type}"
+
+            # Check if tables exist
+            if not self.table_exists(variants_table):
+                continue
+
+            # Get all available variants
+            variants = self.db.fetchall(f"""
+                SELECT id, variant_name
+                FROM {variants_table}
+                WHERE status = 'available'
+            """)
+
+            # Extract numbers and sort by variant number
+            variant_list = []
+            for variant in variants:
+                match = re.search(r'variant_(\d+)', variant['variant_name'])
+                if match:
+                    num = int(match.group(1))
+                    variant_list.append((num, variant['id']))
+
+            # Sort by variant number (lowest first)
+            variant_list.sort()
+
+            # Assign sequential queue positions starting from 1
+            for queue_pos, (variant_num, variant_id) in enumerate(variant_list, start=1):
+                self.db.execute(f"""
+                    UPDATE {variants_table}
+                    SET queue_position = ?
+                    WHERE id = ?
+                """, (queue_pos, variant_id))
+
+            self.db.commit()
+
+            # Set demo_type='primary' for any demos that don't have it set
+            if self.table_exists(demos_table):
+                self.db.execute(f"""
+                    UPDATE {demos_table}
+                    SET demo_type = 'primary'
+                    WHERE demo_type IS NULL OR demo_type = ''
+                """)
+                self.db.commit()

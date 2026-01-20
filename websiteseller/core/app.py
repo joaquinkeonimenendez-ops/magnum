@@ -2,6 +2,8 @@
 
 from typing import Optional, List
 import logging
+import sys
+import subprocess
 
 from rich.console import Console
 from rich.prompt import Prompt, Confirm
@@ -219,13 +221,22 @@ class Application:
         buffer_manager = self._get_buffer_manager(bt.name)
         buffer_manager.start()
 
+        # Get builder for rotation system
+        builder = DemoBuilder(
+            templates_dir=self.config.templates_dir,
+            output_dir=self.config.demos_dir,
+            demo_base_url=self.config.demo_base_url,
+            business_type=bt.name
+        )
+
         # Launch sales mode
         sales_mode = SalesMode(
             self.db,
             bt,
             auto_reject_ignore_count=self.config.auto_reject_ignore_count,
             demo_service=demo_service,
-            hosting_service=self.hosting_service
+            hosting_service=self.hosting_service,
+            builder=builder
         )
         sales_mode.run()
 
@@ -275,10 +286,12 @@ class Application:
 
     def _start_variant_workers_if_needed(self):
         """Start variant workers only if there are pending jobs."""
-        queue_repo = VariantGenerationQueueRepository(self.db)
-        pending = queue_repo.get_pending_count()
-        if pending > 0 and not self.variant_generator.is_running:
-            self.variant_generator.start()
+        # DISABLED: Variant generation paused for testing rotation functionality
+        # queue_repo = VariantGenerationQueueRepository(self.db)
+        # pending = queue_repo.get_pending_count()
+        # if pending > 0 and not self.variant_generator.is_running:
+        #     self.variant_generator.start()
+        pass
 
     def _stop_variant_workers(self):
         """Stop variant workers and kill any running Claude subprocesses."""
@@ -326,9 +339,29 @@ class Application:
         # Stop variant generator workers
         self.variant_generator.stop()
 
-        # Kill any tracked Claude processes
+        # Kill any tracked Claude processes (to save credits)
         process_manager = get_process_manager()
-        process_manager.kill_all(timeout=5.0)
+        killed_count = process_manager.kill_all(timeout=5.0)
+        if killed_count > 0:
+            self.console.print(f"[yellow]Killed {killed_count} lingering Claude process(es) to save credits[/yellow]")
+
+        # Also check for untracked Claude processes (Windows-specific)
+        if sys.platform == 'win32':
+            try:
+                result = subprocess.run(
+                    'tasklist /FI "IMAGENAME eq claude.exe" /NH',
+                    shell=True,
+                    capture_output=True,
+                    text=True,
+                    timeout=5
+                )
+                if result.returncode == 0 and 'claude.exe' in result.stdout:
+                    self.console.print(f"[red]Warning: Found untracked Claude processes! Killing them...[/red]")
+                    subprocess.run('taskkill /F /IM claude.exe', shell=True, capture_output=True, timeout=5)
+                    self.console.print(f"[yellow]Killed untracked Claude processes to save credits[/yellow]")
+            except Exception:
+                pass
+
         time.sleep(0.5)  # Give processes time to release handles
 
         # Clean up incomplete variants (in-progress when we exit)

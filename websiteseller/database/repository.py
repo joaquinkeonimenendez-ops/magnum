@@ -573,6 +573,50 @@ class TemplateVariantRepository:
         self.db.commit()
         return count
 
+    def get_active(self) -> Optional[TemplateVariant]:
+        """Get the active variant (queue_position=1)."""
+        row = self.db.fetchone(f"""
+            SELECT * FROM {self.table}
+            WHERE queue_position = 1
+            LIMIT 1
+        """)
+        return TemplateVariant.from_row(row) if row else None
+
+    def get_next(self) -> Optional[TemplateVariant]:
+        """Get the next variant in queue (queue_position=2)."""
+        row = self.db.fetchone(f"""
+            SELECT * FROM {self.table}
+            WHERE queue_position = 2
+            LIMIT 1
+        """)
+        return TemplateVariant.from_row(row) if row else None
+
+    def retire_and_shift(self, variant_id: int, customer_name: str) -> bool:
+        """
+        Retire a variant and shift queue positions.
+        Sets variant as retired and shifts all queue positions down by 1.
+        Returns True if successful.
+        """
+        with self.db.transaction() as conn:
+            # Retire the variant
+            conn.execute(f"""
+                UPDATE {self.table}
+                SET status = 'retired',
+                    retired_to_customer = ?,
+                    retired_at = ?,
+                    queue_position = NULL
+                WHERE id = ?
+            """, (customer_name, datetime.now().isoformat(), variant_id))
+
+            # Shift all queue positions down by 1
+            conn.execute(f"""
+                UPDATE {self.table}
+                SET queue_position = queue_position - 1
+                WHERE queue_position > 1
+            """)
+
+        return True
+
 
 class DemoRepository:
     """Repository for demo operations."""
@@ -628,12 +672,13 @@ class DemoRepository:
         cursor = self.db.execute(f"""
             INSERT INTO {self.table}
             (lead_id, template_variant_id, slug, output_folder, local_url,
-             public_url, status, is_buffer_item, buffer_position)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+             public_url, status, is_buffer_item, buffer_position, demo_type)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             demo.lead_id, demo.template_variant_id, demo.slug,
             demo.output_folder, demo.local_url, demo.public_url,
-            demo.status.value, int(demo.is_buffer_item), demo.buffer_position
+            demo.status.value, int(demo.is_buffer_item), demo.buffer_position,
+            demo.demo_type
         ))
         self.db.commit()
         return cursor.lastrowid
@@ -678,6 +723,71 @@ class DemoRepository:
         self.db.execute(f"DELETE FROM {self.table}")
         self.db.commit()
         return count
+
+    def get_primary_for_lead(self, lead_id: int) -> Optional[Demo]:
+        """Get primary demo for a lead."""
+        row = self.db.fetchone(f"""
+            SELECT * FROM {self.table}
+            WHERE lead_id = ? AND demo_type = 'primary'
+            LIMIT 1
+        """, (lead_id,))
+        return Demo.from_row(row) if row else None
+
+    def get_backup_for_lead(self, lead_id: int) -> Optional[Demo]:
+        """Get backup demo for a lead."""
+        row = self.db.fetchone(f"""
+            SELECT * FROM {self.table}
+            WHERE lead_id = ? AND demo_type = 'backup'
+            LIMIT 1
+        """, (lead_id,))
+        return Demo.from_row(row) if row else None
+
+    def promote_backup(self, lead_id: int) -> bool:
+        """Promote backup demo to primary for a lead. Returns True if successful."""
+        # Update both demo_type and slug (remove "-backup" suffix)
+        result = self.db.execute(f"""
+            UPDATE {self.table}
+            SET demo_type = 'primary',
+                slug = REPLACE(slug, '-backup', '')
+            WHERE lead_id = ? AND demo_type = 'backup'
+        """, (lead_id,))
+        self.db.commit()
+        return result.rowcount > 0
+
+    def delete_primaries_by_variant(self, variant_id: int) -> List[int]:
+        """
+        Delete all primary demos using a specific variant.
+        Returns list of affected lead_ids.
+        """
+        # First get the affected lead IDs
+        rows = self.db.fetchall(f"""
+            SELECT lead_id FROM {self.table}
+            WHERE template_variant_id = ? AND demo_type = 'primary' AND lead_id IS NOT NULL
+        """, (variant_id,))
+        lead_ids = [row['lead_id'] for row in rows]
+
+        # Delete the demos
+        self.db.execute(f"""
+            DELETE FROM {self.table}
+            WHERE template_variant_id = ? AND demo_type = 'primary'
+        """, (variant_id,))
+        self.db.commit()
+
+        return lead_ids
+
+    def get_leads_needing_backups(self) -> List[int]:
+        """Get lead IDs that have a primary demo but no backup demo."""
+        rows = self.db.fetchall(f"""
+            SELECT DISTINCT d1.lead_id
+            FROM {self.table} d1
+            WHERE d1.demo_type = 'primary'
+              AND d1.lead_id IS NOT NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM {self.table} d2
+                  WHERE d2.lead_id = d1.lead_id AND d2.demo_type = 'backup'
+              )
+        """)
+        return [row['lead_id'] for row in rows]
 
 
 class PhotoRepository:

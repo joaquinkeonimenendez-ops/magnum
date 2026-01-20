@@ -78,6 +78,9 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
                 table.add_row(f"[black on bright_cyan]\\[{key}][/black on bright_cyan]", f"[black on bright_cyan]{action}[/black on bright_cyan]")
             else:
                 table.add_row(f"[{color}]\\[{key}][/{color}]", f"[{color}]{action}[/{color}]")
+
+        # DEBUG: Add backup demo shortcut (not selectable with arrows, just press B)
+        table.add_row(f"[dim]\\[B][/dim]", f"[dim]Open Backup (DEBUG)[/dim]")
     elif position <= 10:
         # Generating (buffer positions 1-10)
         table.add_row("", "[dim]Wait for demosite to finish generating[/dim]")

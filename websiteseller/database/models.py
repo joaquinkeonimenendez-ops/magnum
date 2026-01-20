@@ -157,6 +157,8 @@ class TemplateVariant:
     status: VariantStatus = VariantStatus.AVAILABLE
     assigned_demo_id: Optional[int] = None
     retired_at: Optional[datetime] = None
+    queue_position: Optional[int] = None
+    retired_to_customer: Optional[str] = None
     created_at: Optional[datetime] = None
 
     @property
@@ -191,6 +193,8 @@ class TemplateVariant:
             status=status,
             assigned_demo_id=row.get('assigned_demo_id'),
             retired_at=row.get('retired_at'),
+            queue_position=row.get('queue_position'),
+            retired_to_customer=row.get('retired_to_customer'),
             created_at=row.get('created_at'),
         )
 
@@ -233,6 +237,7 @@ class Demo:
     status: DemoStatus = DemoStatus.PENDING
     is_buffer_item: bool = False
     buffer_position: Optional[int] = None
+    demo_type: str = 'primary'
     created_at: Optional[datetime] = None
     assigned_at: Optional[datetime] = None
 
@@ -250,6 +255,7 @@ class Demo:
             status=DemoStatus(row.get('status', 'pending')),
             is_buffer_item=bool(row.get('is_buffer_item', 0)),
             buffer_position=row.get('buffer_position'),
+            demo_type=row.get('demo_type', 'primary'),
             created_at=row.get('created_at'),
             assigned_at=row.get('assigned_at'),
         )

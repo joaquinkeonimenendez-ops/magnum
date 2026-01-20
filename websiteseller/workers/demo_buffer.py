@@ -42,58 +42,113 @@ def demo_buffer_worker(
 
     while not stop_event.is_set():
         try:
-            # Check how many pending leads need demos (only top N in queue)
-            leads_without_demos = lead_repo.get_pending_without_demos(buffer_size=target_size)
+            # Get active and backup variants (queue_position 1 and 2)
+            active_variant = variant_repo.get_active()
+            backup_variant = variant_repo.get_next()
 
-            # If buffer is full (no leads need demos), wait and check again
-            if not leads_without_demos:
-                stop_event.wait(timeout=check_interval)
-                continue
+            if not active_variant or not backup_variant:
+                # No variants available, skip this iteration
+                pass
+            else:
+                # Check how many pending leads need demos (only top N in queue)
+                leads_without_demos = lead_repo.get_pending_without_demos(buffer_size=target_size)
 
-            # Each worker picks a different lead based on its ID to work in parallel
-            lead_index = worker_id % len(leads_without_demos)
-            lead = leads_without_demos[lead_index]
+                # If buffer is full (no leads need demos), skip this iteration
+                if not leads_without_demos:
+                    pass
+                # Simple strategy: Each worker picks the lead at index = worker_id
+                # If there are 3 leads, workers 0-2 work, workers 3-4 skip
+                # If there are 7 leads, workers 0-4 work on first 5, then workers 0-1 work on remaining 2
+                elif worker_id >= len(leads_without_demos):
+                    pass  # This worker is not needed for this batch
+                else:
+                    # Pick the lead at this worker's index
+                    lead = leads_without_demos[worker_id]
 
-            # Double-check lead doesn't already have a demo
-            existing = demo_repo.get_by_lead(lead.id)
-            if existing:
-                continue
+                    # Check if lead already has primary and backup demos
+                    primary_demo = demo_repo.get_primary_for_lead(lead.id)
+                    backup_demo = demo_repo.get_backup_for_lead(lead.id)
 
-            # Get template variant
-            variant = variant_repo.get_least_used()
-            if not variant:
-                stop_event.wait(timeout=check_interval)
-                continue
+                    if primary_demo and backup_demo:
+                        pass  # Lead already has both demos, skip to next iteration
 
-            # Enrich lead if possible (scrape Google Maps for photos)
-            enriched = None
-            if photos_dir and lead.google_maps_url and not lead.is_enriched:
-                enriched, was_ignored = _enrich_lead(
-                    lead, photos_dir, business_type,
-                    lead_repo, photo_repo, enriched_repo
-                )
-                if was_ignored:
-                    continue  # Skip this lead, it was auto-ignored
+                    # Enrich lead if possible (scrape Google Maps for photos)
+                    elif photos_dir and lead.google_maps_url and not lead.is_enriched:
+                        enriched, was_ignored = _enrich_lead(
+                            lead, photos_dir, business_type,
+                            lead_repo, photo_repo, enriched_repo
+                        )
+                        if was_ignored:
+                            pass  # Skip this lead, it was auto-ignored
+                        else:
+                            # RE-CHECK after enrichment (race condition: another worker may have built demos during the 30s scrape)
+                            primary_demo = demo_repo.get_primary_for_lead(lead.id)
+                            backup_demo = demo_repo.get_backup_for_lead(lead.id)
 
-            # Get photos for the lead (may have been added by enrichment)
-            photos = photo_repo.get_by_lead(lead.id)
+                            if primary_demo and backup_demo:
+                                pass  # Another worker already created demos during enrichment
+                            else:
+                                # Get photos for the lead (may have been added by enrichment)
+                                photos = photo_repo.get_by_lead(lead.id)
 
-            # Build demo with lead's actual data
-            try:
-                demo = builder.build_demo(lead, variant, photos, enriched)
-                demo_id = demo_repo.create(demo)
-                lead_repo.update_demo(lead.id, demo_id, demo.local_url)
-                variant_repo.mark_used(variant.id)
-            except Exception as e:
-                # Handle duplicate key error gracefully (race condition)
-                if "UNIQUE constraint" not in str(e):
-                    pass  # Silently skip errors
+                                # Build primary demo if needed
+                                if not primary_demo:
+                                    try:
+                                        primary_demo = builder.build_demo(lead, active_variant, photos, enriched, demo_type='primary')
+                                        demo_id = demo_repo.create(primary_demo)
+                                        lead_repo.update_demo(lead.id, demo_id, primary_demo.local_url)
+                                        variant_repo.mark_used(active_variant.id)
+                                    except Exception as e:
+                                        # Handle duplicate key error gracefully (race condition between workers)
+                                        if "UNIQUE constraint" in str(e):
+                                            pass  # Another worker already created this demo
+                                        # Silently skip other errors (outer try-except will catch)
+
+                                # Build backup demo if needed
+                                if not backup_demo:
+                                    try:
+                                        backup_demo = builder.build_demo(lead, backup_variant, photos, enriched, demo_type='backup')
+                                        demo_repo.create(backup_demo)
+                                        variant_repo.mark_used(backup_variant.id)
+                                    except Exception as e:
+                                        # Handle duplicate key error gracefully (race condition between workers)
+                                        if "UNIQUE constraint" in str(e):
+                                            pass  # Another worker already created this demo
+                                        # Silently skip other errors (outer try-except will catch)
+                    else:
+                        # Lead doesn't need enrichment, just build demos
+                        photos = photo_repo.get_by_lead(lead.id)
+
+                        # Build primary demo if needed
+                        if not primary_demo:
+                            try:
+                                primary_demo = builder.build_demo(lead, active_variant, photos, None, demo_type='primary')
+                                demo_id = demo_repo.create(primary_demo)
+                                lead_repo.update_demo(lead.id, demo_id, primary_demo.local_url)
+                                variant_repo.mark_used(active_variant.id)
+                            except Exception as e:
+                                # Handle duplicate key error gracefully (race condition between workers)
+                                if "UNIQUE constraint" in str(e):
+                                    pass  # Another worker already created this demo
+                                # Silently skip other errors (outer try-except will catch)
+
+                        # Build backup demo if needed
+                        if not backup_demo:
+                            try:
+                                backup_demo = builder.build_demo(lead, backup_variant, photos, None, demo_type='backup')
+                                demo_repo.create(backup_demo)
+                                variant_repo.mark_used(backup_variant.id)
+                            except Exception as e:
+                                # Handle duplicate key error gracefully (race condition between workers)
+                                if "UNIQUE constraint" in str(e):
+                                    pass  # Another worker already created this demo
+                                # Silently skip other errors (outer try-except will catch)
 
         except:
             pass
-
-        # Short pause between generating demos to stay responsive
-        stop_event.wait(timeout=0.5)
+        finally:
+            # ALWAYS sleep between iterations to stay responsive
+            stop_event.wait(timeout=0.5)
 
 
 def _enrich_lead(lead, photos_dir, business_type, lead_repo, photo_repo, enriched_repo):
@@ -162,7 +217,7 @@ class DemoBufferManager:
         builder: DemoBuilder,
         target_size: int = 10,
         photos_dir: Path = None,
-        num_workers: int = 3
+        num_workers: int = 5
     ):
         self.db = db
         self.business_type = business_type

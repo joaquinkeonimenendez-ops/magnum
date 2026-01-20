@@ -39,45 +39,53 @@ class DemoBuilder:
         variant: TemplateVariant,
         photos: Optional[List[Photo]] = None,
         enriched: Optional[EnrichedData] = None,
-        existing_slugs: Optional[set] = None
+        existing_slugs: Optional[set] = None,
+        demo_type: str = 'primary'
     ) -> Demo:
         """
         Build a demo website for a lead using the specified template variant.
 
+        Primary and backup demos share the same folder:
+        - Primary: index.html
+        - Backup: backup.html
+
         Returns a Demo object with the generated paths and URLs.
         """
-        # Generate unique slug
-        slug = generate_slug(lead.business_name, lead.city, existing_slugs)
+        # Generate base slug (same for both primary and backup for folder path)
+        base_slug = generate_slug(lead.business_name, lead.city, existing_slugs)
 
-        # Create output directory for this demo
-        demo_output_dir = self.output_dir / self.business_type / slug
+        # Create output directory for this demo (shared by primary and backup)
+        demo_output_dir = self.output_dir / self.business_type / base_slug
         demo_output_dir.mkdir(parents=True, exist_ok=True)
 
         # Render HTML
         html_content = self.renderer.render_template(variant, lead, photos, enriched)
 
-        # Write HTML file
-        html_file = demo_output_dir / "index.html"
+        # Write HTML file - different filename based on demo type
+        html_filename = "index.html" if demo_type == 'primary' else "backup.html"
+        html_file = demo_output_dir / html_filename
         html_file.write_text(html_content, encoding='utf-8')
 
-        # Copy static assets (CSS, images, etc.)
-        self.renderer.copy_static_assets(variant, demo_output_dir)
-
-        # Copy lead photos if available
-        if photos:
+        # Copy lead photos (only once for primary, backup reuses them)
+        # Note: CSS is inline in HTML, no separate assets to copy
+        if demo_type == 'primary' and photos:
             self._copy_photos(photos, demo_output_dir)
 
-        # Generate URLs
-        local_url = generate_demo_url(self.demo_base_url, f"{self.business_type}/{slug}")
+        # Generate URLs (use base_slug for URL path)
+        local_url = generate_demo_url(self.demo_base_url, f"{self.business_type}/{base_slug}")
+
+        # Create unique database slug (append "-backup" for backup demos to avoid UNIQUE constraint)
+        db_slug = f"{base_slug}-backup" if demo_type == 'backup' else base_slug
 
         # Create Demo object
         demo = Demo(
             lead_id=lead.id,
             template_variant_id=variant.id,
-            slug=slug,
+            slug=db_slug,
             output_folder=str(demo_output_dir),
             local_url=local_url,
             status=DemoStatus.READY,
+            demo_type=demo_type,
         )
 
         return demo

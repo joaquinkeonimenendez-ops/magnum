@@ -22,6 +22,7 @@ from ..database.repository import (
 from ..database.models import Lead, LeadStatus, BusinessType
 from ..leads.status import StatusManager
 from .components import create_lead_panel, create_shortcuts_panel, clear_screen
+from ..variants.rotation import on_sale
 
 try:
     import pyperclip
@@ -39,13 +40,15 @@ class SalesMode:
         business_type: BusinessType,
         auto_reject_ignore_count: int = 3,
         demo_service=None,
-        hosting_service=None
+        hosting_service=None,
+        builder=None
     ):
         self.db = db
         self.business_type = business_type
         self.auto_reject_ignore_count = auto_reject_ignore_count
         self.demo_service = demo_service
         self.hosting_service = hosting_service
+        self.builder = builder
         self.console = Console()
 
         self.lead_repo = LeadRepository(db, business_type.name)
@@ -170,6 +173,23 @@ class SalesMode:
         notes = Prompt.ask("Notes (optional)", default="")
         if self.status_manager.mark_sold(self.current_lead.id, notes or None):
             self.console.print("[yellow]Marked as SOLD![/yellow]")
+
+            # Trigger variant rotation if builder is available
+            if self.builder:
+                try:
+                    self.console.print("[cyan]Processing variant rotation...[/cyan]")
+                    on_sale(
+                        db=self.db,
+                        business_type=self.business_type.name,
+                        lead=self.current_lead,
+                        builder=self.builder,
+                        variant_repo=self.variant_repo,
+                        demo_repo=self.demo_repo,
+                        lead_repo=self.lead_repo
+                    )
+                    self.console.print("[green]Variant rotation complete![/green]")
+                except Exception as e:
+                    self.console.print(f"[red]Variant rotation failed: {e}[/red]")
         else:
             self.console.print("[red]Failed to update status.[/red]")
 
@@ -231,6 +251,24 @@ class SalesMode:
                 self.hosting_service.open_demo(self.current_lead.demo_url)
             else:
                 webbrowser.open(self.current_lead.demo_url)
+
+    def _handle_open_backup_demo(self):
+        """Open the backup demo website in browser (DEBUG)."""
+        if not self.current_lead or not self.current_lead.demo_url:
+            self.console.print("[yellow]No demo available.[/yellow]")
+            return
+
+        # Construct backup URL by replacing index.html with backup.html
+        backup_url = self.current_lead.demo_url.replace("index.html", "backup.html")
+        if "index.html" not in backup_url:
+            # URL doesn't have index.html, append /backup.html
+            backup_url = backup_url.rstrip('/') + '/backup.html'
+
+        self.console.print(f"[cyan]Opening backup demo: {backup_url}[/cyan]")
+        if self.hosting_service:
+            webbrowser.open(backup_url)
+        else:
+            webbrowser.open(backup_url)
 
     def _handle_edit_with_codex(self):
         """Spawn Codex CLI in the demo's directory."""
@@ -356,7 +394,7 @@ class SalesMode:
     def _handle_input(self) -> bool:
         """Handle user input. Returns False if user wants to exit."""
         self.console.print()
-        self.console.print("[dim]←/→ browse leads, ↑/↓ select action, Enter confirm, Esc back[/dim] ", end="")
+        self.console.print("[dim]←/→ browse leads, ↑/↓ select action, Enter confirm, B backup demo, Esc back[/dim] ", end="")
 
         # Poll for input while also checking for demo URL updates
         choice = self._get_keypress_with_refresh()
@@ -394,6 +432,11 @@ class SalesMode:
             return True
         elif not self.current_lead.demo_url and self.current_position > 10 and choice == 'm':
             self.selected_action = 0
+            return True
+
+        # DEBUG: B key to open backup demo
+        if choice == 'b' and self.current_lead and self.current_lead.demo_url:
+            self._handle_open_backup_demo()
             return True
 
         # Enter executes selected action
