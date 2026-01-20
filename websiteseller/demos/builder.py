@@ -196,8 +196,10 @@ class DemoService:
         self.photos_dir = photos_dir
         self.business_type = business_type
 
-    def get_or_create_demo(self, lead: Lead) -> Demo:
-        """Get existing demo for lead or create a new one."""
+    def get_or_create_demo(self, lead: Lead) -> Optional[Demo]:
+        """Get existing demo for lead or create a new one.
+        Returns None if no variants are available.
+        """
         # Check if lead already has a demo
         existing = self.demo_repo.get_by_lead(lead.id)
         if existing:
@@ -211,7 +213,7 @@ class DemoService:
         if buffer_demo:
             return self._assign_buffer_demo(buffer_demo, lead, enriched_data)
 
-        # No buffer demo available - generate new one
+        # No buffer demo available - generate new one (may return None if no variants)
         return self._generate_new_demo(lead, enriched_data)
 
     def _enrich_lead_if_needed(self, lead: Lead) -> Optional[EnrichedData]:
@@ -307,26 +309,45 @@ class DemoService:
 
         return updated_demo
 
-    def _generate_new_demo(self, lead: Lead, enriched: Optional[EnrichedData] = None) -> Demo:
-        """Generate a new demo for a lead."""
-        # Get least-used variant
-        variant = self.variant_repo.get_least_used()
+    def _generate_new_demo(self, lead: Lead, enriched: Optional[EnrichedData] = None) -> Optional[Demo]:
+        """Generate a new demo for a lead using atomic variant acquisition."""
+        # Atomically acquire a variant
+        variant = self.variant_repo.acquire_for_demo(demo_id=None)
         if not variant:
-            raise ValueError("No template variants available")
+            logger.warning("No template variants available for demo generation")
+            return None
 
         photos = self.photo_repo.get_by_lead(lead.id)
 
-        # Build demo with enriched data
-        demo = self.builder.build_demo(lead, variant, photos, enriched)
+        try:
+            # Build demo with enriched data
+            demo = self.builder.build_demo(lead, variant, photos, enriched)
 
-        # Save to database
-        demo_id = self.demo_repo.create(demo)
-        demo.id = demo_id
+            # Save to database
+            demo_id = self.demo_repo.create(demo)
+            demo.id = demo_id
 
-        # Update lead
-        self.lead_repo.update_demo(lead.id, demo_id, demo.local_url)
+            # Update lead
+            self.lead_repo.update_demo(lead.id, demo_id, demo.local_url)
 
-        # Mark variant as used
-        self.variant_repo.mark_used(variant.id)
+            # Update variant with the demo ID
+            self._update_variant_demo_id(variant.id, demo_id)
 
-        return demo
+            return demo
+
+        except Exception as e:
+            # If demo generation fails, return variant to pool
+            self.variant_repo.return_to_pool(variant.id)
+            logger.error(f"Demo generation failed, returned variant to pool: {e}")
+            raise
+
+    def _update_variant_demo_id(self, variant_id: int, demo_id: int) -> None:
+        """Update the variant's assigned_demo_id after demo creation."""
+        from ..database.connection import DatabaseConnection
+        # Use raw SQL since we don't have a dedicated method for this
+        self.variant_repo.db.execute(f"""
+            UPDATE {self.variant_repo.table}
+            SET assigned_demo_id = ?
+            WHERE id = ?
+        """, (demo_id, variant_id))
+        self.variant_repo.db.commit()

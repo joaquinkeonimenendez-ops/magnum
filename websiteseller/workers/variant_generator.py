@@ -1,0 +1,209 @@
+"""Variant generation worker threads for AI-powered template creation."""
+
+import threading
+import time
+import logging
+from typing import Optional, Dict
+from pathlib import Path
+
+from ..database.connection import DatabaseConnection
+from ..database.repository import (
+    VariantGenerationQueueRepository,
+    SetupStatusRepository,
+    TemplateVariantRepository,
+)
+from ..database.models import TemplateVariant, VariantStatus
+from ..agents.claude_runner import (
+    generate_variant,
+    get_style_for_index,
+    VARIANT_STYLES,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def variant_generation_worker(
+    db: DatabaseConnection,
+    templates_dir: Path,
+    worker_id: int,
+    stop_event: threading.Event,
+    poll_interval: float = 5.0,
+):
+    """
+    Background worker that claims and processes variant generation jobs.
+
+    Args:
+        db: Database connection
+        templates_dir: Base directory for templates
+        worker_id: Unique identifier for this worker
+        stop_event: Event to signal worker shutdown
+        poll_interval: Seconds between polling for jobs
+    """
+    queue_repo = VariantGenerationQueueRepository(db)
+    setup_repo = SetupStatusRepository(db)
+
+    logger.debug(f"Variant generation worker {worker_id} started")
+
+    while not stop_event.is_set():
+        try:
+            # Try to claim a job
+            job = queue_repo.claim_job()
+
+            if job:
+                print(f"[Worker {worker_id}] Generating: {job.variant_name}")
+
+                # Get the style for this variant
+                style = get_style_for_index(job.style_index)
+
+                # Get master template path
+                setup_status = setup_repo.get_or_create(job.business_type)
+                if not setup_status.master_template_path:
+                    error_msg = "Master template not found"
+                    logger.error(f"Job {job.id} failed: {error_msg}")
+                    queue_repo.fail_job(job.id, error_msg)
+                    continue
+
+                master_dir = Path(setup_status.master_template_path)
+
+                # Generate the variant
+                success, variant_path, message = generate_variant(
+                    business_type=job.business_type,
+                    master_dir=master_dir,
+                    output_dir=templates_dir,
+                    variant_name=job.variant_name,
+                    style=style,
+                )
+
+                if success:
+                    # Register variant in database
+                    variant_repo = TemplateVariantRepository(db, job.business_type)
+                    variant = TemplateVariant(
+                        variant_name=job.variant_name,
+                        folder_path=str(variant_path),
+                        style_description=style.description,
+                        color_scheme={
+                            "primary": style.primary_color,
+                            "secondary": style.secondary_color,
+                            "accent": style.accent_color,
+                        },
+                        status=VariantStatus.AVAILABLE,
+                    )
+                    variant_repo.create(variant)
+
+                    # Update setup progress
+                    setup_repo.increment_variants_completed(job.business_type)
+
+                    # Mark job as complete
+                    queue_repo.complete_job(job.id)
+
+                    print(f"[Worker {worker_id}] Done: {job.variant_name}")
+                else:
+                    # Job failed
+                    permanently_failed = queue_repo.fail_job(job.id, message)
+                    if permanently_failed:
+                        print(f"[Worker {worker_id}] FAILED: {job.variant_name} - {message[:50]}")
+                    else:
+                        print(f"[Worker {worker_id}] Retry: {job.variant_name}")
+
+            else:
+                # No jobs available, wait before polling again
+                stop_event.wait(poll_interval)
+
+        except Exception as e:
+            logger.exception(f"Worker {worker_id} error: {e}")
+            stop_event.wait(poll_interval)
+
+    logger.info(f"Variant generation worker {worker_id} stopped")
+
+
+class VariantGeneratorManager:
+    """Manages multiple variant generation worker threads."""
+
+    DEFAULT_WORKER_COUNT = 3
+    STAGGER_DELAY = 5.0  # Seconds between worker startups
+
+    def __init__(
+        self,
+        db: DatabaseConnection,
+        templates_dir: Path,
+        worker_count: int = DEFAULT_WORKER_COUNT,
+    ):
+        self.db = db
+        self.templates_dir = templates_dir
+        self.worker_count = worker_count
+        self._workers: Dict[int, threading.Thread] = {}
+        self._stop_event = threading.Event()
+        self._running = False
+        self._lock = threading.Lock()
+
+    def start(self):
+        """Start the worker threads with staggered startup."""
+        with self._lock:
+            if self._running:
+                logger.debug("VariantGeneratorManager already running")
+                return
+
+            self._stop_event.clear()
+            self._running = True
+
+            # Start workers with staggered timing
+            for i in range(self.worker_count):
+                thread = threading.Thread(
+                    target=self._start_worker_delayed,
+                    args=(i, i * self.STAGGER_DELAY),
+                    daemon=True,
+                    name=f"VariantGenerator-{i}",
+                )
+                thread.start()
+                self._workers[i] = thread
+
+            logger.info(
+                f"VariantGeneratorManager started with {self.worker_count} workers"
+            )
+
+    def _start_worker_delayed(self, worker_id: int, delay: float):
+        """Start a worker after a delay."""
+        if delay > 0 and not self._stop_event.wait(delay):
+            pass  # Wait completed, wasn't stopped
+
+        if not self._stop_event.is_set():
+            variant_generation_worker(
+                db=self.db,
+                templates_dir=self.templates_dir,
+                worker_id=worker_id,
+                stop_event=self._stop_event,
+            )
+
+    def stop(self, timeout: float = 10.0):
+        """Stop all worker threads."""
+        with self._lock:
+            if not self._running:
+                return
+
+            logger.info("Stopping VariantGeneratorManager...")
+            self._stop_event.set()
+
+            # Wait for all workers to finish
+            for worker_id, thread in self._workers.items():
+                thread.join(timeout=timeout / self.worker_count)
+                if thread.is_alive():
+                    logger.warning(f"Worker {worker_id} did not stop in time")
+
+            self._workers.clear()
+            self._running = False
+            logger.info("VariantGeneratorManager stopped")
+
+    @property
+    def is_running(self) -> bool:
+        """Check if the manager is running."""
+        return self._running
+
+    def get_status(self) -> dict:
+        """Get status information about the workers."""
+        queue_repo = VariantGenerationQueueRepository(self.db)
+        return {
+            "running": self._running,
+            "worker_count": len(self._workers),
+            "pending_jobs": queue_repo.get_pending_count(),
+            "in_progress_jobs": queue_repo.get_in_progress_count(),
+        }

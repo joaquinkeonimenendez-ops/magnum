@@ -17,6 +17,21 @@ class LeadStatus(Enum):
     REJECTED = "rejected"
 
 
+class VariantStatus(Enum):
+    """Possible statuses for a template variant."""
+    AVAILABLE = "available"
+    IN_USE = "in_use"
+    RETIRED = "retired"
+
+
+class GenerationStatus(Enum):
+    """Possible statuses for a generation job."""
+    PENDING = "pending"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
 class DemoStatus(Enum):
     """Possible statuses for a demo."""
     PENDING = "pending"
@@ -139,8 +154,15 @@ class TemplateVariant:
     color_scheme: Optional[Dict[str, str]] = None
     times_used: int = 0
     last_used_at: Optional[datetime] = None
-    is_available: bool = True
+    status: VariantStatus = VariantStatus.AVAILABLE
+    assigned_demo_id: Optional[int] = None
+    retired_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
+
+    @property
+    def is_available(self) -> bool:
+        """Backwards compatibility property."""
+        return self.status == VariantStatus.AVAILABLE
 
     @classmethod
     def from_row(cls, row: Dict[str, Any]) -> 'TemplateVariant':
@@ -148,6 +170,16 @@ class TemplateVariant:
         color_scheme = row.get('color_scheme')
         if color_scheme and isinstance(color_scheme, str):
             color_scheme = json.loads(color_scheme)
+
+        # Handle both old (is_available) and new (status) schema
+        status_str = row.get('status')
+        if status_str:
+            status = VariantStatus(status_str)
+        elif 'is_available' in row:
+            status = VariantStatus.AVAILABLE if row.get('is_available', 1) else VariantStatus.IN_USE
+        else:
+            status = VariantStatus.AVAILABLE
+
         return cls(
             id=row.get('id'),
             variant_name=row.get('variant_name', ''),
@@ -156,7 +188,9 @@ class TemplateVariant:
             color_scheme=color_scheme,
             times_used=row.get('times_used', 0),
             last_used_at=row.get('last_used_at'),
-            is_available=bool(row.get('is_available', 1)),
+            status=status,
+            assigned_demo_id=row.get('assigned_demo_id'),
+            retired_at=row.get('retired_at'),
             created_at=row.get('created_at'),
         )
 
@@ -295,3 +329,70 @@ class ImportResult:
     purged: int = 0
     errors: List[str] = field(default_factory=list)
     batch_id: str = ""
+
+
+@dataclass
+class VariantGenerationJob:
+    """Represents a job in the variant generation queue."""
+    id: Optional[int] = None
+    business_type: str = ""
+    variant_name: str = ""
+    style_index: int = 0
+    status: GenerationStatus = GenerationStatus.PENDING
+    attempts: int = 0
+    error_message: Optional[str] = None
+    claimed_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    created_at: Optional[datetime] = None
+
+    @classmethod
+    def from_row(cls, row: Dict[str, Any]) -> 'VariantGenerationJob':
+        """Create VariantGenerationJob from database row dict."""
+        return cls(
+            id=row.get('id'),
+            business_type=row.get('business_type', ''),
+            variant_name=row.get('variant_name', ''),
+            style_index=row.get('style_index', 0),
+            status=GenerationStatus(row.get('status', 'pending')),
+            attempts=row.get('attempts', 0),
+            error_message=row.get('error_message'),
+            claimed_at=row.get('claimed_at'),
+            completed_at=row.get('completed_at'),
+            created_at=row.get('created_at'),
+        )
+
+
+@dataclass
+class BusinessTypeSetupStatus:
+    """Tracks setup progress for a business type."""
+    id: Optional[int] = None
+    business_type: str = ""
+    master_template_generated: bool = False
+    master_template_path: Optional[str] = None
+    variants_queued: int = 0
+    variants_completed: int = 0
+    is_ready_for_sales: bool = False
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    @property
+    def generation_progress(self) -> float:
+        """Get generation progress as a percentage (0-100)."""
+        if self.variants_queued == 0:
+            return 0.0
+        return (self.variants_completed / self.variants_queued) * 100
+
+    @classmethod
+    def from_row(cls, row: Dict[str, Any]) -> 'BusinessTypeSetupStatus':
+        """Create BusinessTypeSetupStatus from database row dict."""
+        return cls(
+            id=row.get('id'),
+            business_type=row.get('business_type', ''),
+            master_template_generated=bool(row.get('master_template_generated', 0)),
+            master_template_path=row.get('master_template_path'),
+            variants_queued=row.get('variants_queued', 0),
+            variants_completed=row.get('variants_completed', 0),
+            is_ready_for_sales=bool(row.get('is_ready_for_sales', 0)),
+            created_at=row.get('created_at'),
+            updated_at=row.get('updated_at'),
+        )

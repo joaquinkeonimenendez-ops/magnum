@@ -7,8 +7,9 @@ import json
 from .connection import DatabaseConnection
 from .models import (
     Lead, LeadStatus, Interaction, InteractionType,
-    TemplateVariant, Photo, Demo, DemoStatus,
-    EnrichedData, BusinessType, ImportResult
+    TemplateVariant, VariantStatus, Photo, Demo, DemoStatus,
+    EnrichedData, BusinessType, ImportResult,
+    VariantGenerationJob, GenerationStatus, BusinessTypeSetupStatus
 )
 
 
@@ -423,6 +424,21 @@ class TemplateVariantRepository:
         self.db = db
         self.business_type = business_type
         self.table = f"template_variants_{business_type}"
+        self._run_migrations()
+
+    def _run_migrations(self):
+        """Ensure all columns exist for older databases."""
+        migrations = [
+            ("status", "TEXT DEFAULT 'available'"),
+            ("assigned_demo_id", "INTEGER"),
+            ("retired_at", "TIMESTAMP"),
+        ]
+        for column, col_type in migrations:
+            try:
+                self.db.execute(f"ALTER TABLE {self.table} ADD COLUMN {column} {col_type}")
+                self.db.commit()
+            except:
+                pass  # Column already exists
 
     def get_all(self) -> List[TemplateVariant]:
         """Get all template variants."""
@@ -430,18 +446,19 @@ class TemplateVariantRepository:
         return [TemplateVariant.from_row(row) for row in rows]
 
     def get_available(self) -> List[TemplateVariant]:
-        """Get available (not recently used) template variants."""
+        """Get available template variants."""
         rows = self.db.fetchall(f"""
             SELECT * FROM {self.table}
-            WHERE is_available = 1
+            WHERE status = 'available'
             ORDER BY times_used ASC, last_used_at ASC NULLS FIRST
         """)
         return [TemplateVariant.from_row(row) for row in rows]
 
     def get_least_used(self) -> Optional[TemplateVariant]:
-        """Get the least recently used variant for recycling."""
+        """Get the least recently used available variant."""
         row = self.db.fetchone(f"""
             SELECT * FROM {self.table}
+            WHERE status = 'available'
             ORDER BY last_used_at ASC NULLS FIRST, times_used ASC
             LIMIT 1
         """)
@@ -455,11 +472,12 @@ class TemplateVariantRepository:
     def create(self, variant: TemplateVariant) -> int:
         """Create a new template variant."""
         color_scheme_json = json.dumps(variant.color_scheme) if variant.color_scheme else None
+        status = variant.status.value if isinstance(variant.status, VariantStatus) else variant.status
         cursor = self.db.execute(f"""
             INSERT INTO {self.table}
-            (variant_name, folder_path, style_description, color_scheme)
-            VALUES (?, ?, ?, ?)
-        """, (variant.variant_name, variant.folder_path, variant.style_description, color_scheme_json))
+            (variant_name, folder_path, style_description, color_scheme, status)
+            VALUES (?, ?, ?, ?, ?)
+        """, (variant.variant_name, variant.folder_path, variant.style_description, color_scheme_json, status))
         self.db.commit()
         return cursor.lastrowid
 
@@ -472,6 +490,59 @@ class TemplateVariantRepository:
         """, (datetime.now().isoformat(), variant_id))
         self.db.commit()
 
+    def acquire_for_demo(self, demo_id: Optional[int] = None) -> Optional[TemplateVariant]:
+        """
+        Atomically acquire an available variant for a demo.
+        Returns the variant if successful, None if no variants available.
+        """
+        with self.db.transaction() as conn:
+            # Get least used available variant
+            row = conn.execute(f"""
+                SELECT * FROM {self.table}
+                WHERE status = 'available'
+                ORDER BY last_used_at ASC NULLS FIRST, times_used ASC
+                LIMIT 1
+            """).fetchone()
+
+            if not row:
+                return None
+
+            variant = TemplateVariant.from_row(dict(row))
+
+            # Mark as in_use
+            conn.execute(f"""
+                UPDATE {self.table}
+                SET status = 'in_use',
+                    assigned_demo_id = ?,
+                    times_used = times_used + 1,
+                    last_used_at = ?
+                WHERE id = ?
+            """, (demo_id, datetime.now().isoformat(), variant.id))
+
+        variant.status = VariantStatus.IN_USE
+        variant.assigned_demo_id = demo_id
+        return variant
+
+    def retire_variant(self, variant_id: int) -> bool:
+        """Mark a variant as retired (sold). Returns True if successful."""
+        result = self.db.execute(f"""
+            UPDATE {self.table}
+            SET status = 'retired', retired_at = ?
+            WHERE id = ? AND status = 'in_use'
+        """, (datetime.now().isoformat(), variant_id))
+        self.db.commit()
+        return result.rowcount > 0
+
+    def return_to_pool(self, variant_id: int) -> bool:
+        """Return a variant to the available pool. Returns True if successful."""
+        result = self.db.execute(f"""
+            UPDATE {self.table}
+            SET status = 'available', assigned_demo_id = NULL
+            WHERE id = ? AND status = 'in_use'
+        """, (variant_id,))
+        self.db.commit()
+        return result.rowcount > 0
+
     def count(self) -> int:
         """Get total count of variants."""
         result = self.db.fetchone(f"SELECT COUNT(*) as count FROM {self.table}")
@@ -481,9 +552,18 @@ class TemplateVariantRepository:
         """Get count of available variants."""
         result = self.db.fetchone(f"""
             SELECT COUNT(*) as count FROM {self.table}
-            WHERE is_available = 1
+            WHERE status = 'available'
         """)
         return result['count'] if result else 0
+
+    def count_by_status(self) -> dict:
+        """Get count of variants by status."""
+        rows = self.db.fetchall(f"""
+            SELECT status, COUNT(*) as count
+            FROM {self.table}
+            GROUP BY status
+        """)
+        return {row['status']: row['count'] for row in rows}
 
 
 class DemoRepository:
@@ -756,3 +836,253 @@ class BusinessTypeRepository:
             'follow_up': follow_up['count'] if follow_up else 0,
             'rejected': rejected['count'] if rejected else 0,
         }
+
+
+class VariantGenerationQueueRepository:
+    """Repository for variant generation queue operations."""
+
+    def __init__(self, db: DatabaseConnection):
+        self.db = db
+        self.table = "variant_generation_queue"
+
+    def enqueue(self, business_type: str, variant_name: str, style_index: int) -> int:
+        """Add a new job to the generation queue. Returns the job ID."""
+        cursor = self.db.execute(f"""
+            INSERT INTO {self.table}
+            (business_type, variant_name, style_index, status)
+            VALUES (?, ?, ?, 'pending')
+        """, (business_type, variant_name, style_index))
+        self.db.commit()
+        return cursor.lastrowid
+
+    def enqueue_batch(self, business_type: str, jobs: List[Tuple[str, int]]) -> List[int]:
+        """Add multiple jobs to the queue. jobs is a list of (variant_name, style_index) tuples."""
+        job_ids = []
+        with self.db.transaction() as conn:
+            for variant_name, style_index in jobs:
+                cursor = conn.execute(f"""
+                    INSERT INTO {self.table}
+                    (business_type, variant_name, style_index, status)
+                    VALUES (?, ?, ?, 'pending')
+                """, (business_type, variant_name, style_index))
+                job_ids.append(cursor.lastrowid)
+        return job_ids
+
+    def claim_job(self) -> Optional[VariantGenerationJob]:
+        """
+        Atomically claim the next pending job for processing.
+        Returns the job if successful, None if no jobs available.
+        """
+        with self.db.transaction() as conn:
+            # Get oldest pending job
+            row = conn.execute(f"""
+                SELECT * FROM {self.table}
+                WHERE status = 'pending'
+                ORDER BY created_at ASC
+                LIMIT 1
+            """).fetchone()
+
+            if not row:
+                return None
+
+            job = VariantGenerationJob.from_row(dict(row))
+
+            # Claim it
+            conn.execute(f"""
+                UPDATE {self.table}
+                SET status = 'in_progress',
+                    claimed_at = ?,
+                    attempts = attempts + 1
+                WHERE id = ?
+            """, (datetime.now().isoformat(), job.id))
+
+        job.status = GenerationStatus.IN_PROGRESS
+        job.attempts += 1
+        return job
+
+    def complete_job(self, job_id: int) -> bool:
+        """Mark a job as completed. Returns True if successful."""
+        result = self.db.execute(f"""
+            UPDATE {self.table}
+            SET status = 'completed', completed_at = ?
+            WHERE id = ? AND status = 'in_progress'
+        """, (datetime.now().isoformat(), job_id))
+        self.db.commit()
+        return result.rowcount > 0
+
+    def fail_job(self, job_id: int, error_message: str, max_attempts: int = 3) -> bool:
+        """
+        Mark a job as failed. If under max_attempts, it becomes pending again.
+        Returns True if permanently failed, False if will be retried.
+        """
+        job = self.get_by_id(job_id)
+        if not job:
+            return True
+
+        if job.attempts >= max_attempts:
+            # Permanently failed
+            self.db.execute(f"""
+                UPDATE {self.table}
+                SET status = 'failed', error_message = ?, completed_at = ?
+                WHERE id = ?
+            """, (error_message, datetime.now().isoformat(), job_id))
+            self.db.commit()
+            return True
+        else:
+            # Return to pending for retry
+            self.db.execute(f"""
+                UPDATE {self.table}
+                SET status = 'pending', error_message = ?
+                WHERE id = ?
+            """, (error_message, job_id))
+            self.db.commit()
+            return False
+
+    def get_by_id(self, job_id: int) -> Optional[VariantGenerationJob]:
+        """Get a job by ID."""
+        row = self.db.fetchone(f"SELECT * FROM {self.table} WHERE id = ?", (job_id,))
+        return VariantGenerationJob.from_row(row) if row else None
+
+    def get_pending_count(self, business_type: Optional[str] = None) -> int:
+        """Get count of pending jobs, optionally filtered by business type."""
+        if business_type:
+            result = self.db.fetchone(f"""
+                SELECT COUNT(*) as count FROM {self.table}
+                WHERE status = 'pending' AND business_type = ?
+            """, (business_type,))
+        else:
+            result = self.db.fetchone(f"""
+                SELECT COUNT(*) as count FROM {self.table}
+                WHERE status = 'pending'
+            """)
+        return result['count'] if result else 0
+
+    def get_in_progress_count(self) -> int:
+        """Get count of in-progress jobs."""
+        result = self.db.fetchone(f"""
+            SELECT COUNT(*) as count FROM {self.table}
+            WHERE status = 'in_progress'
+        """)
+        return result['count'] if result else 0
+
+    def get_stats(self, business_type: Optional[str] = None) -> dict:
+        """Get job statistics, optionally filtered by business type."""
+        if business_type:
+            rows = self.db.fetchall(f"""
+                SELECT status, COUNT(*) as count FROM {self.table}
+                WHERE business_type = ?
+                GROUP BY status
+            """, (business_type,))
+        else:
+            rows = self.db.fetchall(f"""
+                SELECT status, COUNT(*) as count FROM {self.table}
+                GROUP BY status
+            """)
+        return {row['status']: row['count'] for row in rows}
+
+
+class SetupStatusRepository:
+    """Repository for business type setup status operations."""
+
+    def __init__(self, db: DatabaseConnection):
+        self.db = db
+        self.table = "business_type_setup_status"
+
+    def get_or_create(self, business_type: str) -> BusinessTypeSetupStatus:
+        """Get or create a setup status record for a business type."""
+        row = self.db.fetchone(
+            f"SELECT * FROM {self.table} WHERE business_type = ?",
+            (business_type,)
+        )
+        if row:
+            return BusinessTypeSetupStatus.from_row(row)
+
+        # Create new record
+        self.db.execute(f"""
+            INSERT INTO {self.table} (business_type)
+            VALUES (?)
+        """, (business_type,))
+        self.db.commit()
+
+        row = self.db.fetchone(
+            f"SELECT * FROM {self.table} WHERE business_type = ?",
+            (business_type,)
+        )
+        return BusinessTypeSetupStatus.from_row(row)
+
+    def is_ready_for_sales(self, business_type: str) -> bool:
+        """Check if a business type is ready for sales."""
+        result = self.db.fetchone(f"""
+            SELECT is_ready_for_sales FROM {self.table}
+            WHERE business_type = ?
+        """, (business_type,))
+        return bool(result and result['is_ready_for_sales'])
+
+    def set_master_generated(self, business_type: str, master_path: str) -> None:
+        """Mark master template as generated."""
+        self.db.execute(f"""
+            UPDATE {self.table}
+            SET master_template_generated = 1,
+                master_template_path = ?,
+                updated_at = ?
+            WHERE business_type = ?
+        """, (master_path, datetime.now().isoformat(), business_type))
+        self.db.commit()
+
+    def set_variants_queued(self, business_type: str, count: int) -> None:
+        """Set the number of variants queued for generation."""
+        self.db.execute(f"""
+            UPDATE {self.table}
+            SET variants_queued = ?, updated_at = ?
+            WHERE business_type = ?
+        """, (count, datetime.now().isoformat(), business_type))
+        self.db.commit()
+
+    def increment_variants_completed(self, business_type: str) -> int:
+        """Increment the variants completed count. Returns new count."""
+        with self.db.transaction() as conn:
+            conn.execute(f"""
+                UPDATE {self.table}
+                SET variants_completed = variants_completed + 1,
+                    updated_at = ?
+                WHERE business_type = ?
+            """, (datetime.now().isoformat(), business_type))
+
+            result = conn.execute(f"""
+                SELECT variants_completed, variants_queued FROM {self.table}
+                WHERE business_type = ?
+            """, (business_type,)).fetchone()
+
+            if result:
+                completed = result['variants_completed']
+                queued = result['variants_queued']
+
+                # Auto-mark as ready when all variants complete
+                if completed >= queued and queued > 0:
+                    conn.execute(f"""
+                        UPDATE {self.table}
+                        SET is_ready_for_sales = 1, updated_at = ?
+                        WHERE business_type = ?
+                    """, (datetime.now().isoformat(), business_type))
+
+                return completed
+        return 0
+
+    def mark_ready_for_sales(self, business_type: str) -> None:
+        """Explicitly mark a business type as ready for sales."""
+        self.db.execute(f"""
+            UPDATE {self.table}
+            SET is_ready_for_sales = 1, updated_at = ?
+            WHERE business_type = ?
+        """, (datetime.now().isoformat(), business_type))
+        self.db.commit()
+
+    def get_progress(self, business_type: str) -> Tuple[int, int]:
+        """Get (completed, queued) progress for a business type."""
+        result = self.db.fetchone(f"""
+            SELECT variants_completed, variants_queued FROM {self.table}
+            WHERE business_type = ?
+        """, (business_type,))
+        if result:
+            return (result['variants_completed'], result['variants_queued'])
+        return (0, 0)

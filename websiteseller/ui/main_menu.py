@@ -1,7 +1,7 @@
 """Main menu interface for WebsiteSeller."""
 
 from pathlib import Path
-from typing import Optional, Callable
+from typing import Optional, Callable, TYPE_CHECKING
 
 from rich.console import Console
 from rich.prompt import Prompt, Confirm
@@ -17,16 +17,25 @@ from ..database.repository import LeadRepository, BusinessTypeRepository, DemoRe
 from ..database.models import BusinessType
 from .components import create_header, clear_screen, create_stats_table
 
+if TYPE_CHECKING:
+    from ..core.setup import BusinessTypeSetup
+
 
 class MainMenu:
     """Interactive main menu for the application."""
 
-    def __init__(self, config: Config, db: DatabaseConnection):
+    def __init__(
+        self,
+        config: Config,
+        db: DatabaseConnection,
+        setup_manager: Optional['BusinessTypeSetup'] = None
+    ):
         self.config = config
         self.db = db
         self.console = Console()
         self.schema = SchemaManager(db)
         self.bt_repo = BusinessTypeRepository(db)
+        self.setup_manager = setup_manager
         self._current_business_type: Optional[BusinessType] = None
 
         # Callbacks for menu actions
@@ -52,23 +61,28 @@ class MainMenu:
         self._clear_demos_callback = clear_demos
 
     @property
-    def current_business_type(self) -> BusinessType:
+    def current_business_type(self) -> Optional[BusinessType]:
         """Get the current business type."""
         if not self._current_business_type:
             bt = self.bt_repo.get_by_name(self.config.current_business_type)
             if not bt:
-                # Default to plumber if saved type doesn't exist
-                bt = self.bt_repo.get_by_name('plumber')
+                # Try to get any business type
+                all_types = self.bt_repo.get_all()
+                if all_types:
+                    bt = all_types[0]
             self._current_business_type = bt
         return self._current_business_type
 
     def _get_stats(self) -> dict:
         """Get stats for current business type."""
+        if not self.current_business_type:
+            return {'total': 0, 'new': 0, 'sold': 0, 'ignored': 0, 'follow_up': 0, 'rejected': 0}
         return self.bt_repo.get_stats(self.current_business_type.name)
 
     def _show_header(self):
         """Display the application header."""
-        header = create_header(self.current_business_type.display_name)
+        bt_name = self.current_business_type.display_name if self.current_business_type else "No Business Type"
+        header = create_header(bt_name)
         self.console.print(header)
         self.console.print()
 
@@ -83,6 +97,7 @@ class MainMenu:
             "View follow-ups",
             "Switch business type",
             "Check for new leads",
+            "Create or edit master template",
             "Clear all data for the current business type",
         ]
         for i, opt in enumerate(options):
@@ -121,10 +136,52 @@ class MainMenu:
         elif choice == '4':
             self._check_imports()
         elif choice == '5':
+            self._edit_master_template()
+        elif choice == '6':
             self._clear_data()
 
     def _start_selling(self):
         """Start sales mode."""
+        # Check if setup is ready (has variants)
+        if self.setup_manager:
+            bt = self.current_business_type
+            if not self.setup_manager.has_variants(bt.name):
+                # Check if templates are being generated
+                completed, queued = self.setup_manager.get_progress(bt.name)
+                if queued > 0:
+                    self.console.print(f"[yellow]Template variants are being generated ({completed}/{queued} complete).[/yellow]")
+                    if Confirm.ask("Wait for variants to be ready?", default=True):
+                        ready = self.setup_manager.wait_for_initial_variants(
+                            business_type=bt.name,
+                            min_variants=1,
+                            timeout=120.0,
+                            console=self.console,
+                        )
+                        if not ready:
+                            self.console.print("[red]Timeout waiting for variants. Try again later.[/red]")
+                            Prompt.ask("Press Enter to continue")
+                            return
+                else:
+                    self.console.print("[yellow]No template variants available for this business type.[/yellow]")
+                    # Check if master template already exists (database AND folder)
+                    setup_status = self.setup_manager.setup_repo.get_or_create(bt.name)
+                    master_dir = self.config.templates_dir / bt.name / "_master"
+                    index_exists = (master_dir / "index.html").exists()
+
+                    if setup_status.master_template_generated and index_exists:
+                        self.console.print(f"[dim]Master template exists at: {setup_status.master_template_path}[/dim]")
+                        self.console.print("[dim]But no variants are available yet.[/dim]")
+                    else:
+                        if Confirm.ask("Generate master template now?", default=True):
+                            success = self.setup_manager.initialize_business_type(
+                                business_type=bt.name,
+                                console=self.console,
+                            )
+                            if not success:
+                                self.console.print("[red]Template generation incomplete. Please try again.[/red]")
+                    Prompt.ask("Press Enter to continue")
+                    return
+
         if self._start_selling_callback:
             self._start_selling_callback()
         else:
@@ -156,6 +213,159 @@ class MainMenu:
         else:
             self.console.print("[yellow]Import checking not configured.[/yellow]")
 
+    def _edit_master_template(self):
+        """Edit or create the master template."""
+        import webbrowser
+        import subprocess
+
+        bt = self.current_business_type
+        master_dir = self.config.templates_dir / bt.name / "_master"
+        index_exists = (master_dir / "index.html").exists()
+
+        if not index_exists:
+            # No template exists, trigger creation
+            if self.setup_manager:
+                self.console.print("[yellow]No master template found. Creating one...[/yellow]")
+                self.console.print()
+                success = self.setup_manager.initialize_business_type(
+                    business_type=bt.name,
+                    console=self.console,
+                )
+                if not success:
+                    self.console.print("[red]Template generation incomplete.[/red]")
+                Prompt.ask("Press Enter to continue")
+            else:
+                self.console.print("[yellow]Setup manager not configured.[/yellow]")
+                Prompt.ask("Press Enter to continue")
+            return
+
+        # Template exists, show options menu
+        options = [
+            "View template in browser",
+            "Regenerate - create a new template",
+            "Edit with Codex - make changes to template",
+            "Edit prompt - modify the generation prompt",
+            "Delete template",
+            "Confirm - save and continue",
+        ]
+        selected = 5  # Default to Confirm
+        menu_size = len(options)
+
+        while True:
+            clear_screen(self.console)
+            self._show_header()
+
+            self.console.print(f"[green]Master template exists at:[/green] {master_dir}")
+            self.console.print()
+            self.console.print("[cyan]What would you like to do?[/cyan]")
+            self.console.print()
+
+            # Build menu table
+            table = Table(show_header=False, box=None, padding=(0, 1))
+            table.add_column("Key", width=5)
+            table.add_column("Action")
+
+            for i, opt in enumerate(options):
+                num = i + 1
+                if i == selected:
+                    table.add_row(f"[black on bright_cyan]\\[{num}][/black on bright_cyan]", f"[black on bright_cyan]{opt}[/black on bright_cyan]")
+                else:
+                    table.add_row(f"[cyan]\\[{num}][/cyan]", f"{opt}")
+
+            self.console.print(table)
+            self.console.print()
+            self.console.print("[dim]↑/↓ to move, Enter to select, Esc to cancel[/dim]")
+
+            key = self._get_keypress()
+
+            if key == 'escape':
+                return
+            elif key == 'up':
+                selected = (selected - 1) % menu_size
+            elif key == 'down':
+                selected = (selected + 1) % menu_size
+            elif key in ('1', '2', '3', '4', '5', '6'):
+                selected = int(key) - 1
+            elif key == 'enter':
+                if selected == 0:
+                    # View template in browser
+                    index_path = master_dir / "index.html"
+                    if index_path.exists():
+                        webbrowser.open(f"file://{index_path}")
+                        self.console.print("[dim]Opened template in browser.[/dim]")
+                    continue
+                elif selected == 1:
+                    # Regenerate - delete and recreate
+                    if Confirm.ask("Delete existing template and regenerate?", default=False):
+                        for f in master_dir.iterdir():
+                            if f.is_file() and f.name != "PROMPT.txt":
+                                f.unlink()
+                        # Reset database status
+                        from ..database.repository import SetupStatusRepository
+                        setup_repo = SetupStatusRepository(self.db)
+                        setup_repo.db.execute(
+                            "UPDATE business_type_setup_status SET master_template_generated=0, master_template_path=NULL WHERE business_type=?",
+                            (bt.name,)
+                        )
+                        setup_repo.db.commit()
+                        self.console.print("[yellow]Regenerating template...[/yellow]")
+                        self.console.print()
+                        if self.setup_manager:
+                            self.setup_manager.initialize_business_type(
+                                business_type=bt.name,
+                                console=self.console,
+                            )
+                        return
+                    continue
+                elif selected == 2:
+                    # Edit with Codex
+                    subprocess.Popen(
+                        f'start cmd /k "cd /d {master_dir} && codex"',
+                        shell=True
+                    )
+                    self.console.print("[green]Opened Codex editor in new window[/green]")
+                    self.console.print()
+                    Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
+                    continue
+                elif selected == 3:
+                    # Edit prompt - open PROMPT.txt in default editor
+                    from ..agents.claude_runner import ensure_prompt_file, get_prompt_file_path
+                    ensure_prompt_file(bt.name, master_dir)
+                    prompt_path = get_prompt_file_path(master_dir)
+                    subprocess.Popen(f'notepad "{prompt_path}"', shell=True)
+                    self.console.print(f"[green]Opened prompt file in editor[/green]")
+                    self.console.print()
+                    Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
+                    self.console.print()
+                    self.console.print("[dim]Use Regenerate to apply the new prompt.[/dim]")
+                    continue
+                elif selected == 4:
+                    # Delete template
+                    if Confirm.ask("Delete the master template?", default=False):
+                        for f in master_dir.iterdir():
+                            if f.is_file():
+                                f.unlink()
+                        # Reset database status
+                        from ..database.repository import SetupStatusRepository
+                        setup_repo = SetupStatusRepository(self.db)
+                        setup_repo.db.execute(
+                            "UPDATE business_type_setup_status SET master_template_generated=0, master_template_path=NULL WHERE business_type=?",
+                            (bt.name,)
+                        )
+                        setup_repo.db.commit()
+                        self.console.print("[yellow]Template deleted.[/yellow]")
+                        Prompt.ask("Press Enter to continue")
+                        return
+                    continue
+                elif selected == 5:
+                    # Confirm - save and continue
+                    from ..database.repository import SetupStatusRepository
+                    setup_repo = SetupStatusRepository(self.db)
+                    setup_repo.set_master_generated(bt.name, str(master_dir))
+                    self.console.print("[green]Template confirmed and saved![/green]")
+                    Prompt.ask("Press Enter to continue")
+                    return
+
     def _clear_data(self):
         """Clear all leads for the current business type."""
         bt = self.current_business_type
@@ -163,7 +373,26 @@ class MainMenu:
         total = stats.get('total', 0)
 
         if total == 0:
+            # Check if master template exists
+            master_dir = self.config.templates_dir / bt.name / "_master"
+            if not master_dir.exists():
+                self.console.print(f"\n[yellow]No data and no template to clear for {bt.display_name}.[/yellow]")
+                Prompt.ask("Press Enter to continue")
+                return
+
             self.console.print(f"\n[yellow]No data to clear for {bt.display_name}.[/yellow]")
+            if Confirm.ask("Delete the master template?", default=False):
+                import shutil
+                from ..database.repository import SetupStatusRepository
+                shutil.rmtree(master_dir)
+                self.console.print(f"[green]Deleted template folder: {master_dir}[/green]")
+                setup_repo = SetupStatusRepository(self.db)
+                setup_repo.db.execute(
+                    "UPDATE business_type_setup_status SET master_template_generated=0, master_template_path=NULL WHERE business_type=?",
+                    (bt.name,)
+                )
+                setup_repo.db.commit()
+                self.console.print(f"[green]Reset template status in database.[/green]")
             return
 
         # Get counts for demos and photos
@@ -187,6 +416,22 @@ class MainMenu:
             lead_repo = LeadRepository(self.db, bt.name)
             lead_repo.delete_all()
             self.console.print(f"[green]Cleared all data for {bt.display_name}.[/green]")
+
+            # Ask if they also want to delete the master template (only if it exists)
+            master_dir = self.config.templates_dir / bt.name / "_master"
+            if master_dir.exists():
+                if Confirm.ask("Also delete the master template?", default=False):
+                    import shutil
+                    from ..database.repository import SetupStatusRepository
+                    shutil.rmtree(master_dir)
+                    self.console.print(f"[green]Deleted template folder: {master_dir}[/green]")
+                    setup_repo = SetupStatusRepository(self.db)
+                    setup_repo.db.execute(
+                        "UPDATE business_type_setup_status SET master_template_generated=0, master_template_path=NULL WHERE business_type=?",
+                        (bt.name,)
+                    )
+                    setup_repo.db.commit()
+                    self.console.print(f"[green]Reset template status in database.[/green]")
 
     def _switch_business_type(self):
         """Switch to a different business type or create a new one."""
@@ -299,9 +544,22 @@ class MainMenu:
             self.console.print(f"[red]Business type '{name_clean}' already exists.[/red]")
             return
 
-        # Create
+        # Create database tables
         self.schema.create_business_type(name_clean, display_name)
         self.console.print(f"\n[green]Created business type: {display_name}[/green]")
+
+        # Prompt to generate master template
+        if self.setup_manager and Confirm.ask("Generate master template for this business type?", default=True):
+            self.console.print()
+            success = self.setup_manager.initialize_business_type(
+                business_type=name_clean,
+                console=self.console,
+            )
+
+            if success:
+                self.console.print("[green]Master template ready![/green]")
+            else:
+                self.console.print("[yellow]Master template generation incomplete.[/yellow]")
 
         # Ask to switch
         if Confirm.ask(f"Switch to {display_name} now?"):
@@ -384,6 +642,17 @@ class MainMenu:
             elif key.isdigit() and 1 <= int(key) <= len(business_types):
                 selected = int(key) - 1
 
+    def _prompt_create_first_business_type(self):
+        """Prompt user to create their first business type."""
+        clear_screen(self.console)
+        self.console.print(Panel(
+            "[cyan]Welcome to WebsiteSeller![/cyan]\n\n"
+            "No business types found. Let's create your first one.",
+            box=box.ROUNDED
+        ))
+        self.console.print()
+        self._create_business_type()
+
     def _get_keypress(self) -> str:
         """Get a single keypress, returning arrow keys and special keys."""
         try:
@@ -414,8 +683,15 @@ class MainMenu:
         except ImportError:
             pass
 
+        # Check if we need to create a business type first
+        if not self.current_business_type:
+            self._prompt_create_first_business_type()
+            if not self.current_business_type:
+                self.console.print("\n[yellow]No business type created. Exiting.[/yellow]")
+                return
+
         selected = 0
-        menu_size = 5
+        menu_size = 6
         esc_pressed = False
 
         while True:
@@ -446,7 +722,7 @@ class MainMenu:
                 selected = (selected + 1) % menu_size
             elif key == 'enter':
                 self.handle_input(str(selected + 1))
-            elif key in ('1', '2', '3', '4', '5'):
+            elif key in ('1', '2', '3', '4', '5', '6'):
                 selected = int(key) - 1  # Just highlight, don't execute
             # Other keys ignored
 

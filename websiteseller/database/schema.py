@@ -7,15 +7,14 @@ from .connection import DatabaseConnection
 class SchemaManager:
     """Manages database schema creation and migrations."""
 
+    # Variant status values
+    VARIANT_STATUS_AVAILABLE = 'available'
+    VARIANT_STATUS_IN_USE = 'in_use'
+    VARIANT_STATUS_RETIRED = 'retired'
+
     # Default business types to create on first run
-    DEFAULT_BUSINESS_TYPES = [
-        ('plumber', 'Plumber'),
-        ('electrician', 'Electrician'),
-        ('hvac', 'HVAC'),
-        ('landscaper', 'Landscaper'),
-        ('roofer', 'Roofer'),
-        ('general_contractor', 'General Contractor'),
-    ]
+    # Empty - users create their own with AI template generation
+    DEFAULT_BUSINESS_TYPES = []
 
     def __init__(self, db: DatabaseConnection):
         self.db = db
@@ -24,6 +23,7 @@ class SchemaManager:
         """Initialize database with all required tables."""
         self._create_global_tables()
         self._create_default_business_types()
+        self._migrate_template_variants()
 
     def _create_global_tables(self) -> None:
         """Create global tables (not per business type)."""
@@ -63,6 +63,45 @@ class SchemaManager:
                     template_buffer_size INTEGER DEFAULT 5,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     is_active INTEGER DEFAULT 1
+                )
+            """)
+
+            # Variant generation queue - tracks AI generation jobs
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS variant_generation_queue (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    business_type TEXT NOT NULL,
+                    variant_name TEXT NOT NULL,
+                    style_index INTEGER NOT NULL,
+                    status TEXT DEFAULT 'pending' CHECK(
+                        status IN ('pending', 'in_progress', 'completed', 'failed')
+                    ),
+                    attempts INTEGER DEFAULT 0,
+                    error_message TEXT,
+                    claimed_at TIMESTAMP,
+                    completed_at TIMESTAMP,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
+            # Index for efficient job claiming
+            conn.execute("""
+                CREATE INDEX IF NOT EXISTS idx_variant_queue_status
+                ON variant_generation_queue(status, created_at)
+            """)
+
+            # Business type setup status - tracks master template and variant generation progress
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS business_type_setup_status (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    business_type TEXT UNIQUE NOT NULL,
+                    master_template_generated INTEGER DEFAULT 0,
+                    master_template_path TEXT,
+                    variants_queued INTEGER DEFAULT 0,
+                    variants_completed INTEGER DEFAULT 0,
+                    is_ready_for_sales INTEGER DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
 
@@ -142,7 +181,11 @@ class SchemaManager:
                     color_scheme TEXT,
                     times_used INTEGER DEFAULT 0,
                     last_used_at TIMESTAMP,
-                    is_available INTEGER DEFAULT 1,
+                    status TEXT DEFAULT 'available' CHECK(
+                        status IN ('available', 'in_use', 'retired')
+                    ),
+                    assigned_demo_id INTEGER,
+                    retired_at TIMESTAMP,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -223,6 +266,63 @@ class SchemaManager:
                 CREATE UNIQUE INDEX IF NOT EXISTS idx_demos_{name}_lead_unique
                 ON demos_{name}(lead_id) WHERE lead_id IS NOT NULL
             """)
+
+    def _migrate_template_variants(self) -> None:
+        """Migrate existing template_variants tables to new schema."""
+        # Get all business types
+        business_types = self.db.fetchall(
+            "SELECT name FROM business_types WHERE is_active = 1"
+        )
+
+        for bt in business_types:
+            table = f"template_variants_{bt['name']}"
+
+            # Check if table exists
+            if not self.table_exists(table):
+                continue
+
+            # Get table info to check columns
+            columns = self.db.fetchall(f"PRAGMA table_info({table})")
+            column_names = {col['name'] for col in columns}
+
+            # Migration: is_available -> status
+            if 'is_available' in column_names and 'status' not in column_names:
+                try:
+                    # Add new columns
+                    self.db.execute(f"ALTER TABLE {table} ADD COLUMN status TEXT DEFAULT 'available'")
+                    self.db.execute(f"ALTER TABLE {table} ADD COLUMN assigned_demo_id INTEGER")
+                    self.db.execute(f"ALTER TABLE {table} ADD COLUMN retired_at TIMESTAMP")
+
+                    # Migrate data: is_available=1 -> status='available', is_available=0 -> status='in_use'
+                    self.db.execute(f"""
+                        UPDATE {table}
+                        SET status = CASE WHEN is_available = 1 THEN 'available' ELSE 'in_use' END
+                    """)
+                    self.db.commit()
+                except Exception:
+                    pass  # Migration already done or table doesn't exist
+
+            # Add new columns if missing
+            if 'status' not in column_names:
+                try:
+                    self.db.execute(f"ALTER TABLE {table} ADD COLUMN status TEXT DEFAULT 'available'")
+                    self.db.commit()
+                except Exception:
+                    pass
+
+            if 'assigned_demo_id' not in column_names:
+                try:
+                    self.db.execute(f"ALTER TABLE {table} ADD COLUMN assigned_demo_id INTEGER")
+                    self.db.commit()
+                except Exception:
+                    pass
+
+            if 'retired_at' not in column_names:
+                try:
+                    self.db.execute(f"ALTER TABLE {table} ADD COLUMN retired_at TIMESTAMP")
+                    self.db.commit()
+                except Exception:
+                    pass
 
     def get_business_types(self) -> List[dict]:
         """Get all registered business types."""

@@ -9,11 +9,13 @@ from rich.table import Table
 from rich import box
 
 from .config import Config
+from .setup import BusinessTypeSetup
 from ..database.connection import DatabaseConnection
 from ..database.schema import SchemaManager
 from ..database.repository import (
     BusinessTypeRepository, LeadRepository, DemoRepository,
-    TemplateVariantRepository, PhotoRepository, EnrichedDataRepository
+    TemplateVariantRepository, PhotoRepository, EnrichedDataRepository,
+    VariantGenerationQueueRepository, SetupStatusRepository
 )
 from ..database.models import BusinessType
 from ..ui.main_menu import MainMenu
@@ -22,6 +24,7 @@ from ..templates.renderer import VariantManager
 from ..demos.builder import DemoBuilder, DemoService
 from ..demos.hosting import DemoHostingService
 from ..workers.demo_buffer import DemoBufferManager
+from ..workers.variant_generator import VariantGeneratorManager
 from ..leads.import_tracker import ImportTracker, PendingImport
 from ..leads.importer import CSVImporter, format_import_result
 
@@ -60,8 +63,20 @@ class Application:
         # Buffer managers (per business type)
         self._buffer_managers = {}
 
+        # Variant generator manager
+        self.variant_generator = VariantGeneratorManager(
+            db=self.db,
+            templates_dir=self.config.templates_dir,
+        )
+
+        # Business type setup manager
+        self.setup_manager = BusinessTypeSetup(
+            db=self.db,
+            templates_dir=self.config.templates_dir,
+        )
+
         # Main menu
-        self.main_menu = MainMenu(self.config, self.db)
+        self.main_menu = MainMenu(self.config, self.db, self.setup_manager)
         self.main_menu.set_callbacks(
             start_selling=self._start_selling,
             view_follow_ups=self._view_follow_ups,
@@ -158,6 +173,8 @@ class Application:
             else:
                 self.console.print(f"[dim]Skipped {pf.filename}[/dim]")
 
+        Prompt.ask("Press Enter to continue")
+
     def _import_file(self, pending: PendingImport, business_type: str) -> None:
         """Import a single CSV file."""
         lead_repo = LeadRepository(self.db, business_type)
@@ -178,14 +195,12 @@ class Application:
 
         self.console.print(format_import_result(result))
 
-        # Start buffer worker to pre-generate demos for imported leads
-        if result.imported > 0:
-            self.hosting_service.ensure_running()
-            buffer_manager = self._get_buffer_manager(business_type)
-            buffer_manager.start()
-            self.console.print("[dim]Demo generation started in background...[/dim]")
-
-        Prompt.ask("Press Enter to continue")
+        # DISABLED: Demo generation requires master template to exist first
+        # if result.imported > 0:
+        #     self.hosting_service.ensure_running()
+        #     buffer_manager = self._get_buffer_manager(business_type)
+        #     buffer_manager.start()
+        #     self.console.print("[dim]Demo generation started in background...[/dim]")
 
     def _start_selling(self):
         """Launch sales mode for current business type."""
@@ -261,10 +276,14 @@ class Application:
             # Start hosting server
             self.hosting_service.ensure_running()
 
-            # Check for new CSV files on startup
-            pending_files = self._check_for_new_imports()
-            if pending_files:
-                self._prompt_for_imports(pending_files)
+            # DISABLED: Variant generation on hold - focusing on master template first
+            # self.variant_generator.start()
+
+            # Check for new CSV files on startup (only if we have a business type)
+            if self.main_menu.current_business_type:
+                pending_files = self._check_for_new_imports()
+                if pending_files:
+                    self._prompt_for_imports(pending_files)
 
             # Run main menu
             self.main_menu.run()
@@ -277,6 +296,9 @@ class Application:
         # Stop all buffer managers
         for manager in self._buffer_managers.values():
             manager.stop()
+
+        # Stop variant generator workers
+        self.variant_generator.stop()
 
         # Stop hosting server
         self.hosting_service.stop()

@@ -13,7 +13,12 @@ from rich.table import Table
 from rich import box
 
 from ..database.connection import DatabaseConnection
-from ..database.repository import LeadRepository, DemoRepository
+from ..database.repository import (
+    LeadRepository,
+    DemoRepository,
+    TemplateVariantRepository,
+    VariantGenerationQueueRepository,
+)
 from ..database.models import Lead, LeadStatus, BusinessType
 from ..leads.status import StatusManager
 from .components import create_lead_panel, create_shortcuts_panel, clear_screen
@@ -45,7 +50,16 @@ class SalesMode:
 
         self.lead_repo = LeadRepository(db, business_type.name)
         self.demo_repo = DemoRepository(db, business_type.name)
-        self.status_manager = StatusManager(self.lead_repo)
+        self.variant_repo = TemplateVariantRepository(db, business_type.name)
+        self.queue_repo = VariantGenerationQueueRepository(db)
+
+        # Create enhanced StatusManager with variant lifecycle management
+        self.status_manager = StatusManager(
+            repository=self.lead_repo,
+            variant_repo=self.variant_repo,
+            demo_repo=self.demo_repo,
+            queue_repo=self.queue_repo,
+        )
 
         self.current_lead: Optional[Lead] = None
         self.current_position = 0
@@ -441,7 +455,16 @@ class FollowUpMode:
 
         self.lead_repo = LeadRepository(db, business_type.name)
         self.demo_repo = DemoRepository(db, business_type.name)
-        self.status_manager = StatusManager(self.lead_repo)
+        self.variant_repo = TemplateVariantRepository(db, business_type.name)
+        self.queue_repo = VariantGenerationQueueRepository(db)
+
+        # Create enhanced StatusManager with variant lifecycle management
+        self.status_manager = StatusManager(
+            repository=self.lead_repo,
+            variant_repo=self.variant_repo,
+            demo_repo=self.demo_repo,
+            queue_repo=self.queue_repo,
+        )
 
         self.current_lead: Optional[Lead] = None
         self.current_index = 0
