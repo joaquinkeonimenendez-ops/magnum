@@ -17,6 +17,8 @@ VISUAL DESIGN PRIORITY:
 - Modern, clean aesthetic with plenty of whitespace
 - Eye-catching call-to-action buttons
 - Professional color scheme that conveys trust and expertise
+- The BUSINESS NAME ({ business_name }) should be the prominent, large headline text in the hero section - this is what catches the eye first
+- NO LOGO ICONS in the navbar - just use the business name as text. Generated logo icons look generic and unprofessional. Text-only navbar is cleaner.
 
 REQUIRED SECTIONS (use these exact IDs):
 - id="hero" - FULL-WIDTH hero section with large background image, business name, tagline, and prominent call-to-action
@@ -67,4 +69,5 @@ Based on your research of real Plumber websites, add sections that would be valu
 - Trust badges and certifications
 - FAQ section
 
-Create index.html with a complete, visually impressive template that would make a local Plumber business owner say "I want that website!"
+OUTPUT: Create a single file named index.html (NOT index.html.j2 - must be .html extension).
+The template should be visually impressive enough to make a local Plumber business owner say "I want that website!"

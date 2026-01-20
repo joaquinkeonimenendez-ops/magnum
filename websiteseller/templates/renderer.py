@@ -69,7 +69,7 @@ class TemplateRenderer:
         enriched: Optional[EnrichedData] = None
     ) -> str:
         """Render the main template file for a variant."""
-        template_path = f"{variant.folder_path}/index.html.j2"
+        template_path = f"{variant.folder_path}/index.html"
         template = self.env.get_template(template_path)
         context = self.get_template_context(lead, photos, enriched)
         return template.render(**context)
@@ -102,8 +102,9 @@ class VariantManager:
         if not self.variants_path.exists():
             return variants
         for item in self.variants_path.iterdir():
-            if item.is_dir():
-                template_file = item / "index.html.j2"
+            # Skip _master directory
+            if item.is_dir() and item.name != "_master":
+                template_file = item / "index.html"
                 if template_file.exists():
                     variants.append({
                         'variant_name': item.name,

@@ -44,6 +44,8 @@ class MainMenu:
         self._check_imports_callback: Optional[Callable] = None
         self._clear_import_history_callback: Optional[Callable] = None
         self._clear_demos_callback: Optional[Callable] = None
+        self._start_variant_workers_callback: Optional[Callable] = None
+        self._stop_variant_workers_callback: Optional[Callable] = None
 
     def set_callbacks(
         self,
@@ -51,7 +53,9 @@ class MainMenu:
         view_follow_ups: Callable = None,
         check_imports: Callable = None,
         clear_import_history: Callable = None,
-        clear_demos: Callable = None
+        clear_demos: Callable = None,
+        start_variant_workers: Callable = None,
+        stop_variant_workers: Callable = None
     ):
         """Set callback functions for menu actions."""
         self._start_selling_callback = start_selling
@@ -59,6 +63,8 @@ class MainMenu:
         self._check_imports_callback = check_imports
         self._clear_import_history_callback = clear_import_history
         self._clear_demos_callback = clear_demos
+        self._start_variant_workers_callback = start_variant_workers
+        self._stop_variant_workers_callback = stop_variant_workers
 
     @property
     def current_business_type(self) -> Optional[BusinessType]:
@@ -92,13 +98,23 @@ class MainMenu:
         table.add_column("Key", width=5)
         table.add_column("Action")
 
+        # Check if master template exists
+        bt = self.current_business_type
+        master_exists = False
+        if bt:
+            master_dir = self.config.templates_dir / bt.name / "_master"
+            master_exists = (master_dir / "index.html").exists()
+
+        template_option = "Edit master template" if master_exists else "Create master template"
+
         options = [
             "Start selling",
             "View follow-ups",
             "Switch business type",
             "Check for new leads",
-            "Create or edit master template",
-            "Clear all data for the current business type",
+            template_option,
+            "Manage variants",
+            "Clear all data",
         ]
         for i, opt in enumerate(options):
             num = i + 1
@@ -138,49 +154,24 @@ class MainMenu:
         elif choice == '5':
             self._edit_master_template()
         elif choice == '6':
+            self._manage_variants()
+        elif choice == '7':
             self._clear_data()
 
     def _start_selling(self):
         """Start sales mode."""
-        # Check if setup is ready (has variants)
+        # Check if setup is ready (has enough variants)
         if self.setup_manager:
             bt = self.current_business_type
-            if not self.setup_manager.has_variants(bt.name):
-                # Check if templates are being generated
-                completed, queued = self.setup_manager.get_progress(bt.name)
-                if queued > 0:
-                    self.console.print(f"[yellow]Template variants are being generated ({completed}/{queued} complete).[/yellow]")
-                    if Confirm.ask("Wait for variants to be ready?", default=True):
-                        ready = self.setup_manager.wait_for_initial_variants(
-                            business_type=bt.name,
-                            min_variants=1,
-                            timeout=120.0,
-                            console=self.console,
-                        )
-                        if not ready:
-                            self.console.print("[red]Timeout waiting for variants. Try again later.[/red]")
-                            Prompt.ask("Press Enter to continue")
-                            return
-                else:
-                    self.console.print("[yellow]No template variants available for this business type.[/yellow]")
-                    # Check if master template already exists (database AND folder)
-                    setup_status = self.setup_manager.setup_repo.get_or_create(bt.name)
-                    master_dir = self.config.templates_dir / bt.name / "_master"
-                    index_exists = (master_dir / "index.html").exists()
+            min_variants = 10
+            current_count = self.setup_manager.get_variant_count(bt.name)
+            has_enough = self.setup_manager.has_enough_variants(bt.name, min_variants)
 
-                    if setup_status.master_template_generated and index_exists:
-                        self.console.print(f"[dim]Master template exists at: {setup_status.master_template_path}[/dim]")
-                        self.console.print("[dim]But no variants are available yet.[/dim]")
-                    else:
-                        if Confirm.ask("Generate master template now?", default=True):
-                            success = self.setup_manager.initialize_business_type(
-                                business_type=bt.name,
-                                console=self.console,
-                            )
-                            if not success:
-                                self.console.print("[red]Template generation incomplete. Please try again.[/red]")
-                    Prompt.ask("Press Enter to continue")
-                    return
+            if not has_enough:
+                completed, queued = self.setup_manager.get_progress(bt.name)
+                self.console.print(f"[yellow]Template variants not ready: {current_count}/{min_variants} required ({completed}/{queued} jobs complete).[/yellow]")
+                Prompt.ask("Press Enter to continue")
+                return
 
         if self._start_selling_callback:
             self._start_selling_callback()
@@ -220,7 +211,7 @@ class MainMenu:
 
         bt = self.current_business_type
         master_dir = self.config.templates_dir / bt.name / "_master"
-        index_exists = (master_dir / "index.html").exists()
+        index_exists = (master_dir / "index.html").exists() or (master_dir / "index.html.j2").exists()
 
         if not index_exists:
             # No template exists, trigger creation
@@ -290,6 +281,8 @@ class MainMenu:
                 if selected == 0:
                     # View template in browser
                     index_path = master_dir / "index.html"
+                    if not index_path.exists():
+                        index_path = master_dir / "index.html.j2"
                     if index_path.exists():
                         webbrowser.open(f"file://{index_path}")
                         self.console.print("[dim]Opened template in browser.[/dim]")
@@ -328,12 +321,13 @@ class MainMenu:
                     Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
                     continue
                 elif selected == 3:
-                    # Edit prompt - open PROMPT.txt in default editor
+                    # Edit prompt - open PROMPT.txt in nano (new window)
                     from ..agents.claude_runner import ensure_prompt_file, get_prompt_file_path
                     ensure_prompt_file(bt.name, master_dir)
                     prompt_path = get_prompt_file_path(master_dir)
-                    subprocess.Popen(f'notepad "{prompt_path}"', shell=True)
-                    self.console.print(f"[green]Opened prompt file in editor[/green]")
+                    nano_path = r"C:\Program Files\Git\usr\bin\nano.exe"
+                    subprocess.Popen(f'start "" cmd /k ""{nano_path}" "{prompt_path}""', shell=True)
+                    self.console.print(f"[green]Opened prompt file in new window[/green]")
                     self.console.print()
                     Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
                     self.console.print()
@@ -358,71 +352,140 @@ class MainMenu:
                         return
                     continue
                 elif selected == 5:
-                    # Confirm - save and continue
-                    from ..database.repository import SetupStatusRepository
+                    # Confirm - save template
+                    from ..database.repository import SetupStatusRepository, VariantGenerationQueueRepository, TemplateVariantRepository
+
                     setup_repo = SetupStatusRepository(self.db)
                     setup_repo.set_master_generated(bt.name, str(master_dir))
                     self.console.print("[green]Template confirmed and saved![/green]")
+
+                    # Check if variants need to be generated
+                    queue_repo = VariantGenerationQueueRepository(self.db)
+                    variant_repo = TemplateVariantRepository(self.db, bt.name)
+                    pending_jobs = queue_repo.get_pending_count(bt.name)
+                    existing_variants = variant_repo.count_available()
+                    variant_count = 20
+
+                    if existing_variants < variant_count and pending_jobs == 0:
+                        # Ask user if they want to generate variants
+                        self.console.print()
+                        if Confirm.ask(f"Generate {variant_count} style variants from this template?", default=True):
+                            self.console.print(f"[cyan]Queueing {variant_count} variants for generation...[/cyan]")
+                            jobs = [(f"variant_{i+1}", 0) for i in range(variant_count)]
+                            queue_repo.enqueue_batch(bt.name, jobs)
+                            setup_repo.set_variants_queued(bt.name, variant_count)
+                            self.console.print(f"[green]Queued {variant_count} variants for background generation[/green]")
+
+                            # Start variant workers now that jobs are queued
+                            if self._start_variant_workers_callback:
+                                self._start_variant_workers_callback()
+                    elif pending_jobs > 0:
+                        self.console.print(f"[dim]{pending_jobs} variant jobs already in queue[/dim]")
+
                     Prompt.ask("Press Enter to continue")
                     return
 
+    def _manage_variants(self):
+        """Manage variant generation - simple status and prompts."""
+        from ..database.repository import VariantGenerationQueueRepository, TemplateVariantRepository, SetupStatusRepository
+
+        bt = self.current_business_type
+        queue_repo = VariantGenerationQueueRepository(self.db)
+        variant_repo = TemplateVariantRepository(self.db, bt.name)
+
+        # Get current status
+        stats = queue_repo.get_stats(bt.name)
+        pending = stats.get('pending', 0)
+        in_progress = stats.get('in_progress', 0)
+        variant_count = variant_repo.count()
+
+        master_dir = self.config.templates_dir / bt.name / "_master"
+        master_exists = (master_dir / "index.html").exists()
+
+        self.console.print()
+
+        # Show status and prompt based on state
+        if in_progress > 0:
+            self.console.print(f"[cyan]Generating variants... {in_progress} in progress, {pending} pending, {variant_count} complete[/cyan]")
+            self.console.print()
+            self.console.print("[dim]10 variants needed to begin selling[/dim]")
+
+        elif pending > 0:
+            self.console.print(f"[yellow]{pending} variants pending, {variant_count} complete.[/yellow]")
+            self.console.print()
+            self.console.print("[dim]10 variants needed to begin selling[/dim]")
+            if Confirm.ask("Start generation?", default=True):
+                if self._start_variant_workers_callback:
+                    self._start_variant_workers_callback()
+                    self.console.print("[cyan]Generating variants... 10 needed to begin selling[/cyan]")
+
+        elif variant_count > 0:
+            self.console.print(f"[green]{variant_count} variants ready.[/green]")
+            self.console.print()
+            self.console.print("[dim]10 variants needed to begin selling[/dim]")
+
+        elif master_exists:
+            self.console.print("[yellow]No variants. Master template exists.[/yellow]")
+            if Confirm.ask("Generate 20 variants?", default=True):
+                jobs = [(f"variant_{i+1}", 0) for i in range(20)]
+                queue_repo.enqueue_batch(bt.name, jobs)
+                SetupStatusRepository(self.db).set_variants_queued(bt.name, 20)
+                self.console.print("[green]Queued 20 variants.[/green]")
+
+                if Confirm.ask("Start generation now?", default=True):
+                    if self._start_variant_workers_callback:
+                        self._start_variant_workers_callback()
+                        self.console.print("[cyan]Generating variants... 10 needed to begin selling[/cyan]")
+        else:
+            self.console.print("[yellow]No master template. Create one first.[/yellow]")
+
+        Prompt.ask("\nPress Enter to continue")
+
     def _clear_data(self):
         """Clear all leads for the current business type."""
+        import shutil
+        from ..database.repository import SetupStatusRepository, TemplateVariantRepository, VariantGenerationQueueRepository
+
         bt = self.current_business_type
         stats = self._get_stats()
         total = stats.get('total', 0)
 
+        # Count variants (folders and database)
+        variant_repo = TemplateVariantRepository(self.db, bt.name)
+        queue_repo = VariantGenerationQueueRepository(self.db)
+        variant_db_count = variant_repo.count()
+        queue_count = queue_repo.get_pending_count(bt.name) + queue_repo.get_in_progress_count()
+
+        # Count variant folders (excluding _master)
+        templates_dir = self.config.templates_dir / bt.name
+        variant_folders = []
+        if templates_dir.exists():
+            variant_folders = [d for d in templates_dir.iterdir() if d.is_dir() and d.name != "_master"]
+
+        has_variants = len(variant_folders) > 0 or variant_db_count > 0 or queue_count > 0
+
         if total == 0:
-            # Check if master template exists
+            # Check if master template or variants exist
             master_dir = self.config.templates_dir / bt.name / "_master"
-            if not master_dir.exists():
+            if not master_dir.exists() and not has_variants:
                 self.console.print(f"\n[yellow]No data and no template to clear for {bt.display_name}.[/yellow]")
                 Prompt.ask("Press Enter to continue")
                 return
 
-            self.console.print(f"\n[yellow]No data to clear for {bt.display_name}.[/yellow]")
-            if Confirm.ask("Delete the master template?", default=False):
-                import shutil
-                from ..database.repository import SetupStatusRepository
-                shutil.rmtree(master_dir)
-                self.console.print(f"[green]Deleted template folder: {master_dir}[/green]")
-                setup_repo = SetupStatusRepository(self.db)
-                setup_repo.db.execute(
-                    "UPDATE business_type_setup_status SET master_template_generated=0, master_template_path=NULL WHERE business_type=?",
-                    (bt.name,)
-                )
-                setup_repo.db.commit()
-                self.console.print(f"[green]Reset template status in database.[/green]")
-            return
+            self.console.print(f"\n[yellow]No lead data to clear for {bt.display_name}.[/yellow]")
 
-        # Get counts for demos and photos
-        demo_repo = DemoRepository(self.db, bt.name)
-        photo_repo = PhotoRepository(self.db, bt.name)
-        demo_count = demo_repo.count_all()
-        photo_count = photo_repo.count_all()
+            # Offer to clear variants if they exist
+            if has_variants:
+                self.console.print(f"\n[cyan]Variants found:[/cyan]")
+                self.console.print(f"  - [cyan]{len(variant_folders)}[/cyan] variant folders")
+                self.console.print(f"  - [cyan]{variant_db_count}[/cyan] variants in database")
+                self.console.print(f"  - [cyan]{queue_count}[/cyan] queued generation jobs")
+                if Confirm.ask("Delete all variants?", default=False):
+                    self._delete_variants(bt.name, variant_folders, variant_repo, queue_repo)
 
-        self.console.print(f"\n[red]Warning:[/red] This will delete for [yellow]{bt.display_name}[/yellow]:")
-        self.console.print(f"  - [cyan]{total}[/cyan] leads")
-        self.console.print(f"  - [cyan]{demo_count}[/cyan] demos")
-        self.console.print(f"  - [cyan]{photo_count}[/cyan] photos")
-        if Confirm.ask("Are you sure?", default=False):
-            # Clear demos first (has foreign key to leads)
-            if self._clear_demos_callback:
-                self._clear_demos_callback(bt.name)
-            # Clear import history so CSV files can be re-imported
-            if self._clear_import_history_callback:
-                self._clear_import_history_callback(bt.name)
-            # Delete leads last (after clearing related data)
-            lead_repo = LeadRepository(self.db, bt.name)
-            lead_repo.delete_all()
-            self.console.print(f"[green]Cleared all data for {bt.display_name}.[/green]")
-
-            # Ask if they also want to delete the master template (only if it exists)
-            master_dir = self.config.templates_dir / bt.name / "_master"
+            # Offer to delete master template
             if master_dir.exists():
-                if Confirm.ask("Also delete the master template?", default=False):
-                    import shutil
-                    from ..database.repository import SetupStatusRepository
+                if Confirm.ask("Delete the master template?", default=False):
                     shutil.rmtree(master_dir)
                     self.console.print(f"[green]Deleted template folder: {master_dir}[/green]")
                     setup_repo = SetupStatusRepository(self.db)
@@ -432,6 +495,98 @@ class MainMenu:
                     )
                     setup_repo.db.commit()
                     self.console.print(f"[green]Reset template status in database.[/green]")
+            return
+
+        # Get counts for demos and photos
+        demo_repo = DemoRepository(self.db, bt.name)
+        photo_repo = PhotoRepository(self.db, bt.name)
+        demo_count = demo_repo.count_all()
+        photo_count = photo_repo.count_all()
+
+        # Ask about leads
+        self.console.print(f"\n[cyan]Leads:[/cyan] {total} leads, {demo_count} demos, {photo_count} photos")
+        if Confirm.ask("Delete all leads?", default=False):
+            if self._clear_demos_callback:
+                self._clear_demos_callback(bt.name)
+            if self._clear_import_history_callback:
+                self._clear_import_history_callback(bt.name)
+            lead_repo = LeadRepository(self.db, bt.name)
+            lead_repo.delete_all()
+            self.console.print(f"[green]Cleared leads.[/green]")
+
+        # Ask about variants (always show if they exist)
+        if has_variants:
+            self.console.print(f"\n[cyan]Variants:[/cyan] {len(variant_folders)} folders, {variant_db_count} in db, {queue_count} queued")
+            if Confirm.ask("Delete all variants?", default=False):
+                self._delete_variants(bt.name, variant_folders, variant_repo, queue_repo)
+
+        # Ask about master template (always show if it exists)
+        master_dir = self.config.templates_dir / bt.name / "_master"
+        if master_dir.exists():
+            self.console.print(f"\n[cyan]Master template exists.[/cyan]")
+            if Confirm.ask("Delete master template?", default=False):
+                shutil.rmtree(master_dir)
+                setup_repo = SetupStatusRepository(self.db)
+                setup_repo.db.execute(
+                    "UPDATE business_type_setup_status SET master_template_generated=0, master_template_path=NULL WHERE business_type=?",
+                    (bt.name,)
+                )
+                setup_repo.db.commit()
+                self.console.print(f"[green]Deleted master template.[/green]")
+
+        Prompt.ask("\nPress Enter to continue")
+
+    def _delete_variants(self, business_type: str, variant_folders: list, variant_repo, queue_repo):
+        """Delete all variants - folders, database records, and queue jobs."""
+        import shutil
+        import time
+        from ..database.repository import SetupStatusRepository
+
+        # Stop variant workers first to release file handles
+        if self._stop_variant_workers_callback:
+            self.console.print("[dim]Stopping variant workers...[/dim]")
+            self._stop_variant_workers_callback()
+            # Wait for Claude subprocesses to release file handles
+            time.sleep(2)
+
+        # Delete variant folders with retry
+        deleted_folders = 0
+        failed_folders = []
+        for folder in variant_folders:
+            success = False
+            for attempt in range(3):
+                try:
+                    shutil.rmtree(folder)
+                    deleted_folders += 1
+                    success = True
+                    break
+                except Exception:
+                    if attempt < 2:
+                        time.sleep(1)
+            if not success:
+                failed_folders.append(folder)
+
+        if failed_folders:
+            self.console.print(f"[yellow]Could not delete {len(failed_folders)} folder(s) - files may be in use.[/yellow]")
+            self.console.print("[dim]Try closing any programs that might have the files open.[/dim]")
+
+        # Delete from database
+        deleted_db = variant_repo.delete_all()
+
+        # Delete queue jobs
+        deleted_queue = queue_repo.delete_for_business_type(business_type)
+
+        # Reset setup status variant counts
+        setup_repo = SetupStatusRepository(self.db)
+        setup_repo.db.execute(
+            "UPDATE business_type_setup_status SET variants_queued=0, variants_completed=0 WHERE business_type=?",
+            (business_type,)
+        )
+        setup_repo.db.commit()
+
+        self.console.print(f"[green]Deleted {deleted_folders} variant folders[/green]")
+        self.console.print(f"[green]Deleted {deleted_db} variants from database[/green]")
+        self.console.print(f"[green]Deleted {deleted_queue} queued jobs[/green]")
 
     def _switch_business_type(self):
         """Switch to a different business type or create a new one."""
@@ -691,7 +846,7 @@ class MainMenu:
                 return
 
         selected = 0
-        menu_size = 6
+        menu_size = 7
         esc_pressed = False
 
         while True:
@@ -722,7 +877,7 @@ class MainMenu:
                 selected = (selected + 1) % menu_size
             elif key == 'enter':
                 self.handle_input(str(selected + 1))
-            elif key in ('1', '2', '3', '4', '5', '6'):
+            elif key in ('1', '2', '3', '4', '5', '6', '7'):
                 selected = int(key) - 1  # Just highlight, don't execute
             # Other keys ignored
 

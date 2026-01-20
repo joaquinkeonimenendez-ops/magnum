@@ -29,7 +29,7 @@ class BusinessTypeSetup:
     """Manages business type setup and initialization."""
 
     DEFAULT_VARIANT_COUNT = 30  # Number of variants to generate per business type
-    MIN_VARIANTS_FOR_SALES = 5  # Minimum variants needed before sales mode
+    MIN_VARIANTS_FOR_SALES = 10  # Minimum variants needed before sales mode
 
     def __init__(
         self,
@@ -53,6 +53,18 @@ class BusinessTypeSetup:
         """Check if a business type has any available variants."""
         variant_repo = TemplateVariantRepository(self.db, business_type)
         return variant_repo.count_available() > 0
+
+    def has_enough_variants(self, business_type: str, min_count: int = None) -> bool:
+        """Check if a business type has enough available variants for sales."""
+        if min_count is None:
+            min_count = self.MIN_VARIANTS_FOR_SALES
+        variant_repo = TemplateVariantRepository(self.db, business_type)
+        return variant_repo.count_available() >= min_count
+
+    def get_variant_count(self, business_type: str) -> int:
+        """Get the number of available variants for a business type."""
+        variant_repo = TemplateVariantRepository(self.db, business_type)
+        return variant_repo.count_available()
 
     def initialize_business_type(
         self,
@@ -80,7 +92,7 @@ class BusinessTypeSetup:
 
         # Check if master template needs generation (database AND file must exist)
         master_dir = self.templates_dir / business_type / "_master"
-        index_exists = (master_dir / "index.html").exists()
+        index_exists = (master_dir / "index.html").exists() or (master_dir / "index.html.j2").exists()
 
         if status.master_template_generated and index_exists:
             if console:
@@ -250,6 +262,8 @@ class BusinessTypeSetup:
                         if selected == 0:
                             # View template in browser
                             index_path = master_dir / "index.html"
+                            if not index_path.exists():
+                                index_path = master_dir / "index.html.j2"
                             if index_path.exists():
                                 webbrowser.open(f"file://{index_path}")
                                 console.print("[dim]Opened template in browser.[/dim]")
@@ -278,12 +292,13 @@ class BusinessTypeSetup:
                             # Loop back to view/confirm
                             continue
                         elif selected == 3:
-                            # Edit prompt - open PROMPT.txt in default editor
+                            # Edit prompt - open PROMPT.txt in nano (new window)
                             from ..agents.claude_runner import ensure_prompt_file, get_prompt_file_path
                             ensure_prompt_file(business_type, master_dir)
                             prompt_path = get_prompt_file_path(master_dir)
-                            subprocess.Popen(f'notepad "{prompt_path}"', shell=True)
-                            console.print("[green]Opened prompt file in editor[/green]")
+                            nano_path = r"C:\Program Files\Git\usr\bin\nano.exe"
+                            subprocess.Popen(f'start "" cmd /k ""{nano_path}" "{prompt_path}""', shell=True)
+                            console.print("[green]Opened prompt file in new window[/green]")
                             console.print()
                             Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
                             console.print()
@@ -308,23 +323,33 @@ class BusinessTypeSetup:
                 logger.info(f"Master template directory created at {master_dir}")
                 return False
 
-        # DISABLED: Variant queuing - focusing on master template only
-        # if status.variants_queued == 0:
-        #     if console:
-        #         console.print(f"[cyan]Queueing {variant_count} variants for generation...[/cyan]")
-        #
-        #     # Create variant jobs
-        #     jobs = []
-        #     for i in range(variant_count):
-        #         style_index = i % len(VARIANT_STYLES)
-        #         variant_name = f"{VARIANT_STYLES[style_index].name}_{i // len(VARIANT_STYLES) + 1}"
-        #         jobs.append((variant_name, style_index))
-        #
-        #     self.queue_repo.enqueue_batch(business_type, jobs)
-        #     self.setup_repo.set_variants_queued(business_type, variant_count)
-        #
-        #     if console:
-        #         console.print(f"[green]Queued {variant_count} variants for background generation[/green]")
+        # Queue variant generation jobs if needed
+        # Check actual pending jobs in queue, not just the counter
+        pending_jobs = self.queue_repo.get_pending_count(business_type)
+        variant_repo = TemplateVariantRepository(self.db, business_type)
+        existing_variants = variant_repo.count_available()
+
+        print(f"[Setup] Checking variant queue: {existing_variants} existing, {pending_jobs} pending, need {variant_count}")
+
+        # Queue jobs if we don't have enough variants and no pending jobs
+        if existing_variants < variant_count and pending_jobs == 0:
+            if console:
+                console.print(f"[cyan]Queueing {variant_count} variants for generation...[/cyan]")
+
+            # Create variant jobs
+            jobs = []
+            for i in range(variant_count):
+                style_index = i % len(VARIANT_STYLES)
+                variant_name = f"{VARIANT_STYLES[style_index].name}_{i // len(VARIANT_STYLES) + 1}"
+                jobs.append((variant_name, style_index))
+
+            self.queue_repo.enqueue_batch(business_type, jobs)
+            self.setup_repo.set_variants_queued(business_type, variant_count)
+
+            if console:
+                console.print(f"[green]Queued {variant_count} variants for background generation[/green]")
+        elif pending_jobs > 0 and console:
+            console.print(f"[dim]{pending_jobs} variant jobs already in queue[/dim]")
 
         return True
 

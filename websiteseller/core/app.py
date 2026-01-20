@@ -82,7 +82,9 @@ class Application:
             view_follow_ups=self._view_follow_ups,
             check_imports=self._check_imports,
             clear_import_history=self._clear_import_history,
-            clear_demos=self._clear_demos
+            clear_demos=self._clear_demos,
+            start_variant_workers=self._start_variant_workers_if_needed,
+            stop_variant_workers=self._stop_variant_workers
         )
 
         # Initialize template variants from filesystem
@@ -270,20 +272,58 @@ class Application:
         photo_repo.delete_all()
         enriched_repo.delete_all()
 
+    def _start_variant_workers_if_needed(self):
+        """Start variant workers only if there are pending jobs."""
+        queue_repo = VariantGenerationQueueRepository(self.db)
+        pending = queue_repo.get_pending_count()
+        if pending > 0 and not self.variant_generator.is_running:
+            self.variant_generator.start()
+
+    def _stop_variant_workers(self):
+        """Stop variant workers and kill any running Claude subprocesses."""
+        import subprocess
+        import sys
+
+        if self.variant_generator.is_running:
+            self.variant_generator.stop()
+
+        # Kill any running Claude CLI processes to release file handles
+        if sys.platform == 'win32':
+            try:
+                subprocess.run(
+                    'taskkill /F /IM claude.exe 2>nul',
+                    shell=True,
+                    capture_output=True
+                )
+            except Exception:
+                pass
+
     def run(self):
         """Run the application."""
+        import shutil
+
         try:
             # Start hosting server
             self.hosting_service.ensure_running()
 
-            # DISABLED: Variant generation on hold - focusing on master template first
-            # self.variant_generator.start()
+            # Clean up incomplete variants from previous session (crash recovery)
+            queue_repo = VariantGenerationQueueRepository(self.db)
+            stale_jobs = queue_repo.get_in_progress_jobs()
+            if stale_jobs:
+                for job in stale_jobs:
+                    variant_dir = self.config.templates_dir / job.business_type / job.variant_name
+                    if variant_dir.exists():
+                        try:
+                            shutil.rmtree(variant_dir)
+                        except Exception:
+                            pass
+                    queue_repo.delete_job(job.id)
+                self.console.print(f"[dim]Cleaned up {len(stale_jobs)} incomplete variant(s) from previous session[/dim]")
 
-            # Check for new CSV files on startup (only if we have a business type)
-            if self.main_menu.current_business_type:
-                pending_files = self._check_for_new_imports()
-                if pending_files:
-                    self._prompt_for_imports(pending_files)
+            # NOTE: Variant workers are NOT started automatically.
+            # The main menu will check for pending jobs and ask the user.
+
+            # NOTE: Auto-checking for new leads disabled - use menu option instead.
 
             # Run main menu
             self.main_menu.run()
@@ -293,12 +333,46 @@ class Application:
 
     def _cleanup(self):
         """Cleanup resources on exit."""
+        import shutil
+        import subprocess
+        import sys
+        import time
+
         # Stop all buffer managers
         for manager in self._buffer_managers.values():
             manager.stop()
 
         # Stop variant generator workers
         self.variant_generator.stop()
+
+        # Kill any running Claude CLI processes to release file handles
+        if sys.platform == 'win32':
+            try:
+                subprocess.run(
+                    'taskkill /F /IM claude.exe 2>nul',
+                    shell=True,
+                    capture_output=True
+                )
+                time.sleep(1)  # Give processes time to release handles
+            except Exception:
+                pass
+
+        # Clean up incomplete variants (in-progress when we exit)
+        queue_repo = VariantGenerationQueueRepository(self.db)
+        in_progress_jobs = queue_repo.get_in_progress_jobs()
+        for job in in_progress_jobs:
+            # Delete the variant folder if it exists
+            variant_dir = self.config.templates_dir / job.business_type / job.variant_name
+            if variant_dir.exists():
+                for attempt in range(3):
+                    try:
+                        shutil.rmtree(variant_dir)
+                        break
+                    except Exception:
+                        if attempt < 2:
+                            time.sleep(0.5)
+            # Delete the job from queue
+            queue_repo.delete_job(job.id)
 
         # Stop hosting server
         self.hosting_service.stop()

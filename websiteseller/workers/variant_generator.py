@@ -13,11 +13,7 @@ from ..database.repository import (
     TemplateVariantRepository,
 )
 from ..database.models import TemplateVariant, VariantStatus
-from ..agents.claude_runner import (
-    generate_variant,
-    get_style_for_index,
-    VARIANT_STYLES,
-)
+from ..agents.claude_runner import generate_variant
 
 logger = logging.getLogger(__name__)
 
@@ -42,28 +38,23 @@ def variant_generation_worker(
     queue_repo = VariantGenerationQueueRepository(db)
     setup_repo = SetupStatusRepository(db)
 
-    logger.debug(f"Variant generation worker {worker_id} started")
-
     while not stop_event.is_set():
         try:
             # Try to claim a job
             job = queue_repo.claim_job()
 
             if job:
-                print(f"[Worker {worker_id}] Generating: {job.variant_name}")
-
-                # Get the style for this variant
-                style = get_style_for_index(job.style_index)
-
                 # Get master template path
                 setup_status = setup_repo.get_or_create(job.business_type)
+
                 if not setup_status.master_template_path:
-                    error_msg = "Master template not found"
-                    logger.error(f"Job {job.id} failed: {error_msg}")
-                    queue_repo.fail_job(job.id, error_msg)
+                    queue_repo.fail_job(job.id, "Master template not found in database")
                     continue
 
                 master_dir = Path(setup_status.master_template_path)
+                if not master_dir.exists():
+                    queue_repo.fail_job(job.id, f"Master template directory does not exist: {master_dir}")
+                    continue
 
                 # Generate the variant
                 success, variant_path, message = generate_variant(
@@ -71,7 +62,6 @@ def variant_generation_worker(
                     master_dir=master_dir,
                     output_dir=templates_dir,
                     variant_name=job.variant_name,
-                    style=style,
                 )
 
                 if success:
@@ -80,12 +70,6 @@ def variant_generation_worker(
                     variant = TemplateVariant(
                         variant_name=job.variant_name,
                         folder_path=str(variant_path),
-                        style_description=style.description,
-                        color_scheme={
-                            "primary": style.primary_color,
-                            "secondary": style.secondary_color,
-                            "accent": style.accent_color,
-                        },
                         status=VariantStatus.AVAILABLE,
                     )
                     variant_repo.create(variant)
@@ -95,15 +79,9 @@ def variant_generation_worker(
 
                     # Mark job as complete
                     queue_repo.complete_job(job.id)
-
-                    print(f"[Worker {worker_id}] Done: {job.variant_name}")
                 else:
                     # Job failed
-                    permanently_failed = queue_repo.fail_job(job.id, message)
-                    if permanently_failed:
-                        print(f"[Worker {worker_id}] FAILED: {job.variant_name} - {message[:50]}")
-                    else:
-                        print(f"[Worker {worker_id}] Retry: {job.variant_name}")
+                    queue_repo.fail_job(job.id, message)
 
             else:
                 # No jobs available, wait before polling again
@@ -113,13 +91,11 @@ def variant_generation_worker(
             logger.exception(f"Worker {worker_id} error: {e}")
             stop_event.wait(poll_interval)
 
-    logger.info(f"Variant generation worker {worker_id} stopped")
-
 
 class VariantGeneratorManager:
     """Manages multiple variant generation worker threads."""
 
-    DEFAULT_WORKER_COUNT = 3
+    DEFAULT_WORKER_COUNT = 5
     STAGGER_DELAY = 5.0  # Seconds between worker startups
 
     def __init__(
@@ -140,7 +116,6 @@ class VariantGeneratorManager:
         """Start the worker threads with staggered startup."""
         with self._lock:
             if self._running:
-                logger.debug("VariantGeneratorManager already running")
                 return
 
             self._stop_event.clear()

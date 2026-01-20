@@ -124,7 +124,7 @@ REQUIRED_SECTION_IDS = [
 def run_claude_agent(
     prompt: str,
     working_dir: Path,
-    timeout: int = 300,
+    timeout: int = 600,
 ) -> Tuple[bool, str]:
     """
     Run Claude Code agent with the given prompt.
@@ -132,48 +132,45 @@ def run_claude_agent(
     Args:
         prompt: The prompt to send to Claude
         working_dir: Directory to run the command in
-        timeout: Maximum time in seconds (default 5 minutes)
+        timeout: Maximum time in seconds (default 10 minutes)
 
     Returns:
         Tuple of (success: bool, output: str)
     """
     import os
-    import shutil
 
     try:
         # Ensure working directory exists
         working_dir.mkdir(parents=True, exist_ok=True)
 
-        # Find claude executable - on Windows need to use shell=True or find full path
-        claude_cmd = shutil.which("claude")
-        if not claude_cmd:
-            # Try Windows-specific locations
-            npm_path = Path(os.environ.get("APPDATA", "")) / "npm" / "claude.cmd"
-            if npm_path.exists():
-                claude_cmd = str(npm_path)
-            else:
-                logger.error("Claude CLI not found. Ensure 'claude' is in PATH")
-                return False, "Claude CLI not found. Please install Claude Code."
+        # Save current directory and change to working_dir
+        original_dir = os.getcwd()
+        os.chdir(working_dir)
 
-        # Run Claude in a visible terminal window so user can watch
-        # --dangerously-skip-permissions: skip all permission prompts
-        # -p: the prompt
         logger.info(f"Running Claude in {working_dir}")
 
-        # Run Claude headless with --print flag
-        result = subprocess.run(
-            [claude_cmd, "--print", "--dangerously-skip-permissions", "-p", prompt],
-            cwd=str(working_dir),
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-        )
+        try:
+            # Run Claude headless with shell=True (same pattern as master template generator)
+            # Escape double quotes in prompt for shell
+            escaped_prompt = prompt.replace('"', '\\"')
+            cmd = f'claude --dangerously-skip-permissions --print -p "{escaped_prompt}"'
+
+            result = subprocess.run(
+                cmd,
+                shell=True,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+            )
+        finally:
+            # Restore original directory
+            os.chdir(original_dir)
 
         if result.returncode == 0:
             # Check if index.html was created
             index_html = working_dir / "index.html"
             if index_html.exists():
-                return True, "Success"
+                return True, result.stdout
             else:
                 return False, "No index.html created"
         else:
@@ -182,9 +179,6 @@ def run_claude_agent(
     except subprocess.TimeoutExpired:
         logger.error(f"Claude agent timed out after {timeout}s")
         return False, f"Timeout after {timeout} seconds"
-    except FileNotFoundError:
-        logger.error("Claude CLI not found. Ensure 'claude' is in PATH")
-        return False, "Claude CLI not found. Please install Claude Code."
     except Exception as e:
         logger.error(f"Error running Claude agent: {e}")
         return False, str(e)
@@ -202,22 +196,33 @@ def validate_template(folder_path: Path) -> Tuple[bool, List[str]]:
     """
     errors = []
 
-    # Find HTML files
-    html_files = list(folder_path.glob("*.html")) + list(folder_path.glob("**/*.html"))
+    # Find HTML/J2 files - check for both .html and .html.j2
+    html_files = (
+        list(folder_path.glob("*.html")) +
+        list(folder_path.glob("*.html.j2")) +
+        list(folder_path.glob("**/*.html")) +
+        list(folder_path.glob("**/*.html.j2"))
+    )
     if not html_files:
-        errors.append("No HTML files found in template")
+        errors.append("No HTML or J2 files found in template")
         return False, errors
 
-    # Check index.html specifically
+    # Check for index file - could be index.html or index.html.j2
     index_html = folder_path / "index.html"
-    if not index_html.exists():
-        errors.append("index.html not found")
+    index_j2 = folder_path / "index.html.j2"
+
+    if index_html.exists():
+        index_file = index_html
+    elif index_j2.exists():
+        index_file = index_j2
+    else:
+        errors.append("index.html or index.html.j2 not found")
         return False, errors
 
     try:
-        content = index_html.read_text(encoding='utf-8')
+        content = index_file.read_text(encoding='utf-8')
     except Exception as e:
-        errors.append(f"Cannot read index.html: {e}")
+        errors.append(f"Cannot read {index_file.name}: {e}")
         return False, errors
 
     # Check for required Jinja2 variables
@@ -267,6 +272,8 @@ VISUAL DESIGN PRIORITY:
 - Modern, clean aesthetic with plenty of whitespace
 - Eye-catching call-to-action buttons
 - Professional color scheme that conveys trust and expertise
+- The BUSINESS NAME ({{ business_name }}) should be the prominent, large headline text in the hero section - this is what catches the eye first
+- NO LOGO ICONS in the navbar - just use the business name as text. Generated logo icons look generic and unprofessional. Text-only navbar is cleaner.
 
 REQUIRED SECTIONS (use these exact IDs):
 - id="hero" - FULL-WIDTH hero section with large background image, business name, tagline, and prominent call-to-action
@@ -308,6 +315,8 @@ REQUIRED CSS (inline in <style> tag):
 - Smooth hover effects and transitions
 - Modern typography (use Google Fonts)
 
+IMPORTANT: Make sure no elements overlap or cover each other. If using a fixed/sticky navbar, add appropriate padding-top to the body or main content so the navbar doesn't cover the hero section or other elements.
+
 ADDITIONAL FEATURES:
 Based on your research of real {display_name} websites, add sections that would be valuable:
 - Testimonials/reviews section
@@ -317,7 +326,8 @@ Based on your research of real {display_name} websites, add sections that would 
 - Trust badges and certifications
 - FAQ section
 
-Create index.html with a complete, visually impressive template that would make a local {display_name} business owner say "I want that website!"
+OUTPUT: Create a single file named index.html (NOT index.html.j2 - must be .html extension).
+The template should be visually impressive enough to make a local {display_name} business owner say "I want that website!"
 """
 
 
@@ -504,7 +514,6 @@ def generate_variant(
     master_dir: Path,
     output_dir: Path,
     variant_name: str,
-    style: VariantStyle,
 ) -> Tuple[bool, Path, str]:
     """
     Generate a style variant from a master template.
@@ -513,62 +522,72 @@ def generate_variant(
         business_type: The type of business
         master_dir: Path to the master template directory
         output_dir: Base directory for variants
-        variant_name: Name for this variant (e.g., "modern_blue")
-        style: VariantStyle with colors and description
+        variant_name: Name for this variant (e.g., "variant_1")
 
     Returns:
         Tuple of (success: bool, variant_path: Path, message: str)
     """
+    import shutil
+
     variant_dir = output_dir / business_type / variant_name
     variant_dir.mkdir(parents=True, exist_ok=True)
 
-    # Copy master template to variant dir first
+    # Copy only the index.html from master to variant (not AGENTS.md or PROMPT.txt)
     master_index = master_dir / "index.html"
     if not master_index.exists():
         return False, variant_dir, "Master template index.html not found"
 
-    # Read master content
-    try:
-        master_content = master_index.read_text(encoding='utf-8')
-    except Exception as e:
-        return False, variant_dir, f"Cannot read master template: {e}"
+    shutil.copy2(master_index, variant_dir / "index.html")
 
-    prompt = f"""Modify this HTML template to use a new color scheme and visual style.
+    # Also copy style.css if it exists
+    master_css = master_dir / "style.css"
+    if master_css.exists():
+        shutil.copy2(master_css, variant_dir / "style.css")
 
-CURRENT TEMPLATE:
-{master_content[:5000]}... (truncated)
+    prompt = """Edit the index.html file to create a visually unique variant based on the master template.
 
-NEW STYLE: {style.description}
+CREATE YOUR OWN UNIQUE STYLE:
+- Pick your own color scheme (primary, secondary, accent colors)
+- Choose a design direction (modern, classic, bold, minimal, playful, professional, etc.)
 
-COLOR SCHEME:
-- Primary: {style.primary_color}
-- Secondary: {style.secondary_color}
-- Accent: {style.accent_color}
+THE ONE RULE YOU MUST FOLLOW:
+Keep ALL existing Jinja2 placeholders (the {{ variable }} parts) somewhere in the template. You can move them around, but don't remove any or add new ones.
 
-STYLE KEYWORDS: {', '.join(style.style_keywords)}
+MAKE IT UNIQUE - change:
+- Colors, fonts, typography
+- Layout and structure (rearrange sections, change grid layouts)
+- Spacing, sizing, proportions
+- Visual design (shadows, borders, backgrounds, gradients)
+- Content arrangement (move elements around)
+- CSS styling and animations
+- Rephrase text chunks (headings, descriptions, calls-to-action) to sound different while keeping the same meaning
+- Swap out placeholder images (use different Unsplash/Picsum URLs or different search terms)
 
-REQUIREMENTS:
-1. Update the CSS color variables to use the new colors
-2. Adjust the visual styling to match the style keywords
-3. Keep ALL Jinja2 template variables exactly as they are:
-   - {{{{ business_name }}}}
-   - {{{{ city }}}}
-   - {{{{ phone }}}}
-   - {{{{ address }}}}
-   - {{{{ rating }}}}
-   - {{{{ review_count }}}}
-4. Keep ALL section IDs exactly as they are (hero, services, about, contact)
-5. Maintain the same HTML structure and functionality
-6. You may adjust fonts, spacing, shadows, borders to match the style
+IMPORTANT: Make sure no elements overlap or cover each other. If using a fixed/sticky navbar, add appropriate padding-top to the body or main content so the navbar doesn't cover the hero section or other elements.
 
-Create the modified index.html file with the new styling.
+The goal is that no two variants look like the same website, but they ARE the same in terms of function.
 """
 
-    logger.info(f"Generating variant {variant_name} for {business_type}")
+    import os
 
-    success, output = run_claude_agent(prompt, variant_dir, timeout=180)
+    # Save current directory and change to variant_dir
+    original_dir = os.getcwd()
+    os.chdir(variant_dir)
 
-    if success:
+    try:
+        # Run Claude headlessly - use shell=True on Windows to find claude command
+        result = subprocess.run(
+            'claude --dangerously-skip-permissions --print --model claude-opus-4-20250514 -p -',
+            shell=True,
+            capture_output=True,
+            text=True,
+            input=prompt,
+            timeout=600,
+        )
+    finally:
+        os.chdir(original_dir)
+
+    if result.returncode == 0:
         # Validate the variant
         is_valid, errors = validate_template(variant_dir)
         if is_valid:
@@ -578,7 +597,7 @@ Create the modified index.html file with the new styling.
             logger.warning(f"Variant validation failed: {errors}")
             return False, variant_dir, f"Validation failed: {', '.join(errors)}"
     else:
-        return False, variant_dir, f"Generation failed: {output}"
+        return False, variant_dir, f"Generation failed: {result.stderr or result.stdout}"
 
 
 def get_style_for_index(index: int) -> VariantStyle:

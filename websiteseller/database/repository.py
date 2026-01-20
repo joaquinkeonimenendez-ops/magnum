@@ -565,6 +565,14 @@ class TemplateVariantRepository:
         """)
         return {row['status']: row['count'] for row in rows}
 
+    def delete_all(self) -> int:
+        """Delete all variants and return count deleted."""
+        result = self.db.fetchone(f"SELECT COUNT(*) as count FROM {self.table}")
+        count = result['count'] if result else 0
+        self.db.execute(f"DELETE FROM {self.table}")
+        self.db.commit()
+        return count
+
 
 class DemoRepository:
     """Repository for demo operations."""
@@ -845,6 +853,16 @@ class VariantGenerationQueueRepository:
         self.db = db
         self.table = "variant_generation_queue"
 
+    def reset_stale_jobs(self) -> int:
+        """Reset all in_progress jobs back to pending (for app restart). Returns count reset."""
+        result = self.db.execute(f"""
+            UPDATE {self.table}
+            SET status = 'pending', claimed_at = NULL
+            WHERE status = 'in_progress'
+        """)
+        self.db.commit()
+        return result.rowcount
+
     def enqueue(self, business_type: str, variant_name: str, style_index: int) -> int:
         """Add a new job to the generation queue. Returns the job ID."""
         cursor = self.db.execute(f"""
@@ -965,6 +983,20 @@ class VariantGenerationQueueRepository:
         """)
         return result['count'] if result else 0
 
+    def get_in_progress_jobs(self) -> List[VariantGenerationJob]:
+        """Get all in-progress jobs."""
+        rows = self.db.fetchall(f"""
+            SELECT * FROM {self.table}
+            WHERE status = 'in_progress'
+        """)
+        return [VariantGenerationJob.from_row(row) for row in rows]
+
+    def delete_job(self, job_id: int) -> bool:
+        """Delete a job from the queue. Returns True if deleted."""
+        result = self.db.execute(f"DELETE FROM {self.table} WHERE id = ?", (job_id,))
+        self.db.commit()
+        return result.rowcount > 0
+
     def get_stats(self, business_type: Optional[str] = None) -> dict:
         """Get job statistics, optionally filtered by business type."""
         if business_type:
@@ -979,6 +1011,17 @@ class VariantGenerationQueueRepository:
                 GROUP BY status
             """)
         return {row['status']: row['count'] for row in rows}
+
+    def delete_for_business_type(self, business_type: str) -> int:
+        """Delete all queue jobs for a business type and return count deleted."""
+        result = self.db.fetchone(f"""
+            SELECT COUNT(*) as count FROM {self.table}
+            WHERE business_type = ?
+        """, (business_type,))
+        count = result['count'] if result else 0
+        self.db.execute(f"DELETE FROM {self.table} WHERE business_type = ?", (business_type,))
+        self.db.commit()
+        return count
 
 
 class SetupStatusRepository:
