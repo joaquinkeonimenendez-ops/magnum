@@ -15,6 +15,8 @@ from pathlib import Path
 project_root = Path(__file__).parent
 sys.path.insert(0, str(project_root))
 
+from websiteseller.agents.process_manager import get_process_manager
+
 # Configure logging
 logging.basicConfig(
     level=logging.WARNING,
@@ -31,6 +33,14 @@ _app = None
 def signal_handler(signum, frame):
     """Handle interrupt signals for clean shutdown."""
     print("\n\nShutting down...")
+    # Kill Claude processes first (most important to save tokens)
+    try:
+        manager = get_process_manager()
+        killed = manager.kill_all(timeout=3.0)
+        if killed > 0:
+            print(f"Terminated {killed} Claude process(es)")
+    except:
+        pass
     if _app:
         try:
             _app._cleanup()

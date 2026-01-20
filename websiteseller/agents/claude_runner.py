@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Optional, List, Tuple
 from dataclasses import dataclass
 
+from .process_manager import run_claude_with_tracking
+
 logger = logging.getLogger(__name__)
 
 
@@ -148,13 +150,10 @@ def run_claude_agent(
         escaped_prompt = prompt.replace('"', '\\"')
         cmd = f'claude --dangerously-skip-permissions --print -p "{escaped_prompt}"'
 
-        result = subprocess.run(
-            cmd,
-            shell=True,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
+        result = run_claude_with_tracking(
+            cmd=cmd,
             cwd=str(working_dir),
+            timeout=timeout,
         )
 
         if result.returncode == 0:
@@ -560,14 +559,12 @@ The goal is that no two variants look like the same website, but they ARE the sa
 """
 
     # Run Claude headlessly - use cwd parameter instead of os.chdir() for thread safety
-    result = subprocess.run(
-        'claude --dangerously-skip-permissions --print --model claude-opus-4-20250514 -p -',
-        shell=True,
-        capture_output=True,
-        text=True,
-        input=prompt,
-        timeout=600,
+    # TODO: Change back to claude-opus-4-20250514 when credits are available
+    result = run_claude_with_tracking(
+        cmd='claude --dangerously-skip-permissions --print --model claude-sonnet-4-20250514 -p -',
         cwd=str(variant_dir),
+        timeout=600,
+        input_text=prompt,
     )
 
     if result.returncode == 0:

@@ -9,6 +9,11 @@ from .claude_runner import (
     VARIANT_STYLES,
     VariantStyle,
 )
+from .process_manager import (
+    get_process_manager,
+    run_claude_with_tracking,
+    ClaudeProcessManager,
+)
 
 __all__ = [
     'run_claude_agent',
@@ -18,4 +23,7 @@ __all__ = [
     'get_style_for_index',
     'VARIANT_STYLES',
     'VariantStyle',
+    'get_process_manager',
+    'run_claude_with_tracking',
+    'ClaudeProcessManager',
 ]

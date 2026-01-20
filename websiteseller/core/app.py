@@ -27,6 +27,7 @@ from ..workers.demo_buffer import DemoBufferManager
 from ..workers.variant_generator import VariantGeneratorManager
 from ..leads.import_tracker import ImportTracker, PendingImport
 from ..leads.importer import CSVImporter, format_import_result
+from ..agents.process_manager import get_process_manager
 
 logger = logging.getLogger(__name__)
 
@@ -281,22 +282,12 @@ class Application:
 
     def _stop_variant_workers(self):
         """Stop variant workers and kill any running Claude subprocesses."""
-        import subprocess
-        import sys
-
         if self.variant_generator.is_running:
             self.variant_generator.stop()
 
-        # Kill any running Claude CLI processes to release file handles
-        if sys.platform == 'win32':
-            try:
-                subprocess.run(
-                    'taskkill /F /IM claude.exe 2>nul',
-                    shell=True,
-                    capture_output=True
-                )
-            except Exception:
-                pass
+        # Kill any tracked Claude processes
+        manager = get_process_manager()
+        manager.kill_all(timeout=5.0)
 
     def run(self):
         """Run the application."""
@@ -326,8 +317,6 @@ class Application:
     def _cleanup(self):
         """Cleanup resources on exit."""
         import shutil
-        import subprocess
-        import sys
         import time
 
         # Stop all buffer managers
@@ -337,17 +326,10 @@ class Application:
         # Stop variant generator workers
         self.variant_generator.stop()
 
-        # Kill any running Claude CLI processes to release file handles
-        if sys.platform == 'win32':
-            try:
-                subprocess.run(
-                    'taskkill /F /IM claude.exe 2>nul',
-                    shell=True,
-                    capture_output=True
-                )
-                time.sleep(1)  # Give processes time to release handles
-            except Exception:
-                pass
+        # Kill any tracked Claude processes
+        process_manager = get_process_manager()
+        process_manager.kill_all(timeout=5.0)
+        time.sleep(0.5)  # Give processes time to release handles
 
         # Clean up incomplete variants (in-progress when we exit)
         queue_repo = VariantGenerationQueueRepository(self.db)
