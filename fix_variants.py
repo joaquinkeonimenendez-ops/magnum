@@ -40,6 +40,9 @@ def main():
         variant_name = folder.name
         folder_path = str(folder)
         
+        # Correct relative path format for TemplateRenderer
+        relative_path = f"{BUSINESS_TYPE}/{variant_name}"
+        
         # Check if already exists
         c.execute(
             "SELECT id FROM template_variants_plumber WHERE variant_name = ?",
@@ -53,7 +56,7 @@ def main():
                 INSERT INTO template_variants_plumber 
                 (variant_name, folder_path, status, times_used, created_at)
                 VALUES (?, ?, 'available', 0, datetime('now'))
-            """, (variant_name, folder_path))
+            """, (variant_name, relative_path))
             added += 1
             print(f"  Added: {variant_name}")
         else:

@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="{{ business_name }} - Elite plumbing solutions in {{ city }}. Cutting-edge 24/7 emergency services, drain optimization, water heating systems & more. Connect {{ phone }} today!">
-    <title>{{ business_name }} | Expert Plumber in {{ city }}</title>
+    <meta name="description" content="JW Plumbing, Heating and Air - Elite plumbing solutions in Los Angeles, CA. Cutting-edge 24/7 emergency services, drain optimization, water heating systems & more. Connect +1 213-379-5931 today!">
+    <title>JW Plumbing, Heating and Air | Expert Plumber in Los Angeles, CA</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -526,7 +526,7 @@
             font-size: 1rem;
         }
 
-        {% if rating %}
+        
         .rating-display {
             display: flex;
             align-items: center;
@@ -559,7 +559,7 @@
             font-size: 0.9rem;
             font-weight: 500;
         }
-        {% endif %}
+        
 
         /* Section Styles - Modern Cards */
         .section {
@@ -887,7 +887,7 @@
         }
 
         /* Gallery Section */
-        {% if photos %}
+        
         #gallery {
             padding: 6rem 0;
         }
@@ -917,7 +917,7 @@
             height: 250px;
             object-fit: cover;
         }
-        {% endif %}
+        
 
         /* Service Areas Section */
         #service-areas {
@@ -975,7 +975,7 @@
         }
 
         /* Hours Section */
-        {% if hours %}
+        
         #hours {
             padding: 4rem 0;
         }
@@ -1012,7 +1012,7 @@
             color: var(--gray-500);
             font-weight: 500;
         }
-        {% endif %}
+        
 
         /* CTA Section */
         #cta {
@@ -1284,10 +1284,16 @@
     </style>
 </head>
 <body>
+<!-- DEBUG-VARIANT-HEADER -->
+<div style="position: fixed; top: 0; left: 0; right: 0; z-index: 99999; background: #ff0000; color: white; text-align: center; padding: 10px; font-size: 24px; font-weight: bold; font-family: Arial, sans-serif;">
+    VARIANT #6
+</div>
+<!-- END-DEBUG-VARIANT-HEADER -->
+
     <!-- Header -->
     <header class="header" id="header">
         <div class="header-container">
-            <a href="#" class="logo">{{ business_name }}</a>
+            <a href="#" class="logo">JW Plumbing, Heating and Air</a>
 
             <nav class="nav">
                 <ul class="nav-links">
@@ -1298,13 +1304,13 @@
                 </ul>
 
                 <div class="header-cta">
-                    <a href="tel:{{ phone_formatted }}" class="header-phone">
+                    <a href="tel:+12133795931" class="header-phone">
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
                         </svg>
-                        {{ phone }}
+                        +1 213-379-5931
                     </a>
-                    <a href="tel:{{ phone_formatted }}" class="btn btn-primary">Connect Now</a>
+                    <a href="tel:+12133795931" class="btn btn-primary">Connect Now</a>
                 </div>
             </nav>
 
@@ -1324,7 +1330,7 @@
                     <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
                 </svg>
                 <span class="emergency-text">24/7 Emergency Response Available</span>
-                <a href="tel:{{ phone_formatted }}" class="emergency-phone">{{ phone }}</a>
+                <a href="tel:+12133795931" class="emergency-phone">+1 213-379-5931</a>
             </div>
         </div>
     </div>
@@ -1348,14 +1354,14 @@
                     </svg>
                     Licensed & Insured Experts
                 </div>
-                <h1 class="hero-title">{{ business_name }}</h1>
-                <p class="hero-subtitle">{% if description %}{{ description }}{% else %}Elite plumbing solutions engineered for {{ city }}. Cutting-edge technology meets reliable expertise. Available 24/7 for mission-critical emergencies.{% endif %}</p>
+                <h1 class="hero-title">JW Plumbing, Heating and Air</h1>
+                <p class="hero-subtitle">Elite plumbing solutions engineered for Los Angeles, CA. Cutting-edge technology meets reliable expertise. Available 24/7 for mission-critical emergencies.</p>
                 <div class="hero-cta">
-                    <a href="tel:{{ phone_formatted }}" class="btn btn-primary btn-lg">
+                    <a href="tel:+12133795931" class="btn btn-primary btn-lg">
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="20">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
                         </svg>
-                        Connect {{ phone }}
+                        Connect +1 213-379-5931
                     </a>
                     <a href="#services" class="btn btn-white btn-lg">Explore Solutions</a>
                 </div>
@@ -1399,7 +1405,7 @@
                     </svg>
                     <span>24/7 Emergency</span>
                 </div>
-                {% if rating %}
+                
                 <div class="rating-display">
                     <div class="stars">
                         <svg fill="currentColor" viewBox="0 0 20 20">
@@ -1418,10 +1424,10 @@
                             <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
                         </svg>
                     </div>
-                    <span class="rating-text">{{ rating }}</span>
-                    {% if review_count %}<span class="review-count">({{ review_count }} reviews)</span>{% endif %}
+                    <span class="rating-text">4.8</span>
+                    <span class="review-count">(2502 reviews)</span>
                 </div>
-                {% endif %}
+                
                 <div class="trust-item">
                     <svg fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
@@ -1534,8 +1540,8 @@
         <div class="container">
             <div class="about-grid">
                 <div class="about-content">
-                    <h2>Elite Plumbing Engineers in {{ city }}</h2>
-                    <p class="about-text">At {{ business_name }}, we revolutionize plumbing services through advanced technology and unmatched expertise. Our certified engineers deliver precision solutions backed by cutting-edge equipment and years of specialized training.</p>
+                    <h2>Elite Plumbing Engineers in Los Angeles, CA</h2>
+                    <p class="about-text">At JW Plumbing, Heating and Air, we revolutionize plumbing services through advanced technology and unmatched expertise. Our certified engineers deliver precision solutions backed by cutting-edge equipment and years of specialized training.</p>
                     <div class="hero-features" style="margin-top: 2rem;">
                         <div class="hero-feature">
                             <svg fill="currentColor" viewBox="0 0 20 20">
@@ -1563,7 +1569,7 @@
         <div class="container">
             <div class="section-header">
                 <span class="section-label">Why Choose Us</span>
-                <h2 class="section-title">The {{ business_name }} Advantage</h2>
+                <h2 class="section-title">The JW Plumbing, Heating and Air Advantage</h2>
                 <p class="section-description">Experience the difference of working with industry-leading plumbing professionals.</p>
             </div>
             <div class="features-grid">
@@ -1575,7 +1581,7 @@
                             </svg>
                         </div>
                         <h3 class="feature-title">Rapid Response</h3>
-                        <p class="feature-description">Lightning-fast emergency response with our GPS-enabled dispatch system and mobile units stationed throughout {{ city }}.</p>
+                        <p class="feature-description">Lightning-fast emergency response with our GPS-enabled dispatch system and mobile units stationed throughout Los Angeles, CA.</p>
                     </div>
                 </div>
                 <div class="feature-card">
@@ -1643,30 +1649,30 @@
             <div class="section-header">
                 <span class="section-label">Client Success Stories</span>
                 <h2 class="section-title">What Our Clients Say</h2>
-                <p class="section-description">Real experiences from satisfied customers across {{ city }}.</p>
+                <p class="section-description">Real experiences from satisfied customers across Los Angeles, CA.</p>
             </div>
             <div class="testimonials-grid">
                 <div class="testimonial-card">
                     <p class="testimonial-quote">"Absolutely exceptional service! Their smart leak detection system saved me thousands in potential water damage. The technicians were professional, knowledgeable, and used cutting-edge equipment."</p>
                     <div class="testimonial-author">Sarah Johnson</div>
-                    <div class="testimonial-location">{{ city }}</div>
+                    <div class="testimonial-location">Los Angeles, CA</div>
                 </div>
                 <div class="testimonial-card">
                     <p class="testimonial-quote">"When our pipes burst at 2 AM, they were at our house within 45 minutes. Their emergency response team worked through the night to get everything fixed. Incredible dedication!"</p>
                     <div class="testimonial-author">Mike Chen</div>
-                    <div class="testimonial-location">{{ city }}</div>
+                    <div class="testimonial-location">Los Angeles, CA</div>
                 </div>
                 <div class="testimonial-card">
                     <p class="testimonial-quote">"The tankless water heater installation exceeded our expectations. Energy bills dropped 40% and we have unlimited hot water. Their technical expertise is unmatched in the industry."</p>
                     <div class="testimonial-author">Amanda Rodriguez</div>
-                    <div class="testimonial-location">{{ city }}</div>
+                    <div class="testimonial-location">Los Angeles, CA</div>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Gallery Section -->
-    {% if photos %}
+    
     <section id="gallery" class="section">
         <div class="container">
             <div class="section-header">
@@ -1675,38 +1681,46 @@
                 <p class="section-description">Professional installations and repairs showcasing our technical expertise.</p>
             </div>
             <div class="gallery-grid">
-                {% for photo in photos %}
+                
                 <div class="gallery-item">
-                    <img src="{{ photo.local_path }}" alt="Professional plumbing project by {{ business_name }}">
+                    <img src="photos/photo_0_b9c37f87.jpg" alt="Professional plumbing project by JW Plumbing, Heating and Air">
                 </div>
-                {% endfor %}
+                
+                <div class="gallery-item">
+                    <img src="photos/photo_0_b9c37f87.jpg" alt="Professional plumbing project by JW Plumbing, Heating and Air">
+                </div>
+                
+                <div class="gallery-item">
+                    <img src="photos/photo_1_2ace3f5a.jpg" alt="Professional plumbing project by JW Plumbing, Heating and Air">
+                </div>
+                
+                <div class="gallery-item">
+                    <img src="photos/photo_1_2ace3f5a.jpg" alt="Professional plumbing project by JW Plumbing, Heating and Air">
+                </div>
+                
             </div>
         </div>
     </section>
-    {% endif %}
+    
 
     <!-- Service Areas Section -->
     <section id="service-areas" class="section">
         <div class="container">
             <div class="service-areas-content">
-                <h2>Comprehensive Coverage Throughout {{ city }} and Beyond</h2>
-                <p>Our advanced fleet deployment system ensures rapid response throughout the greater {{ city }} metropolitan area. Strategic positioning of mobile units guarantees optimal coverage.</p>
+                <h2>Comprehensive Coverage Throughout Los Angeles, CA and Beyond</h2>
+                <p>Our advanced fleet deployment system ensures rapid response throughout the greater Los Angeles, CA metropolitan area. Strategic positioning of mobile units guarantees optimal coverage.</p>
                 <div class="areas-list">
-                    {% for area in service_areas %}
-                    <div class="area-tag">
-                        <span>{{ city }}</span>
-                    </div>
-                    {% endfor %}
+                    
                 </div>
             </div>
             <div class="map-container">
-                <iframe src="https://maps.google.com/maps?q={{ city }}&output=embed" allowfullscreen loading="lazy"></iframe>
+                <iframe src="https://maps.google.com/maps?q=Los Angeles, CA&output=embed" allowfullscreen loading="lazy"></iframe>
             </div>
         </div>
     </section>
 
     <!-- Hours Section -->
-    {% if hours %}
+    
     <section id="hours" class="section section-card">
         <div class="container">
             <div class="section-header">
@@ -1714,29 +1728,59 @@
                 <h2 class="section-title">Always Available</h2>
             </div>
             <div class="hours-grid">
-                {% for day, time in hours.items() %}
+                
                 <div class="hours-day">
-                    <div class="hours-day-name">{{ day }}</div>
-                    <div class="hours-day-time">{{ time }}</div>
+                    <div class="hours-day-name">Tuesday</div>
+                    <div class="hours-day-time">Open 24 hours</div>
                 </div>
-                {% endfor %}
+                
+                <div class="hours-day">
+                    <div class="hours-day-name">Wednesday</div>
+                    <div class="hours-day-time">Open 24 hours</div>
+                </div>
+                
+                <div class="hours-day">
+                    <div class="hours-day-name">Thursday</div>
+                    <div class="hours-day-time">Open 24 hours</div>
+                </div>
+                
+                <div class="hours-day">
+                    <div class="hours-day-name">Friday</div>
+                    <div class="hours-day-time">Open 24 hours</div>
+                </div>
+                
+                <div class="hours-day">
+                    <div class="hours-day-name">Saturday</div>
+                    <div class="hours-day-time">Open 24 hours</div>
+                </div>
+                
+                <div class="hours-day">
+                    <div class="hours-day-name">Sunday</div>
+                    <div class="hours-day-time">Open 24 hours</div>
+                </div>
+                
+                <div class="hours-day">
+                    <div class="hours-day-name">Monday</div>
+                    <div class="hours-day-time">Open 24 hours</div>
+                </div>
+                
             </div>
         </div>
     </section>
-    {% endif %}
+    
 
     <!-- CTA Section -->
     <section id="cta" class="section section-dark">
         <div class="container">
             <div class="cta-content">
                 <h2>Experience Next-Generation Plumbing Excellence</h2>
-                <p>Ready to upgrade your plumbing systems with the latest technology? Connect with our expert engineering team at {{ business_name }} for a comprehensive consultation!</p>
+                <p>Ready to upgrade your plumbing systems with the latest technology? Connect with our expert engineering team at JW Plumbing, Heating and Air for a comprehensive consultation!</p>
                 <div class="hero-cta">
-                    <a href="tel:{{ phone_formatted }}" class="btn btn-white btn-lg">
+                    <a href="tel:+12133795931" class="btn btn-white btn-lg">
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="20">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
                         </svg>
-                        Connect {{ phone }}
+                        Connect +1 213-379-5931
                     </a>
                     <a href="#contact" class="btn btn-outline btn-lg" style="color: white; border-color: white;">Get Estimate</a>
                 </div>
@@ -1763,7 +1807,7 @@
                         <div class="contact-method-info">
                             <h3>Direct Line</h3>
                             <div class="contact-method-value">
-                                <a href="tel:{{ phone_formatted }}">{{ phone }}</a>
+                                <a href="tel:+12133795931">+1 213-379-5931</a>
                             </div>
                         </div>
                     </div>
@@ -1776,10 +1820,10 @@
                         </div>
                         <div class="contact-method-info">
                             <h3>Service Location</h3>
-                            <div class="contact-method-value">{{ address }}, {{ city }}</div>
+                            <div class="contact-method-value">904 Wall St Suite 203, Los Angeles, CA</div>
                         </div>
                     </div>
-                    {% if google_maps_url %}
+                    
                     <div class="contact-method">
                         <div class="contact-method-icon">
                             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1789,11 +1833,11 @@
                         <div class="contact-method-info">
                             <h3>Navigation</h3>
                             <div class="contact-method-value">
-                                <a href="{{ google_maps_url }}" target="_blank" rel="noopener">View on Google Maps</a>
+                                <a href="https://www.google.com/maps/place/JW+Plumbing,+Heating+and+Air/data=!4m7!3m6!1s0x80c2c794472eea93:0xd8ddc1680e0e94f1!8m2!3d34.0384789!4d-118.2520235!16s%2Fg%2F12qhgzqx1!19sChIJk-ouR5THwoAR8ZQODmjB3dg?authuser=0&amp;hl=ko&amp;rclk=1" target="_blank" rel="noopener">View on Google Maps</a>
                             </div>
                         </div>
                     </div>
-                    {% endif %}
+                    
                     <div class="social-links">
                         <a href="#" class="social-link" aria-label="Facebook">
                             <svg fill="currentColor" viewBox="0 0 20 20">
@@ -1808,7 +1852,7 @@
                     </div>
                 </div>
                 <div class="map-container">
-                    <iframe src="https://maps.google.com/maps?q={{ city }}&output=embed" allowfullscreen loading="lazy"></iframe>
+                    <iframe src="https://maps.google.com/maps?q=Los Angeles, CA&output=embed" allowfullscreen loading="lazy"></iframe>
                 </div>
             </div>
         </div>
@@ -1819,8 +1863,8 @@
         <div class="container">
             <div class="footer-content">
                 <div class="footer-brand">
-                    <a href="#" class="logo">{{ business_name }}</a>
-                    <p>Elite plumbing engineering solutions for {{ city }}. Advanced technology, certified expertise, and uncompromising quality for all residential and commercial plumbing requirements.</p>
+                    <a href="#" class="logo">JW Plumbing, Heating and Air</a>
+                    <p>Elite plumbing engineering solutions for Los Angeles, CA. Advanced technology, certified expertise, and uncompromising quality for all residential and commercial plumbing requirements.</p>
                 </div>
                 <div class="footer-section">
                     <h3>Solutions</h3>
@@ -1835,16 +1879,16 @@
                     <h3>Connect</h3>
                     <ul>
                         <li>
-                            <a href="tel:{{ phone_formatted }}">{{ phone }}</a>
+                            <a href="tel:+12133795931">+1 213-379-5931</a>
                         </li>
                         <li>
-                            <span>{{ address }}<br>{{ city }}</span>
+                            <span>904 Wall St Suite 203<br>Los Angeles, CA</span>
                         </li>
                     </ul>
                 </div>
             </div>
             <div class="footer-bottom">
-                <p>&copy; 2024 {{ business_name }}. All rights reserved.</p>
+                <p>&copy; 2024 JW Plumbing, Heating and Air. All rights reserved.</p>
             </div>
         </div>
     </footer>
