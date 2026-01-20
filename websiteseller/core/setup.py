@@ -19,7 +19,6 @@ from ..database.repository import (
 from ..agents.claude_runner import (
     generate_master_template_manual,
     validate_template,
-    VARIANT_STYLES,
 )
 
 logger = logging.getLogger(__name__)
@@ -336,13 +335,8 @@ class BusinessTypeSetup:
             if console:
                 console.print(f"[cyan]Queueing {variant_count} variants for generation...[/cyan]")
 
-            # Create variant jobs
-            jobs = []
-            for i in range(variant_count):
-                style_index = i % len(VARIANT_STYLES)
-                variant_name = f"{VARIANT_STYLES[style_index].name}_{i // len(VARIANT_STYLES) + 1}"
-                jobs.append((variant_name, style_index))
-
+            # Create variant jobs with simple naming
+            jobs = [(f"variant_{i+1}", 0) for i in range(variant_count)]
             self.queue_repo.enqueue_batch(business_type, jobs)
             self.setup_repo.set_variants_queued(business_type, variant_count)
 

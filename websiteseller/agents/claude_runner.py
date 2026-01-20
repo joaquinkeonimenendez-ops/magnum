@@ -137,34 +137,25 @@ def run_claude_agent(
     Returns:
         Tuple of (success: bool, output: str)
     """
-    import os
-
     try:
         # Ensure working directory exists
         working_dir.mkdir(parents=True, exist_ok=True)
 
-        # Save current directory and change to working_dir
-        original_dir = os.getcwd()
-        os.chdir(working_dir)
-
         logger.info(f"Running Claude in {working_dir}")
 
-        try:
-            # Run Claude headless with shell=True (same pattern as master template generator)
-            # Escape double quotes in prompt for shell
-            escaped_prompt = prompt.replace('"', '\\"')
-            cmd = f'claude --dangerously-skip-permissions --print -p "{escaped_prompt}"'
+        # Run Claude headless with cwd parameter for thread safety
+        # Escape double quotes in prompt for shell
+        escaped_prompt = prompt.replace('"', '\\"')
+        cmd = f'claude --dangerously-skip-permissions --print -p "{escaped_prompt}"'
 
-            result = subprocess.run(
-                cmd,
-                shell=True,
-                capture_output=True,
-                text=True,
-                timeout=timeout,
-            )
-        finally:
-            # Restore original directory
-            os.chdir(original_dir)
+        result = subprocess.run(
+            cmd,
+            shell=True,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            cwd=str(working_dir),
+        )
 
         if result.returncode == 0:
             # Check if index.html was created
@@ -568,24 +559,16 @@ IMPORTANT: Make sure no elements overlap or cover each other. If using a fixed/s
 The goal is that no two variants look like the same website, but they ARE the same in terms of function.
 """
 
-    import os
-
-    # Save current directory and change to variant_dir
-    original_dir = os.getcwd()
-    os.chdir(variant_dir)
-
-    try:
-        # Run Claude headlessly - use shell=True on Windows to find claude command
-        result = subprocess.run(
-            'claude --dangerously-skip-permissions --print --model claude-opus-4-20250514 -p -',
-            shell=True,
-            capture_output=True,
-            text=True,
-            input=prompt,
-            timeout=600,
-        )
-    finally:
-        os.chdir(original_dir)
+    # Run Claude headlessly - use cwd parameter instead of os.chdir() for thread safety
+    result = subprocess.run(
+        'claude --dangerously-skip-permissions --print --model claude-opus-4-20250514 -p -',
+        shell=True,
+        capture_output=True,
+        text=True,
+        input=prompt,
+        timeout=600,
+        cwd=str(variant_dir),
+    )
 
     if result.returncode == 0:
         # Validate the variant

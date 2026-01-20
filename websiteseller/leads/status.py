@@ -78,16 +78,13 @@ class StatusManager:
 
                 # Queue a replacement variant
                 if self.queue_repo:
-                    from ..agents.claude_runner import VARIANT_STYLES
-                    # Get current variant count to determine next style
                     variant_count = self.variant_repo.count()
-                    style_index = variant_count % len(VARIANT_STYLES)
-                    variant_name = f"{VARIANT_STYLES[style_index].name}_replacement_{variant_count}"
+                    variant_name = f"variant_{variant_count + 1}"
 
                     self.queue_repo.enqueue(
                         business_type=self.repository.business_type,
                         variant_name=variant_name,
-                        style_index=style_index,
+                        style_index=0,
                     )
                     logger.info(f"Queued replacement variant {variant_name}")
 

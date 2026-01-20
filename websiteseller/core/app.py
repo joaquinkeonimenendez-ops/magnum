@@ -306,19 +306,11 @@ class Application:
             # Start hosting server
             self.hosting_service.ensure_running()
 
-            # Clean up incomplete variants from previous session (crash recovery)
+            # Reset incomplete variants from previous session (crash recovery)
             queue_repo = VariantGenerationQueueRepository(self.db)
-            stale_jobs = queue_repo.get_in_progress_jobs()
-            if stale_jobs:
-                for job in stale_jobs:
-                    variant_dir = self.config.templates_dir / job.business_type / job.variant_name
-                    if variant_dir.exists():
-                        try:
-                            shutil.rmtree(variant_dir)
-                        except Exception:
-                            pass
-                    queue_repo.delete_job(job.id)
-                self.console.print(f"[dim]Cleaned up {len(stale_jobs)} incomplete variant(s) from previous session[/dim]")
+            reset_count = queue_repo.reset_stale_jobs()
+            if reset_count > 0:
+                self.console.print(f"[dim]Reset {reset_count} incomplete variant job(s) from previous session[/dim]")
 
             # NOTE: Variant workers are NOT started automatically.
             # The main menu will check for pending jobs and ask the user.
