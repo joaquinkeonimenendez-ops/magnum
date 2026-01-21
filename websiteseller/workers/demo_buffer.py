@@ -3,12 +3,15 @@
 import threading
 from pathlib import Path
 from typing import Optional
+import logging
 
 from ..database.connection import DatabaseConnection
 from ..database.repository import DemoRepository, LeadRepository, TemplateVariantRepository, PhotoRepository, EnrichedDataRepository
 from ..database.models import Photo, EnrichedData
 from ..demos.builder import DemoBuilder
 from ..enrichment.scraper import GoogleMapsScraper, scrape_lead_sync
+
+logger = logging.getLogger(__name__)
 
 
 def demo_buffer_worker(
@@ -20,7 +23,8 @@ def demo_buffer_worker(
     photos_dir: Path = None,
     check_interval: float = 5.0,
     worker_id: int = 0,
-    num_workers: int = 1
+    num_workers: int = 1,
+    stripe_client=None
 ) -> None:
     """
     Background worker that pre-generates demos for upcoming leads.
@@ -33,6 +37,7 @@ def demo_buffer_worker(
         stop_event: Event to signal worker to stop
         photos_dir: Directory for storing scraped photos
         check_interval: Seconds between checks
+        stripe_client: Optional StripePaymentClient for generating payment links
     """
     demo_repo = DemoRepository(db, business_type)
     lead_repo = LeadRepository(db, business_type)
@@ -46,8 +51,8 @@ def demo_buffer_worker(
             active_variant = variant_repo.get_active()
             backup_variant = variant_repo.get_next()
 
-            if not active_variant or not backup_variant:
-                # No variants available, skip this iteration
+            if not active_variant:
+                # No active variant available, skip this iteration
                 pass
             else:
                 # Check how many pending leads need demos (only top N in queue)
@@ -92,20 +97,28 @@ def demo_buffer_worker(
                                 photos = photo_repo.get_by_lead(lead.id)
 
                                 # Build primary demo if needed
+                                primary_failed = False
                                 if not primary_demo:
                                     try:
                                         primary_demo = builder.build_demo(lead, active_variant, photos, enriched, demo_type='primary')
                                         demo_id = demo_repo.create(primary_demo)
                                         lead_repo.update_demo(lead.id, demo_id, primary_demo.local_url)
                                         variant_repo.mark_used(active_variant.id)
+
+                                        # Generate Stripe payment link if client is available
+                                        _generate_payment_link(lead, primary_demo, stripe_client, lead_repo, business_type)
                                     except Exception as e:
                                         # Handle duplicate key error gracefully (race condition between workers)
                                         if "UNIQUE constraint" in str(e):
                                             pass  # Another worker already created this demo
-                                        # Silently skip other errors (outer try-except will catch)
+                                        else:
+                                            # Log other errors and mark primary as failed
+                                            import logging
+                                            logging.error(f"Failed to create primary demo for lead {lead.id}: {e}")
+                                            primary_failed = True
 
-                                # Build backup demo if needed
-                                if not backup_demo:
+                                # Build backup demo if needed (only if primary didn't fail and backup variant exists)
+                                if not backup_demo and not primary_failed and backup_variant:
                                     try:
                                         backup_demo = builder.build_demo(lead, backup_variant, photos, enriched, demo_type='backup')
                                         demo_repo.create(backup_demo)
@@ -114,26 +127,37 @@ def demo_buffer_worker(
                                         # Handle duplicate key error gracefully (race condition between workers)
                                         if "UNIQUE constraint" in str(e):
                                             pass  # Another worker already created this demo
-                                        # Silently skip other errors (outer try-except will catch)
+                                        else:
+                                            # Log other errors
+                                            import logging
+                                            logging.error(f"Failed to create backup demo for lead {lead.id}: {e}")
                     else:
                         # Lead doesn't need enrichment, just build demos
                         photos = photo_repo.get_by_lead(lead.id)
 
                         # Build primary demo if needed
+                        primary_failed = False
                         if not primary_demo:
                             try:
                                 primary_demo = builder.build_demo(lead, active_variant, photos, None, demo_type='primary')
                                 demo_id = demo_repo.create(primary_demo)
                                 lead_repo.update_demo(lead.id, demo_id, primary_demo.local_url)
                                 variant_repo.mark_used(active_variant.id)
+
+                                # Generate Stripe payment link if client is available
+                                _generate_payment_link(lead, primary_demo, stripe_client, lead_repo, business_type)
                             except Exception as e:
                                 # Handle duplicate key error gracefully (race condition between workers)
                                 if "UNIQUE constraint" in str(e):
                                     pass  # Another worker already created this demo
-                                # Silently skip other errors (outer try-except will catch)
+                                else:
+                                    # Log other errors and mark primary as failed
+                                    import logging
+                                    logging.error(f"Failed to create primary demo for lead {lead.id}: {e}")
+                                    primary_failed = True
 
-                        # Build backup demo if needed
-                        if not backup_demo:
+                        # Build backup demo if needed (only if primary didn't fail and backup variant exists)
+                        if not backup_demo and not primary_failed and backup_variant:
                             try:
                                 backup_demo = builder.build_demo(lead, backup_variant, photos, None, demo_type='backup')
                                 demo_repo.create(backup_demo)
@@ -142,13 +166,44 @@ def demo_buffer_worker(
                                 # Handle duplicate key error gracefully (race condition between workers)
                                 if "UNIQUE constraint" in str(e):
                                     pass  # Another worker already created this demo
-                                # Silently skip other errors (outer try-except will catch)
+                                else:
+                                    # Log other errors
+                                    import logging
+                                    logging.error(f"Failed to create backup demo for lead {lead.id}: {e}")
 
         except:
             pass
         finally:
             # ALWAYS sleep between iterations to stay responsive
             stop_event.wait(timeout=0.5)
+
+
+def _generate_payment_link(lead, demo, stripe_client, lead_repo, business_type):
+    """Generate Stripe payment link for a lead after demo is created."""
+    if not stripe_client:
+        return  # No Stripe client configured
+
+    # Skip if lead already has a payment link
+    if lead.stripe_payment_link:
+        return
+
+    try:
+        result = stripe_client.create_payment_link(
+            business_name=lead.business_name,
+            city=lead.city,
+            lead_id=lead.id,
+            business_type=business_type,
+            demo_url=demo.local_url if demo else None
+        )
+
+        if result.success and result.payment_link:
+            lead_repo.update_payment_link(lead.id, result.payment_link)
+            logger.info(f"Generated payment link for lead {lead.id}: {lead.business_name}")
+        else:
+            logger.error(f"Failed to generate payment link for lead {lead.id}: {result.error}")
+
+    except Exception as e:
+        logger.error(f"Error generating payment link for lead {lead.id}: {e}")
 
 
 def _enrich_lead(lead, photos_dir, business_type, lead_repo, photo_repo, enriched_repo):
@@ -217,7 +272,8 @@ class DemoBufferManager:
         builder: DemoBuilder,
         target_size: int = 10,
         photos_dir: Path = None,
-        num_workers: int = 5
+        num_workers: int = 5,
+        stripe_client=None
     ):
         self.db = db
         self.business_type = business_type
@@ -225,6 +281,7 @@ class DemoBufferManager:
         self.target_size = target_size
         self.photos_dir = photos_dir
         self.num_workers = num_workers
+        self.stripe_client = stripe_client
 
         self._worker_threads: list[threading.Thread] = []
         self._stop_event: Optional[threading.Event] = None
@@ -249,6 +306,7 @@ class DemoBufferManager:
                     'photos_dir': self.photos_dir,
                     'worker_id': i,
                     'num_workers': self.num_workers,
+                    'stripe_client': self.stripe_client,
                 },
                 daemon=True,
                 name=f"demo-pregen-{self.business_type}-{i}"

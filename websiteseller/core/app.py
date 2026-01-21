@@ -30,6 +30,7 @@ from ..workers.variant_generator import VariantGeneratorManager
 from ..leads.import_tracker import ImportTracker, PendingImport
 from ..leads.importer import CSVImporter, format_import_result
 from ..agents.process_manager import get_process_manager
+from ..payments import StripePaymentClient, StripeWebhookServer, WebhookProcessor
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +79,11 @@ class Application:
             templates_dir=self.config.templates_dir,
         )
 
+        # Stripe payment integration (if configured)
+        self.stripe_client = None
+        self.webhook_server = None
+        self._init_stripe()
+
         # Main menu
         self.main_menu = MainMenu(self.config, self.db, self.setup_manager)
         self.main_menu.set_callbacks(
@@ -87,7 +93,8 @@ class Application:
             clear_import_history=self._clear_import_history,
             clear_demos=self._clear_demos,
             start_variant_workers=self._start_variant_workers_if_needed,
-            stop_variant_workers=self._stop_variant_workers
+            stop_variant_workers=self._stop_variant_workers,
+            is_variant_generation_running=self._is_variant_generation_running
         )
 
         # Initialize template variants from filesystem
@@ -108,6 +115,56 @@ class Application:
             if count > 0:
                 logger.info(f"Registered {count} template variants for {bt.name}")
 
+            # Reassign queue positions sorted by variant number
+            variant_repo.reassign_queue_positions()
+
+    def _init_stripe(self):
+        """Initialize Stripe payment client and webhook server if configured."""
+        try:
+            stripe_config = self.config.get('stripe', {})
+            api_key = stripe_config.get('api_key')
+            webhook_secret = stripe_config.get('webhook_secret')
+            webhook_port = stripe_config.get('webhook_port', 5050)
+
+            if not api_key or api_key == 'sk_test_your_stripe_api_key_here':
+                logger.info("Stripe not configured - payment features disabled")
+                return
+
+            # Initialize Stripe client
+            self.stripe_client = StripePaymentClient(api_key)
+            logger.info("Stripe payment client initialized")
+
+            if not webhook_secret or webhook_secret == 'whsec_your_webhook_secret_here':
+                logger.warning("Stripe webhook secret not configured - real-time payment tracking disabled")
+                return
+
+            # Initialize webhook server
+            # We'll create processor callback that updates all business types
+            def on_webhook_event(event_data):
+                # Try to process webhook for current business type
+                try:
+                    # Get business type from event metadata or use current
+                    business_type = event_data.get('metadata', {}).get('business_type')
+                    if not business_type:
+                        business_type = self.config.current_business_type
+
+                    processor = WebhookProcessor(self.db, business_type)
+                    processor.process_webhook_event(event_data)
+                except Exception as e:
+                    logger.error(f"Error processing webhook event: {e}")
+
+            self.webhook_server = StripeWebhookServer(
+                webhook_secret=webhook_secret,
+                port=webhook_port,
+                on_webhook_event=on_webhook_event
+            )
+            logger.info(f"Stripe webhook server initialized on port {webhook_port}")
+
+        except Exception as e:
+            logger.error(f"Failed to initialize Stripe: {e}")
+            self.stripe_client = None
+            self.webhook_server = None
+
     def _get_buffer_manager(self, business_type: str) -> DemoBufferManager:
         """Get or create buffer manager for a business type."""
         if business_type not in self._buffer_managers:
@@ -122,7 +179,8 @@ class Application:
                 business_type=business_type,
                 builder=builder,
                 target_size=self.config.demo_buffer_size,
-                photos_dir=self.config.photos_dir
+                photos_dir=self.config.photos_dir,
+                stripe_client=self.stripe_client
             )
         return self._buffer_managers[business_type]
 
@@ -236,7 +294,8 @@ class Application:
             auto_reject_ignore_count=self.config.auto_reject_ignore_count,
             demo_service=demo_service,
             hosting_service=self.hosting_service,
-            builder=builder
+            builder=builder,
+            variant_generator=self.variant_generator
         )
         sales_mode.run()
 
@@ -284,14 +343,59 @@ class Application:
         photo_repo.delete_all()
         enriched_repo.delete_all()
 
+    def _ensure_minimum_variants_for_all_types(self, min_count: int = 10):
+        """Ensure all business types have at least min_count available variants."""
+        import re
+
+        queue_repo = VariantGenerationQueueRepository(self.db)
+        business_types = self.bt_repo.get_all()
+
+        for bt in business_types:
+            # Count available variants
+            available = self.db.fetchone(f"""
+                SELECT COUNT(*) as count FROM template_variants_{bt.name}
+                WHERE status = 'available'
+            """)
+            available_count = available['count'] if available else 0
+
+            if available_count < min_count:
+                needed = min_count - available_count
+                self.console.print(f"[yellow]{bt.display_name}: Only {available_count}/10 variants. Queuing {needed} new variant(s)...[/yellow]")
+
+                # Get next sequential variant numbers
+                all_variants = self.db.fetchall(f"""
+                    SELECT variant_name FROM template_variants_{bt.name}
+                """)
+
+                # Extract numbers and find max
+                max_num = 0
+                for v in all_variants:
+                    match = re.search(r'variant_(\d+)', v['variant_name'])
+                    if match:
+                        num = int(match.group(1))
+                        max_num = max(max_num, num)
+
+                # Queue the needed variants
+                for i in range(needed):
+                    next_num = max_num + 1 + i
+                    variant_name = f"variant_{next_num}"
+                    queue_repo.enqueue(
+                        business_type=bt.name,
+                        variant_name=variant_name,
+                        style_index=0
+                    )
+
     def _start_variant_workers_if_needed(self):
-        """Start variant workers only if there are pending jobs."""
-        # DISABLED: Variant generation paused for testing rotation functionality
-        # queue_repo = VariantGenerationQueueRepository(self.db)
-        # pending = queue_repo.get_pending_count()
-        # if pending > 0 and not self.variant_generator.is_running:
-        #     self.variant_generator.start()
-        pass
+        """Start variant workers only if there are pending jobs for current business type."""
+        bt = self.current_business_type
+        if not bt:
+            return
+
+        queue_repo = VariantGenerationQueueRepository(self.db)
+        pending = queue_repo.get_pending_count(bt.name)
+        if pending > 0:
+            # start() handles the case where it's already running for this business type
+            self.variant_generator.start(bt.name)
 
     def _stop_variant_workers(self):
         """Stop variant workers and kill any running Claude subprocesses."""
@@ -302,6 +406,10 @@ class Application:
         manager = get_process_manager()
         manager.kill_all(timeout=5.0)
 
+    def _is_variant_generation_running(self) -> bool:
+        """Check if variant generation workers are running."""
+        return self.variant_generator.is_running
+
     def run(self):
         """Run the application."""
         import shutil
@@ -310,14 +418,24 @@ class Application:
             # Start hosting server
             self.hosting_service.ensure_running()
 
+            # Start Stripe webhook server if configured
+            if self.webhook_server:
+                self.webhook_server.start()
+                self.console.print("[dim]Stripe webhook server started[/dim]")
+
             # Reset incomplete variants from previous session (crash recovery)
             queue_repo = VariantGenerationQueueRepository(self.db)
             reset_count = queue_repo.reset_stale_jobs()
             if reset_count > 0:
                 self.console.print(f"[dim]Reset {reset_count} incomplete variant job(s) from previous session[/dim]")
 
-            # NOTE: Variant workers are NOT started automatically.
-            # The main menu will check for pending jobs and ask the user.
+
+            # Ensure we have minimum 10 variants for each business type
+            self._ensure_minimum_variants_for_all_types()
+
+            # NOTE: Variant workers will start automatically when:
+            # 1. User selects "Manage variants" menu option
+            # 2. A sale is made in sales mode and variant is retired
 
             # NOTE: Auto-checking for new leads disabled - use menu option instead.
 
@@ -339,28 +457,15 @@ class Application:
         # Stop variant generator workers
         self.variant_generator.stop()
 
+        # Stop Stripe webhook server
+        if self.webhook_server:
+            self.webhook_server.stop()
+
         # Kill any tracked Claude processes (to save credits)
         process_manager = get_process_manager()
         killed_count = process_manager.kill_all(timeout=5.0)
         if killed_count > 0:
             self.console.print(f"[yellow]Killed {killed_count} lingering Claude process(es) to save credits[/yellow]")
-
-        # Also check for untracked Claude processes (Windows-specific)
-        if sys.platform == 'win32':
-            try:
-                result = subprocess.run(
-                    'tasklist /FI "IMAGENAME eq claude.exe" /NH',
-                    shell=True,
-                    capture_output=True,
-                    text=True,
-                    timeout=5
-                )
-                if result.returncode == 0 and 'claude.exe' in result.stdout:
-                    self.console.print(f"[red]Warning: Found untracked Claude processes! Killing them...[/red]")
-                    subprocess.run('taskkill /F /IM claude.exe', shell=True, capture_output=True, timeout=5)
-                    self.console.print(f"[yellow]Killed untracked Claude processes to save credits[/yellow]")
-            except Exception:
-                pass
 
         time.sleep(0.5)  # Give processes time to release handles
 

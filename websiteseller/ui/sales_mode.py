@@ -265,8 +265,8 @@ class SalesMode:
             self.console.print(f"[green]Queued {needed} variant generation job(s)![/green]")
 
             # Start variant workers to process the queued jobs
-            if self.variant_generator and not self.variant_generator.is_running:
-                self.variant_generator.start()
+            if self.variant_generator:
+                self.variant_generator.start(self.business_type.name)
                 self.console.print(f"[cyan]Started variant generation workers[/cyan]")
 
     def _handle_rejected(self):

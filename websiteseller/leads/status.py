@@ -68,25 +68,9 @@ class StatusManager:
 
         self.repository.update_status(lead_id, LeadStatus.SOLD, notes=notes)
 
-        # Handle variant lifecycle - retire the variant
-        if lead.demo_id and self.demo_repo and self.variant_repo:
-            demo = self.demo_repo.get_by_id(lead.demo_id)
-            if demo and demo.template_variant_id:
-                # Retire the variant (it's been sold)
-                self.variant_repo.retire_variant(demo.template_variant_id)
-                logger.info(f"Retired variant {demo.template_variant_id} after sale")
-
-                # Queue a replacement variant
-                if self.queue_repo:
-                    variant_count = self.variant_repo.count()
-                    variant_name = f"variant_{variant_count + 1}"
-
-                    self.queue_repo.enqueue(
-                        business_type=self.repository.business_type,
-                        variant_name=variant_name,
-                        style_index=0,
-                    )
-                    logger.info(f"Queued replacement variant {variant_name}")
+        # NOTE: Variant lifecycle (retirement, queuing replacement) is handled by
+        # the rotation system (rotation.py on_sale()) called from sales_mode._handle_sold()
+        # Do NOT retire variants here as it conflicts with the rotation system
 
         return True
 

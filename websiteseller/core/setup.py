@@ -20,6 +20,7 @@ from ..agents.claude_runner import (
     generate_master_template_manual,
     validate_template,
 )
+from ..agents.process_manager import run_claude_with_tracking
 
 logger = logging.getLogger(__name__)
 
@@ -123,10 +124,6 @@ class BusinessTypeSetup:
                 console.print("[cyan]Running Claude to generate template...[/cyan]")
                 console.print()
 
-                # Save current directory and change to master_dir
-                original_dir = os.getcwd()
-                os.chdir(master_dir)
-
                 # Timer display
                 start_time = time_module.time()
                 stop_timer = threading.Event()
@@ -144,18 +141,17 @@ class BusinessTypeSetup:
 
                 try:
                     # Run Claude headlessly with --print flag, capture output
+                    # Use run_claude_with_tracking for proper process cleanup on exit
                     cmd = f'claude --dangerously-skip-permissions --print -p "{prompt}"'
-                    result = subprocess.run(
-                        cmd,
-                        shell=True,
-                        capture_output=True,
-                        text=True,
+                    result = run_claude_with_tracking(
+                        cmd=cmd,
+                        cwd=str(master_dir),
+                        timeout=1800,  # 30 minutes for master template
                     )
                 finally:
-                    # Stop timer and restore directory
+                    # Stop timer
                     stop_timer.set()
                     timer_thread.join(timeout=1)
-                    os.chdir(original_dir)
 
                 # Show final time
                 elapsed = int(time_module.time() - start_time)

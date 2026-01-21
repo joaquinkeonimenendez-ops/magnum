@@ -7,28 +7,29 @@
     <title>{{ business_name }} | Premier Martial Arts Training in {{ city }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=Saira:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;500;600;700&family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary-color: #FF6B35;
-            --secondary-color: #1B2951;
-            --accent-color: #FFE5DB;
-            --dark-blue: #0F1626;
-            --light-gray: #F8F9FA;
-            --medium-gray: #6C757D;
+            --primary-color: #DC143C;
+            --secondary-color: #0A0A0A;
+            --accent-color: #FFD700;
+            --dark-red: #8B0000;
+            --light-gray: #F5F5F5;
+            --medium-gray: #4A4A4A;
             --white: #FFFFFF;
-            --gradient-orange: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%);
-            --gradient-blue: linear-gradient(135deg, #1B2951 0%, #2C3E50 100%);
-            --gradient-overlay: linear-gradient(180deg, rgba(27, 41, 81, 0.9) 0%, rgba(255, 107, 53, 0.3) 100%);
-            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
-            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.15);
-            --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.2);
-            --shadow-xl: 0 12px 36px rgba(0, 0, 0, 0.25);
-            --shadow-orange: 0 0 40px rgba(255, 107, 53, 0.4);
-            --radius-sm: 0.375rem;
-            --radius-md: 0.625rem;
-            --radius-lg: 1.25rem;
-            --radius-xl: 2rem;
+            --gradient-red: linear-gradient(135deg, #DC143C 0%, #8B0000 100%);
+            --gradient-dark: linear-gradient(135deg, rgba(10, 10, 10, 0.95) 0%, rgba(220, 20, 60, 0.1) 100%);
+            --gradient-overlay: linear-gradient(135deg, rgba(10, 10, 10, 0.8) 0%, rgba(220, 20, 60, 0.6) 100%);
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.15);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.2);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.3);
+            --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.4);
+            --shadow-red: 0 0 30px rgba(220, 20, 60, 0.5);
+            --shadow-gold: 0 0 20px rgba(255, 215, 0, 0.4);
+            --radius-sm: 0.5rem;
+            --radius-md: 0.75rem;
+            --radius-lg: 1rem;
+            --radius-xl: 1.5rem;
         }
 
         * {
@@ -42,11 +43,11 @@
         }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             line-height: 1.6;
-            color: var(--secondary-color);
+            color: var(--medium-gray);
             background: var(--white);
-            padding-top: 90px;
+            padding-top: 80px;
             overflow-x: hidden;
         }
 
@@ -63,9 +64,9 @@
 
         .container {
             width: 100%;
-            max-width: 1280px;
+            max-width: 1200px;
             margin: 0 auto;
-            padding: 0 2rem;
+            padding: 0 1.5rem;
         }
 
         /* Header Styles */
@@ -75,45 +76,46 @@
             left: 0;
             right: 0;
             z-index: 1000;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(12px);
-            box-shadow: var(--shadow-md);
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            background: var(--gradient-dark);
+            backdrop-filter: blur(10px);
+            border-bottom: 3px solid var(--primary-color);
+            box-shadow: var(--shadow-lg);
+            transition: all 0.3s ease;
         }
 
         .header.scrolled {
-            background: rgba(255, 255, 255, 0.98);
-            box-shadow: var(--shadow-lg);
+            background: rgba(10, 10, 10, 0.98);
+            box-shadow: var(--shadow-xl);
         }
 
         .header-container {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 1.25rem 2rem;
+            padding: 1rem 2rem;
             max-width: 1400px;
             margin: 0 auto;
         }
 
         .logo {
-            font-family: 'Saira', sans-serif;
+            font-family: 'Bebas Neue', sans-serif;
             font-size: 2rem;
-            font-weight: 800;
-            color: var(--secondary-color);
+            font-weight: 700;
+            color: var(--white);
+            letter-spacing: 0.1em;
             text-transform: uppercase;
-            letter-spacing: -0.02em;
-            position: relative;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
         }
 
-        .logo::after {
-            content: '';
-            position: absolute;
-            bottom: -2px;
-            left: 0;
-            width: 40px;
-            height: 4px;
-            background: var(--primary-color);
-            border-radius: 2px;
+        .logo span {
+            color: var(--primary-color);
+            text-shadow: 0 0 10px rgba(220, 20, 60, 0.5);
+        }
+
+        .logo:hover {
+            transform: scale(1.05);
+            text-shadow: 0 0 15px rgba(220, 20, 60, 0.7);
         }
 
         .nav {
@@ -125,19 +127,19 @@
         .nav-links {
             display: flex;
             list-style: none;
-            gap: 2.5rem;
+            gap: 2rem;
         }
 
         .nav-links a {
-            font-family: 'Montserrat', sans-serif;
+            font-family: 'Oswald', sans-serif;
             font-weight: 500;
             font-size: 0.95rem;
-            color: var(--secondary-color);
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            padding: 0.5rem 0;
-            position: relative;
+            color: var(--white);
             transition: all 0.3s ease;
+            position: relative;
+            padding: 0.5rem 0;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
 
         .nav-links a::after {
@@ -148,7 +150,7 @@
             width: 0;
             height: 2px;
             background: var(--primary-color);
-            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: width 0.3s ease;
         }
 
         .nav-links a:hover {
@@ -162,87 +164,67 @@
         .header-cta {
             display: flex;
             align-items: center;
-            gap: 2rem;
+            gap: 1rem;
         }
 
         .header-phone {
             display: flex;
             align-items: center;
-            gap: 0.75rem;
-            font-family: 'Montserrat', sans-serif;
+            gap: 0.5rem;
+            font-family: 'Oswald', sans-serif;
             font-weight: 600;
-            color: var(--secondary-color);
+            font-size: 1.1rem;
+            color: var(--white);
             padding: 0.75rem 1.5rem;
-            border: 2px solid var(--primary-color);
-            border-radius: var(--radius-xl);
+            background: var(--gradient-red);
+            border-radius: 50px;
             transition: all 0.3s ease;
+            box-shadow: var(--shadow-red);
         }
 
         .header-phone:hover {
-            background: var(--primary-color);
-            color: var(--white);
             transform: translateY(-2px);
-            box-shadow: var(--shadow-md);
+            box-shadow: 0 6px 20px rgba(220, 20, 60, 0.6);
         }
 
-        .header-phone svg {
-            width: 20px;
-            height: 20px;
-        }
-
-        .mobile-menu-toggle {
+        .mobile-menu-btn {
             display: none;
             flex-direction: column;
-            gap: 4px;
+            gap: 5px;
             background: none;
             border: none;
             cursor: pointer;
             padding: 0.5rem;
         }
 
-        .mobile-menu-toggle span {
-            display: block;
+        .mobile-menu-btn span {
             width: 28px;
             height: 3px;
-            background: var(--secondary-color);
-            border-radius: 2px;
+            background: var(--white);
+            border-radius: 3px;
             transition: all 0.3s ease;
         }
 
         /* Hero Section */
         #hero {
             position: relative;
-            min-height: 90vh;
+            min-height: 100vh;
             display: flex;
             align-items: center;
-            background: linear-gradient(135deg, #F8F9FA 0%, #E9ECEF 100%);
-            overflow: hidden;
-        }
-
-        #hero::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            right: -30%;
-            width: 80%;
-            height: 150%;
-            background: var(--gradient-orange);
-            opacity: 0.1;
-            border-radius: 50%;
-            transform: rotate(-35deg);
-        }
-
-        .hero-container {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 4rem;
-            align-items: center;
-            position: relative;
-            z-index: 2;
+            justify-content: center;
+            text-align: center;
+            background:
+                var(--gradient-overlay),
+                url('https://images.unsplash.com/photo-1555597673-b21d5c935865?w=1920&h=1080&fit=crop') center/cover no-repeat;
+            background-attachment: fixed;
+            color: var(--white);
+            padding: 6rem 1.5rem 4rem;
         }
 
         .hero-content {
-            animation: fadeInUp 0.8s ease-out;
+            max-width: 900px;
+            z-index: 2;
+            animation: fadeInUp 1s ease-out;
         }
 
         @keyframes fadeInUp {
@@ -259,60 +241,61 @@
         .hero-badge {
             display: inline-block;
             padding: 0.5rem 1.5rem;
-            background: var(--accent-color);
-            color: var(--secondary-color);
-            font-family: 'Montserrat', sans-serif;
-            font-size: 0.875rem;
+            background: var(--gradient-red);
+            color: var(--white);
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.9rem;
             font-weight: 600;
-            border-radius: var(--radius-xl);
-            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            border-radius: 50px;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-red);
             animation: pulse 2s ease-in-out infinite;
         }
 
         @keyframes pulse {
             0%, 100% {
                 transform: scale(1);
+                box-shadow: var(--shadow-red);
             }
             50% {
                 transform: scale(1.05);
+                box-shadow: 0 0 40px rgba(220, 20, 60, 0.7);
             }
         }
 
         .hero-title {
-            font-family: 'Saira', sans-serif;
-            font-size: clamp(2.5rem, 6vw, 4.5rem);
-            font-weight: 800;
-            line-height: 1.1;
-            color: var(--secondary-color);
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 700;
+            line-height: 1;
             margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.7);
         }
 
         .hero-title span {
+            display: block;
             color: var(--primary-color);
-            position: relative;
+            text-shadow: 0 0 20px rgba(220, 20, 60, 0.8);
         }
 
-        .hero-title span::after {
-            content: '';
-            position: absolute;
-            bottom: -5px;
-            left: 0;
-            right: 0;
-            height: 5px;
-            background: var(--primary-color);
-            border-radius: 2px;
+        .hero-subtitle {
+            font-family: 'Oswald', sans-serif;
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            font-weight: 400;
+            margin-bottom: 3rem;
+            color: var(--light-gray);
+            letter-spacing: 0.05em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
         }
 
-        .hero-text {
-            font-size: 1.25rem;
-            color: var(--medium-gray);
-            margin-bottom: 2.5rem;
-            line-height: 1.8;
-        }
-
-        .hero-buttons {
+        .hero-cta {
             display: flex;
             gap: 1.5rem;
+            justify-content: center;
             flex-wrap: wrap;
         }
 
@@ -321,16 +304,16 @@
             align-items: center;
             justify-content: center;
             gap: 0.75rem;
-            padding: 1rem 2.5rem;
-            font-family: 'Montserrat', sans-serif;
-            font-size: 1rem;
+            padding: 1.25rem 2.5rem;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.1rem;
             font-weight: 600;
+            letter-spacing: 0.05em;
             text-transform: uppercase;
-            letter-spacing: 0.08em;
-            border-radius: var(--radius-xl);
+            border-radius: 50px;
             border: none;
             cursor: pointer;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.3s ease;
             text-decoration: none;
             position: relative;
             overflow: hidden;
@@ -339,16 +322,19 @@
         .btn::before {
             content: '';
             position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: rgba(255, 255, 255, 0.2);
-            transition: left 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
         }
 
         .btn:hover::before {
-            left: 100%;
+            width: 300px;
+            height: 300px;
         }
 
         .btn span {
@@ -357,139 +343,57 @@
         }
 
         .btn-primary {
-            background: var(--gradient-orange);
+            background: var(--gradient-red);
             color: var(--white);
-            box-shadow: 0 4px 20px rgba(255, 107, 53, 0.3);
+            box-shadow: var(--shadow-red);
         }
 
         .btn-primary:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 30px rgba(255, 107, 53, 0.4);
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 30px rgba(220, 20, 60, 0.6);
         }
 
         .btn-secondary {
-            background: var(--white);
-            color: var(--secondary-color);
-            border: 2px solid var(--secondary-color);
+            background: transparent;
+            color: var(--white);
+            border: 3px solid var(--white);
         }
 
         .btn-secondary:hover {
-            background: var(--secondary-color);
-            color: var(--white);
+            background: var(--white);
+            color: var(--secondary-color);
             transform: translateY(-3px);
-            box-shadow: var(--shadow-md);
         }
 
         .hero-features {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 2rem;
-            margin-top: 3rem;
+            display: flex;
+            gap: 3rem;
+            justify-content: center;
+            margin-top: 4rem;
+            flex-wrap: wrap;
         }
 
         .hero-feature {
             display: flex;
             align-items: center;
-            gap: 1rem;
-            padding: 1rem;
-            background: var(--white);
-            border-radius: var(--radius-md);
-            box-shadow: var(--shadow-sm);
-        }
-
-        .hero-feature svg {
-            width: 28px;
-            height: 28px;
-            color: var(--primary-color);
-            flex-shrink: 0;
-        }
-
-        .hero-feature-text {
-            font-family: 'Montserrat', sans-serif;
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: var(--secondary-color);
-        }
-
-        .hero-image {
-            position: relative;
-            animation: fadeInRight 0.8s ease-out;
-        }
-
-        @keyframes fadeInRight {
-            from {
-                opacity: 0;
-                transform: translateX(30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateX(0);
-            }
-        }
-
-        .hero-image-wrapper {
-            position: relative;
-            border-radius: var(--radius-lg);
-            overflow: hidden;
-            box-shadow: var(--shadow-xl);
-            transform: perspective(1000px) rotateY(-5deg);
-        }
-
-        .hero-image img {
-            width: 100%;
-            height: 600px;
-            object-fit: cover;
-        }
-
-        .hero-image-overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: var(--gradient-overlay);
-            opacity: 0.3;
-        }
-
-        .hero-stats {
-            position: absolute;
-            bottom: 2rem;
-            left: 2rem;
-            right: 2rem;
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 1rem;
-            padding: 1.5rem;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border-radius: var(--radius-md);
-            box-shadow: var(--shadow-lg);
-        }
-
-        .hero-stat {
-            text-align: center;
-        }
-
-        .hero-stat-number {
-            font-family: 'Saira', sans-serif;
-            font-size: 2rem;
-            font-weight: 800;
-            color: var(--primary-color);
-        }
-
-        .hero-stat-label {
-            font-family: 'Montserrat', sans-serif;
-            font-size: 0.875rem;
+            gap: 0.75rem;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1rem;
             font-weight: 500;
-            color: var(--medium-gray);
             text-transform: uppercase;
             letter-spacing: 0.05em;
         }
 
+        .hero-feature svg {
+            width: 24px;
+            height: 24px;
+            color: var(--primary-color);
+        }
+
         /* Services Section */
         #services {
-            padding: 5rem 0;
-            background: var(--white);
+            padding: 6rem 0;
+            background: var(--light-gray);
         }
 
         .section-header {
@@ -500,39 +404,38 @@
         .section-label {
             display: inline-block;
             padding: 0.5rem 1.5rem;
-            background: var(--accent-color);
-            color: var(--secondary-color);
-            font-family: 'Montserrat', sans-serif;
-            font-size: 0.875rem;
+            background: var(--primary-color);
+            color: var(--white);
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.85rem;
             font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 0.08em;
-            border-radius: var(--radius-xl);
+            letter-spacing: 0.1em;
+            border-radius: 50px;
             margin-bottom: 1rem;
         }
 
         .section-title {
-            font-family: 'Saira', sans-serif;
-            font-size: clamp(2rem, 5vw, 3.5rem);
-            font-weight: 800;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            font-weight: 700;
             color: var(--secondary-color);
             margin-bottom: 1rem;
-            text-transform: capitalize;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
 
         .section-subtitle {
-            font-size: 1.125rem;
+            font-size: 1.2rem;
             color: var(--medium-gray);
-            max-width: 600px;
+            max-width: 700px;
             margin: 0 auto;
-            line-height: 1.8;
         }
 
         .services-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-            gap: 2.5rem;
-            margin-top: 3rem;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
         }
 
         .service-card {
@@ -541,35 +444,17 @@
             border-radius: var(--radius-lg);
             overflow: hidden;
             box-shadow: var(--shadow-md);
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-            cursor: pointer;
+            transition: all 0.4s ease;
         }
 
         .service-card:hover {
-            transform: translateY(-8px);
+            transform: translateY(-10px);
             box-shadow: var(--shadow-xl);
-        }
-
-        .service-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 4px;
-            background: var(--gradient-orange);
-            transform: scaleX(0);
-            transform-origin: left;
-            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .service-card:hover::before {
-            transform: scaleX(1);
         }
 
         .service-image {
             position: relative;
-            height: 260px;
+            height: 250px;
             overflow: hidden;
         }
 
@@ -577,11 +462,11 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
-            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: transform 0.4s ease;
         }
 
         .service-card:hover .service-image img {
-            transform: scale(1.08);
+            transform: scale(1.1);
         }
 
         .service-image-overlay {
@@ -604,66 +489,49 @@
         }
 
         .service-icon {
-            width: 56px;
-            height: 56px;
-            background: var(--gradient-orange);
-            border-radius: var(--radius-md);
+            width: 60px;
+            height: 60px;
+            background: var(--gradient-red);
+            border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
             margin-bottom: 1.5rem;
-            box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+            box-shadow: var(--shadow-red);
         }
 
         .service-icon svg {
-            width: 28px;
-            height: 28px;
+            width: 30px;
+            height: 30px;
             color: var(--white);
         }
 
         .service-title {
-            font-family: 'Saira', sans-serif;
+            font-family: 'Oswald', sans-serif;
             font-size: 1.5rem;
-            font-weight: 700;
+            font-weight: 600;
             color: var(--secondary-color);
             margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
 
         .service-description {
-            font-size: 1rem;
             color: var(--medium-gray);
-            line-height: 1.8;
+            line-height: 1.7;
             margin-bottom: 1.5rem;
-        }
-
-        .service-features {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.75rem;
-            margin-bottom: 1.5rem;
-        }
-
-        .service-feature {
-            padding: 0.375rem 1rem;
-            background: var(--light-gray);
-            color: var(--secondary-color);
-            font-family: 'Montserrat', sans-serif;
-            font-size: 0.875rem;
-            font-weight: 500;
-            border-radius: var(--radius-xl);
         }
 
         .service-link {
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
-            font-family: 'Montserrat', sans-serif;
-            font-weight: 600;
             color: var(--primary-color);
+            font-family: 'Oswald', sans-serif;
+            font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            font-size: 0.875rem;
-            transition: all 0.3s ease;
+            transition: gap 0.3s ease;
         }
 
         .service-link:hover {
@@ -671,19 +539,14 @@
         }
 
         .service-link svg {
-            width: 20px;
-            height: 20px;
-            transition: transform 0.3s ease;
-        }
-
-        .service-link:hover svg {
-            transform: translateX(3px);
+            width: 16px;
+            height: 16px;
         }
 
         /* About Section */
-        .about-section {
-            padding: 5rem 0;
-            background: var(--light-gray);
+        #about {
+            padding: 6rem 0;
+            background: var(--white);
         }
 
         .about-container {
@@ -695,68 +558,62 @@
 
         .about-image {
             position: relative;
-            border-radius: var(--radius-lg);
+            border-radius: var(--radius-xl);
             overflow: hidden;
             box-shadow: var(--shadow-xl);
         }
 
         .about-image img {
             width: 100%;
-            height: 500px;
+            height: 600px;
             object-fit: cover;
         }
 
-        .about-image-badge {
+        .about-badge {
             position: absolute;
-            top: 2rem;
+            bottom: 2rem;
             right: 2rem;
-            padding: 1rem 2rem;
-            background: var(--gradient-orange);
+            padding: 1.5rem 2rem;
+            background: var(--gradient-red);
             color: var(--white);
-            font-family: 'Saira', sans-serif;
-            font-size: 1.25rem;
+            border-radius: var(--radius-lg);
+            text-align: center;
+            box-shadow: var(--shadow-xl);
+        }
+
+        .about-badge-number {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 3rem;
             font-weight: 700;
-            border-radius: var(--radius-md);
-            box-shadow: var(--shadow-lg);
+            line-height: 1;
+            display: block;
+        }
+
+        .about-badge-text {
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
         }
 
         .about-content {
-            padding: 2rem;
+            max-width: 600px;
         }
 
-        .about-label {
-            display: inline-block;
-            padding: 0.5rem 1.5rem;
-            background: var(--accent-color);
-            color: var(--secondary-color);
-            font-family: 'Montserrat', sans-serif;
-            font-size: 0.875rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            border-radius: var(--radius-xl);
-            margin-bottom: 1rem;
-        }
-
-        .about-title {
-            font-family: 'Saira', sans-serif;
-            font-size: clamp(2rem, 4vw, 3rem);
-            font-weight: 800;
-            color: var(--secondary-color);
-            margin-bottom: 1.5rem;
-            line-height: 1.2;
+        .about-content .section-header {
+            text-align: left;
+            margin-bottom: 2rem;
         }
 
         .about-text {
-            font-size: 1.125rem;
-            color: var(--medium-gray);
+            font-size: 1.1rem;
             line-height: 1.8;
+            color: var(--medium-gray);
             margin-bottom: 2rem;
         }
 
         .about-features {
             display: grid;
-            grid-template-columns: 1fr 1fr;
             gap: 1.5rem;
             margin-bottom: 2rem;
         }
@@ -768,297 +625,254 @@
         }
 
         .about-feature-icon {
-            width: 40px;
-            height: 40px;
-            background: rgba(255, 107, 53, 0.1);
+            flex-shrink: 0;
+            width: 50px;
+            height: 50px;
+            background: var(--light-gray);
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            flex-shrink: 0;
         }
 
         .about-feature-icon svg {
-            width: 20px;
-            height: 20px;
-            color: var(--primary-color);
-        }
-
-        .about-feature-text {
-            font-family: 'Montserrat', sans-serif;
-            font-weight: 500;
-            color: var(--secondary-color);
-        }
-
-        /* Instructors Section */
-        .instructors-section {
-            padding: 5rem 0;
-            background: var(--white);
-        }
-
-        .instructors-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 2.5rem;
-            margin-top: 3rem;
-        }
-
-        .instructor-card {
-            position: relative;
-            background: var(--white);
-            border-radius: var(--radius-lg);
-            overflow: hidden;
-            box-shadow: var(--shadow-md);
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .instructor-card:hover {
-            transform: translateY(-8px);
-            box-shadow: var(--shadow-xl);
-        }
-
-        .instructor-image {
-            position: relative;
-            height: 320px;
-            overflow: hidden;
-        }
-
-        .instructor-image img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .instructor-card:hover .instructor-image img {
-            transform: scale(1.08);
-        }
-
-        .instructor-content {
-            padding: 2rem;
-            text-align: center;
-        }
-
-        .instructor-name {
-            font-family: 'Saira', sans-serif;
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: var(--secondary-color);
-            margin-bottom: 0.5rem;
-        }
-
-        .instructor-title {
-            font-family: 'Montserrat', sans-serif;
-            font-size: 1rem;
-            font-weight: 500;
-            color: var(--primary-color);
-            margin-bottom: 1rem;
-        }
-
-        .instructor-bio {
-            font-size: 0.95rem;
-            color: var(--medium-gray);
-            line-height: 1.6;
-            margin-bottom: 1.5rem;
-        }
-
-        .instructor-stats {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 1rem;
-            padding-top: 1rem;
-            border-top: 1px solid var(--light-gray);
-        }
-
-        .instructor-stat {
-            text-align: center;
-        }
-
-        .instructor-stat-number {
-            font-family: 'Saira', sans-serif;
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: var(--secondary-color);
-        }
-
-        .instructor-stat-label {
-            font-family: 'Montserrat', sans-serif;
-            font-size: 0.75rem;
-            font-weight: 500;
-            color: var(--medium-gray);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
-
-        /* Free Trial CTA */
-        .trial-section {
-            padding: 5rem 0;
-            background: var(--gradient-blue);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .trial-section::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -20%;
-            width: 60%;
-            height: 200%;
-            background: rgba(255, 107, 53, 0.1);
-            border-radius: 50%;
-            transform: rotate(45deg);
-        }
-
-        .trial-container {
-            position: relative;
-            z-index: 2;
-            text-align: center;
-            max-width: 800px;
-            margin: 0 auto;
-        }
-
-        .trial-title {
-            font-family: 'Saira', sans-serif;
-            font-size: clamp(2.5rem, 5vw, 4rem);
-            font-weight: 800;
-            color: var(--white);
-            margin-bottom: 1rem;
-            text-transform: uppercase;
-        }
-
-        .trial-subtitle {
-            font-size: 1.25rem;
-            color: rgba(255, 255, 255, 0.9);
-            margin-bottom: 3rem;
-            line-height: 1.8;
-        }
-
-        .trial-features {
-            display: flex;
-            justify-content: center;
-            gap: 3rem;
-            margin-bottom: 3rem;
-            flex-wrap: wrap;
-        }
-
-        .trial-feature {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            font-family: 'Montserrat', sans-serif;
-            font-size: 1rem;
-            font-weight: 500;
-            color: var(--white);
-        }
-
-        .trial-feature svg {
             width: 24px;
             height: 24px;
             color: var(--primary-color);
         }
 
-        .btn-lg {
-            padding: 1.25rem 3rem;
-            font-size: 1.125rem;
+        .about-feature-content h3 {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--secondary-color);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        .about-feature-content p {
+            color: var(--medium-gray);
+            line-height: 1.6;
+        }
+
+        /* Programs Section */
+        #programs {
+            padding: 6rem 0;
+            background: var(--secondary-color);
+            color: var(--white);
+        }
+
+        #programs .section-label {
+            background: var(--white);
+            color: var(--secondary-color);
+        }
+
+        #programs .section-title {
+            color: var(--white);
+        }
+
+        #programs .section-subtitle {
+            color: var(--light-gray);
+        }
+
+        .programs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+
+        .program-card {
+            position: relative;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius-lg);
+            padding: 2.5rem;
+            text-align: center;
+            transition: all 0.4s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .program-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--primary-color);
+            transform: translateY(-10px);
+            box-shadow: 0 10px 40px rgba(220, 20, 60, 0.3);
+        }
+
+        .program-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--gradient-red);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            box-shadow: var(--shadow-red);
+        }
+
+        .program-icon svg {
+            width: 40px;
+            height: 40px;
+            color: var(--white);
+        }
+
+        .program-title {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .program-age {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            background: var(--primary-color);
+            color: var(--white);
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 50px;
+            margin-bottom: 1rem;
+        }
+
+        .program-description {
+            color: var(--light-gray);
+            line-height: 1.7;
+            margin-bottom: 1.5rem;
+        }
+
+        .program-features {
+            list-style: none;
+            margin-bottom: 2rem;
+            text-align: left;
+        }
+
+        .program-features li {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem 0;
+            color: var(--light-gray);
+        }
+
+        .program-features li svg {
+            width: 16px;
+            height: 16px;
+            color: var(--primary-color);
+            flex-shrink: 0;
+        }
+
+        /* Trial Section */
+        #trial {
+            padding: 6rem 0;
+            background:
+                var(--gradient-overlay),
+                url('https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?w=1920&h=600&fit=crop') center/cover no-repeat;
+            background-attachment: fixed;
+            text-align: center;
+            color: var(--white);
+        }
+
+        .trial-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .trial-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+        }
+
+        .trial-subtitle {
+            font-size: 1.3rem;
+            margin-bottom: 3rem;
+            color: var(--light-gray);
+            line-height: 1.7;
+        }
+
+        .trial-features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .trial-feature {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .trial-feature-icon {
+            width: 70px;
+            height: 70px;
+            background: var(--gradient-red);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-red);
+        }
+
+        .trial-feature-icon svg {
+            width: 35px;
+            height: 35px;
+            color: var(--white);
+        }
+
+        .trial-feature-text {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
 
         /* Testimonials Section */
-        .testimonials-section {
-            padding: 5rem 0;
+        #testimonials {
+            padding: 6rem 0;
             background: var(--light-gray);
         }
 
         .testimonials-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-            gap: 2.5rem;
-            margin-top: 3rem;
+            gap: 2rem;
         }
 
         .testimonial-card {
             background: var(--white);
-            padding: 2.5rem;
             border-radius: var(--radius-lg);
+            padding: 2.5rem;
             box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
             position: relative;
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .testimonial-card::before {
+            content: '"';
+            position: absolute;
+            top: 1rem;
+            left: 1.5rem;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 6rem;
+            color: var(--primary-color);
+            opacity: 0.2;
+            line-height: 1;
         }
 
         .testimonial-card:hover {
             transform: translateY(-5px);
             box-shadow: var(--shadow-lg);
-        }
-
-        .testimonial-quote {
-            position: absolute;
-            top: 1.5rem;
-            left: 2rem;
-            width: 40px;
-            height: 40px;
-            background: var(--gradient-orange);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: var(--shadow-md);
-        }
-
-        .testimonial-quote svg {
-            width: 20px;
-            height: 20px;
-            color: var(--white);
-        }
-
-        .testimonial-content {
-            margin-top: 3rem;
-        }
-
-        .testimonial-text {
-            font-size: 1.125rem;
-            color: var(--medium-gray);
-            line-height: 1.8;
-            margin-bottom: 2rem;
-            font-style: italic;
-        }
-
-        .testimonial-author {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-        }
-
-        .testimonial-avatar {
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
-            overflow: hidden;
-            border: 3px solid var(--accent-color);
-        }
-
-        .testimonial-avatar img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .testimonial-info {
-            flex: 1;
-        }
-
-        .testimonial-name {
-            font-family: 'Saira', sans-serif;
-            font-size: 1.125rem;
-            font-weight: 700;
-            color: var(--secondary-color);
-            margin-bottom: 0.25rem;
-        }
-
-        .testimonial-role {
-            font-family: 'Montserrat', sans-serif;
-            font-size: 0.875rem;
-            color: var(--primary-color);
-            font-weight: 500;
         }
 
         .testimonial-rating {
@@ -1070,191 +884,235 @@
         .testimonial-rating svg {
             width: 20px;
             height: 20px;
-            color: #FFB800;
+            color: var(--accent-color);
         }
 
-        /* Schedule Section */
-        .schedule-section {
-            padding: 5rem 0;
-            background: var(--white);
-        }
-
-        .schedule-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1.5rem;
-            margin-top: 3rem;
-        }
-
-        .schedule-day {
-            background: var(--light-gray);
-            padding: 2rem;
-            border-radius: var(--radius-lg);
-            text-align: center;
-            transition: all 0.3s ease;
-            border: 2px solid transparent;
-        }
-
-        .schedule-day:hover {
-            border-color: var(--primary-color);
-            transform: translateY(-5px);
-            box-shadow: var(--shadow-md);
-        }
-
-        .schedule-day-name {
-            font-family: 'Saira', sans-serif;
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: var(--secondary-color);
-            margin-bottom: 0.5rem;
-            text-transform: uppercase;
-        }
-
-        .schedule-day-time {
-            font-family: 'Montserrat', sans-serif;
-            font-size: 1rem;
-            color: var(--medium-gray);
-            font-weight: 500;
-        }
-
-        /* Contact Section */
-        #contact {
-            padding: 5rem 0;
-            background: var(--gradient-blue);
-            color: var(--white);
-            position: relative;
-            overflow: hidden;
-        }
-
-        #contact::before {
-            content: '';
-            position: absolute;
-            bottom: -50%;
-            right: -20%;
-            width: 60%;
-            height: 150%;
-            background: rgba(255, 107, 53, 0.1);
-            border-radius: 50%;
-            transform: rotate(-45deg);
-        }
-
-        .contact-container {
-            position: relative;
-            z-index: 2;
-        }
-
-        .contact-header {
-            text-align: center;
-            margin-bottom: 3rem;
-        }
-
-        .contact-title {
-            font-family: 'Saira', sans-serif;
-            font-size: clamp(2rem, 5vw, 3.5rem);
-            font-weight: 800;
-            color: var(--white);
-            margin-bottom: 1rem;
-        }
-
-        .contact-subtitle {
-            font-size: 1.125rem;
-            color: rgba(255, 255, 255, 0.9);
-            max-width: 600px;
-            margin: 0 auto;
+        .testimonial-text {
+            font-size: 1.05rem;
             line-height: 1.8;
+            color: var(--medium-gray);
+            margin-bottom: 2rem;
+            position: relative;
+            z-index: 1;
         }
 
-        .contact-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 2.5rem;
-            margin-top: 3rem;
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
         }
 
-        .contact-card {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            padding: 2.5rem;
-            border-radius: var(--radius-lg);
-            text-align: center;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .contact-card:hover {
-            background: rgba(255, 255, 255, 0.15);
-            transform: translateY(-5px);
-        }
-
-        .contact-icon {
-            width: 64px;
-            height: 64px;
-            background: var(--gradient-orange);
+        .testimonial-avatar {
+            width: 60px;
+            height: 60px;
+            background: var(--gradient-red);
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 0 auto 1.5rem;
-            box-shadow: 0 4px 20px rgba(255, 107, 53, 0.4);
-        }
-
-        .contact-icon svg {
-            width: 32px;
-            height: 32px;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.5rem;
             color: var(--white);
+            font-weight: 700;
         }
 
-        .contact-label {
-            font-family: 'Montserrat', sans-serif;
-            font-size: 0.875rem;
+        .testimonial-info h4 {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.1rem;
             font-weight: 600;
+            color: var(--secondary-color);
             text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: rgba(255, 255, 255, 0.7);
-            margin-bottom: 0.5rem;
+        }
+
+        .testimonial-info p {
+            color: var(--medium-gray);
+            font-size: 0.9rem;
+        }
+
+        /* Contact Section */
+        #contact {
+            padding: 6rem 0;
+            background: var(--white);
+        }
+
+        .contact-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
         }
 
         .contact-info {
-            font-family: 'Saira', sans-serif;
-            font-size: 1.25rem;
-            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 1.5rem;
+            padding: 2rem;
+            background: var(--light-gray);
+            border-radius: var(--radius-lg);
+            transition: all 0.3s ease;
+        }
+
+        .contact-item:hover {
+            background: var(--secondary-color);
+            color: var(--white);
+            transform: translateX(10px);
+        }
+
+        .contact-icon {
+            flex-shrink: 0;
+            width: 60px;
+            height: 60px;
+            background: var(--gradient-red);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-red);
+        }
+
+        .contact-icon svg {
+            width: 28px;
+            height: 28px;
             color: var(--white);
         }
 
-        .contact-info a {
-            color: inherit;
-            transition: color 0.3s ease;
+        .contact-details h3 {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
         }
 
-        .contact-info a:hover {
+        .contact-details p {
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        .contact-item:hover .contact-details h3,
+        .contact-item:hover .contact-details p {
+            color: var(--white);
+        }
+
+        .contact-map {
+            border-radius: var(--radius-xl);
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            height: 100%;
+            min-height: 500px;
+            background: var(--light-gray);
+        }
+
+        .contact-map iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Schedule Section */
+        #schedule {
+            padding: 6rem 0;
+            background: var(--secondary-color);
+            color: var(--white);
+        }
+
+        #schedule .section-label {
+            background: var(--white);
+            color: var(--secondary-color);
+        }
+
+        #schedule .section-title {
+            color: var(--white);
+        }
+
+        #schedule .section-subtitle {
+            color: var(--light-gray);
+        }
+
+        .schedule-grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .schedule-day {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .schedule-day:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--primary-color);
+        }
+
+        .schedule-day-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .schedule-day-name {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .schedule-day-time {
+            font-family: 'Oswald', sans-serif;
             color: var(--primary-color);
+            font-weight: 600;
         }
 
         /* Footer */
         .footer {
-            background: var(--dark-blue);
-            color: rgba(255, 255, 255, 0.8);
-            padding: 3rem 0 1.5rem;
+            background: var(--secondary-color);
+            color: var(--white);
+            padding: 4rem 0 2rem;
+            border-top: 3px solid var(--primary-color);
         }
 
         .footer-content {
             display: grid;
-            grid-template-columns: 2fr 1fr 1fr 1fr;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
             gap: 3rem;
-            margin-bottom: 2rem;
+            margin-bottom: 3rem;
         }
 
-        .footer-column h3 {
-            font-family: 'Saira', sans-serif;
-            font-size: 1.25rem;
-            font-weight: 700;
+        .footer-section h3 {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .footer-logo {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2rem;
             color: var(--white);
             margin-bottom: 1rem;
+            letter-spacing: 0.1em;
         }
 
-        .footer-column p {
-            line-height: 1.8;
-            margin-bottom: 1rem;
+        .footer-logo span {
+            color: var(--primary-color);
+        }
+
+        .footer-text {
+            color: var(--light-gray);
+            line-height: 1.7;
+            margin-bottom: 1.5rem;
         }
 
         .footer-links {
@@ -1266,24 +1124,28 @@
         }
 
         .footer-links a {
-            color: rgba(255, 255, 255, 0.7);
-            transition: color 0.3s ease;
+            color: var(--light-gray);
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
         }
 
         .footer-links a:hover {
             color: var(--primary-color);
+            transform: translateX(5px);
         }
 
         .footer-social {
             display: flex;
             gap: 1rem;
-            margin-top: 1.5rem;
         }
 
-        .footer-social a {
-            width: 40px;
-            height: 40px;
+        .social-icon {
+            width: 45px;
+            height: 45px;
             background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
             border-radius: 50%;
             display: flex;
             align-items: center;
@@ -1291,12 +1153,14 @@
             transition: all 0.3s ease;
         }
 
-        .footer-social a:hover {
+        .social-icon:hover {
             background: var(--primary-color);
-            transform: translateY(-3px);
+            border-color: var(--primary-color);
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-red);
         }
 
-        .footer-social svg {
+        .social-icon svg {
             width: 20px;
             height: 20px;
             color: var(--white);
@@ -1306,89 +1170,78 @@
             padding-top: 2rem;
             border-top: 1px solid rgba(255, 255, 255, 0.1);
             text-align: center;
-            font-size: 0.875rem;
+            color: var(--light-gray);
         }
 
         /* Responsive Design */
-        @media (max-width: 968px) {
-            body {
-                padding-top: 80px;
-            }
-
+        @media (max-width: 992px) {
             .nav-links {
                 display: none;
             }
 
-            .header-phone span {
-                display: none;
-            }
-
-            .mobile-menu-toggle {
+            .mobile-menu-btn {
                 display: flex;
             }
 
-            .hero-container {
-                grid-template-columns: 1fr;
-                text-align: center;
-            }
-
-            .hero-content {
-                order: 2;
-            }
-
-            .hero-image {
-                order: 1;
-                margin-bottom: 2rem;
-            }
-
-            .hero-buttons {
-                justify-content: center;
-            }
-
-            .hero-features {
+            .about-container,
+            .contact-container {
                 grid-template-columns: 1fr;
             }
 
-            .about-container {
+            .contact-map {
+                min-height: 400px;
+            }
+
+            .hero-cta {
+                flex-direction: column;
+            }
+
+            .programs-grid {
                 grid-template-columns: 1fr;
-            }
-
-            .footer-content {
-                grid-template-columns: 1fr;
-                text-align: center;
-            }
-
-            .footer-social {
-                justify-content: center;
-            }
-        }
-
-        @media (max-width: 640px) {
-            .container {
-                padding: 0 1rem;
-            }
-
-            .hero-title {
-                font-size: 2rem;
-            }
-
-            .section-title {
-                font-size: 2rem;
             }
 
             .services-grid {
                 grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding-top: 70px;
+            }
+
+            .header-container {
+                padding: 1rem;
+            }
+
+            .logo {
+                font-size: 1.5rem;
+            }
+
+            .header-phone {
+                font-size: 0.9rem;
+                padding: 0.5rem 1rem;
+            }
+
+            #hero {
+                min-height: 90vh;
+                padding: 4rem 1.5rem 2rem;
+            }
+
+            .hero-features {
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+
+            .section-title {
+                font-size: 2.5rem;
             }
 
             .testimonials-grid {
                 grid-template-columns: 1fr;
             }
 
-            .schedule-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .contact-grid {
+            .trial-features {
                 grid-template-columns: 1fr;
             }
         }
@@ -1398,98 +1251,70 @@
     <!-- Header -->
     <header class="header" id="header">
         <div class="header-container">
-            <div class="logo">
+            <a href="#hero" class="logo">
                 {{ business_name }}
-            </div>
+            </a>
             <nav class="nav">
                 <ul class="nav-links">
-                    <li><a href="#hero">Home</a></li>
-                    <li><a href="#services">Classes</a></li>
-                    <li><a href="#about">About Us</a></li>
-                    <li><a href="#instructors">Instructors</a></li>
-                    <li><a href="#testimonials">Reviews</a></li>
+                    <li><a href="#services">Programs</a></li>
+                    <li><a href="#about">About</a></li>
+                    <li><a href="#schedule">Schedule</a></li>
                     <li><a href="#contact">Contact</a></li>
                 </ul>
                 <div class="header-cta">
                     <a href="tel:{{ phone_formatted }}" class="header-phone">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                         </svg>
                         <span>{{ phone }}</span>
                     </a>
-                    <button class="mobile-menu-toggle" id="mobileMenuToggle">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                    </button>
                 </div>
             </nav>
+            <button class="mobile-menu-btn" aria-label="Toggle menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
         </div>
     </header>
 
     <!-- Hero Section -->
     <section id="hero">
-        <div class="container">
-            <div class="hero-container">
-                <div class="hero-content">
-                    <div class="hero-badge">Premier Martial Arts Training in {{ city }}</div>
-                    <h1 class="hero-title">
-                        Transform Your Life Through <span>{{ business_name }}</span>
-                    </h1>
-                    <p class="hero-text">
-                        Unlock your true potential with expert-led martial arts training. Build strength, confidence, and discipline while learning from the best instructors in {{ city }}.
-                    </p>
-                    <div class="hero-buttons">
-                        <a href="tel:{{ phone_formatted }}" class="btn btn-primary">
-                            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
-                            </svg>
-                            <span>Start Your Journey</span>
-                        </a>
-                        <a href="#services" class="btn btn-secondary">
-                            <span>Explore Classes</span>
-                        </a>
-                    </div>
-                    <div class="hero-features">
-                        <div class="hero-feature">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path>
-                            </svg>
-                            <span class="hero-feature-text">Certified Instructors</span>
-                        </div>
-                        <div class="hero-feature">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                            <span class="hero-feature-text">Flexible Schedule</span>
-                        </div>
-                        <div class="hero-feature">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                            </svg>
-                            <span class="hero-feature-text">All Skill Levels</span>
-                        </div>
-                    </div>
+        <div class="hero-content">
+            <div class="hero-badge">Premier Martial Arts Training in {{ city }}</div>
+            <h1 class="hero-title">
+                <span>{{ business_name }}</span>
+            </h1>
+            <p class="hero-subtitle">Transform Your Mind, Body, and Spirit Through Expert Martial Arts Training</p>
+            <div class="hero-cta">
+                <a href="tel:{{ phone_formatted }}" class="btn btn-primary">
+                    <span>Start Free Trial</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="20" height="20">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                    </svg>
+                </a>
+                <a href="#schedule" class="btn btn-secondary">
+                    <span>View Schedule</span>
+                </a>
+            </div>
+            <div class="hero-features">
+                <div class="hero-feature">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>Expert Instructors</span>
                 </div>
-                <div class="hero-image">
-                    <div class="hero-image-wrapper">
-                        <img src="https://images.unsplash.com/photo-1598518619776-eae3f8a34eac?w=800&h=600&fit=crop" alt="Martial Arts Training at {{ business_name }}">
-                        <div class="hero-image-overlay"></div>
-                        <div class="hero-stats">
-                            <div class="hero-stat">
-                                <div class="hero-stat-number">500+</div>
-                                <div class="hero-stat-label">Active Students</div>
-                            </div>
-                            <div class="hero-stat">
-                                <div class="hero-stat-number">15+</div>
-                                <div class="hero-stat-label">Years Experience</div>
-                            </div>
-                            <div class="hero-stat">
-                                <div class="hero-stat-number">8+</div>
-                                <div class="hero-stat-label">Martial Arts</div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="hero-feature">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                    <span>All Ages Welcome</span>
+                </div>
+                <div class="hero-feature">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                    </svg>
+                    <span>State-of-the-Art Facility</span>
                 </div>
             </div>
         </div>
@@ -1500,176 +1325,137 @@
         <div class="container">
             <div class="section-header">
                 <div class="section-label">Our Programs</div>
-                <h2 class="section-title">Martial Arts Classes for Everyone</h2>
-                <p class="section-subtitle">
-                    Discover our comprehensive range of martial arts programs designed to challenge, inspire, and transform students of all ages and abilities.
-                </p>
+                <h2 class="section-title">Martial Arts Disciplines</h2>
+                <p class="section-subtitle">Choose from a variety of martial arts styles designed to meet your fitness goals, skill level, and personal interests.</p>
             </div>
             <div class="services-grid">
                 <div class="service-card">
                     <div class="service-image">
-                        <img src="https://images.unsplash.com/photo-1565992441121-4367c2967103?w=400&h=300&fit=crop" alt="Karate Classes">
+                        <img src="https://images.unsplash.com/photo-1555597408-26bc8e548a46?w=600&h=400&fit=crop" alt="Brazilian Jiu-Jitsu">
                         <div class="service-image-overlay"></div>
                     </div>
                     <div class="service-content">
                         <div class="service-icon">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-                            </svg>
-                        </div>
-                        <h3 class="service-title">Traditional Karate</h3>
-                        <p class="service-description">
-                            Master the fundamentals of traditional Karate with focus on form, discipline, and self-defense techniques passed down through generations.
-                        </p>
-                        <div class="service-features">
-                            <span class="service-feature">All Ages</span>
-                            <span class="service-feature">Belt System</span>
-                            <span class="service-feature">Self-Defense</span>
-                        </div>
-                        <a href="#contact" class="service-link">
-                            Learn More
-                            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-                            </svg>
-                        </a>
-                    </div>
-                </div>
-                <div class="service-card">
-                    <div class="service-image">
-                        <img src="https://images.unsplash.com/photo-1507034589631-9433cc6bc453?w=400&h=300&fit=crop" alt="Brazilian Jiu-Jitsu">
-                        <div class="service-image-overlay"></div>
-                    </div>
-                    <div class="service-content">
-                        <div class="service-icon">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                         </div>
                         <h3 class="service-title">Brazilian Jiu-Jitsu</h3>
-                        <p class="service-description">
-                            Learn the art of ground fighting and submission techniques. Perfect for self-defense, fitness, and building problem-solving skills.
-                        </p>
-                        <div class="service-features">
-                            <span class="service-feature">Gi & No-Gi</span>
-                            <span class="service-feature">Competition</span>
-                            <span class="service-feature">Grappling</span>
-                        </div>
+                        <p class="service-description">Master the art of ground fighting and submission grappling. Perfect for self-defense and competitive training.</p>
                         <a href="#contact" class="service-link">
-                            Learn More
-                            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            <span>Learn More</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                             </svg>
                         </a>
                     </div>
                 </div>
+
                 <div class="service-card">
                     <div class="service-image">
-                        <img src="https://images.unsplash.com/photo-1574680178050-55c6a6a96e0a?w=400&h=300&fit=crop" alt="Muay Thai Classes">
+                        <img src="https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?w=600&h=400&fit=crop" alt="Muay Thai Kickboxing">
                         <div class="service-image-overlay"></div>
                     </div>
                     <div class="service-content">
                         <div class="service-icon">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                             </svg>
                         </div>
                         <h3 class="service-title">Muay Thai Kickboxing</h3>
-                        <p class="service-description">
-                            Train in the "Art of Eight Limbs" - Thailand's national sport. Develop striking power, conditioning, and mental toughness.
-                        </p>
-                        <div class="service-features">
-                            <span class="service-feature">Cardio Fitness</span>
-                            <span class="service-feature">Striking</span>
-                            <span class="service-feature">Conditioning</span>
-                        </div>
+                        <p class="service-description">Experience the art of eight limbs with striking techniques using fists, elbows, knees, and shins.</p>
                         <a href="#contact" class="service-link">
-                            Learn More
-                            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            <span>Learn More</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                             </svg>
                         </a>
                     </div>
                 </div>
+
                 <div class="service-card">
                     <div class="service-image">
-                        <img src="https://images.unsplash.com/photo-1550259979-ed79b48d2a30?w=400&h=300&fit=crop" alt="Kids Martial Arts">
+                        <img src="https://images.unsplash.com/photo-1555597408-26bc8e548a46?w=600&h=400&fit=crop&auto=format" alt="Karate">
                         <div class="service-image-overlay"></div>
                     </div>
                     <div class="service-content">
                         <div class="service-icon">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                            </svg>
+                        </div>
+                        <h3 class="service-title">Traditional Karate</h3>
+                        <p class="service-description">Build discipline, focus, and powerful striking techniques through traditional Japanese martial arts.</p>
+                        <a href="#contact" class="service-link">
+                            <span>Learn More</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-image">
+                        <img src="https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=600&h=400&fit=crop" alt="Kids Martial Arts">
+                        <div class="service-image-overlay"></div>
+                    </div>
+                    <div class="service-content">
+                        <div class="service-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                             </svg>
                         </div>
                         <h3 class="service-title">Kids Martial Arts</h3>
-                        <p class="service-description">
-                            Age-appropriate classes that build confidence, discipline, and respect while keeping children active and engaged through fun activities.
-                        </p>
-                        <div class="service-features">
-                            <span class="service-feature">Ages 4-12</span>
-                            <span class="service-feature">Character Building</span>
-                            <span class="service-feature">Anti-Bullying</span>
-                        </div>
+                        <p class="service-description">Age-appropriate training that builds confidence, discipline, and respect in a fun, safe environment.</p>
                         <a href="#contact" class="service-link">
-                            Learn More
-                            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            <span>Learn More</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                             </svg>
                         </a>
                     </div>
                 </div>
+
                 <div class="service-card">
                     <div class="service-image">
-                        <img src="https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=400&h=300&fit=crop" alt="Fitness Kickboxing">
+                        <img src="https://images.unsplash.com/photo-1584735175315-9d5df23860e6?w=600&h=400&fit=crop" alt="MMA Training">
                         <div class="service-image-overlay"></div>
                     </div>
                     <div class="service-content">
                         <div class="service-icon">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
                             </svg>
                         </div>
-                        <h3 class="service-title">Fitness Kickboxing</h3>
-                        <p class="service-description">
-                            High-energy cardio workouts combining martial arts techniques with fast-paced exercise for ultimate fitness and stress relief.
-                        </p>
-                        <div class="service-features">
-                            <span class="service-feature">Weight Loss</span>
-                            <span class="service-feature">Cardio</span>
-                            <span class="service-feature">Stress Relief</span>
-                        </div>
+                        <h3 class="service-title">MMA Training</h3>
+                        <p class="service-description">Comprehensive mixed martial arts training combining striking, grappling, and ground techniques.</p>
                         <a href="#contact" class="service-link">
-                            Learn More
-                            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            <span>Learn More</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                             </svg>
                         </a>
                     </div>
                 </div>
+
                 <div class="service-card">
                     <div class="service-image">
-                        <img src="https://images.unsplash.com/photo-1514050566906-8d077bae7046?w=400&h=300&fit=crop" alt="Self Defense Classes">
+                        <img src="https://images.unsplash.com/photo-1534258936925-c58bed479fcb?w=600&h=400&fit=crop" alt="Self Defense">
                         <div class="service-image-overlay"></div>
                     </div>
                     <div class="service-content">
                         <div class="service-icon">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                             </svg>
                         </div>
-                        <h3 class="service-title">Self-Defense Training</h3>
-                        <p class="service-description">
-                            Practical self-defense techniques for real-world situations. Learn awareness, prevention, and effective defense strategies.
-                        </p>
-                        <div class="service-features">
-                            <span class="service-feature">Practical Skills</span>
-                            <span class="service-feature">Situational Awareness</span>
-                            <span class="service-feature">Confidence</span>
-                        </div>
+                        <h3 class="service-title">Self Defense</h3>
+                        <p class="service-description">Learn practical self-defense techniques for real-world situations. Build confidence and awareness.</p>
                         <a href="#contact" class="service-link">
-                            Learn More
-                            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            <span>Learn More</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                             </svg>
                         </a>
                     </div>
@@ -1679,307 +1465,348 @@
     </section>
 
     <!-- About Section -->
-    <section class="about-section">
+    <section id="about">
         <div class="container">
             <div class="about-container">
                 <div class="about-image">
                     <img src="https://images.unsplash.com/photo-1555597408-26bc8e548a46?w=800&h=1000&fit=crop" alt="About {{ business_name }}">
-                    <div class="about-image-badge">15+ Years</div>
+                    <div class="about-badge">
+                        <span class="about-badge-number">15+</span>
+                        <span class="about-badge-text">Years Experience</span>
+                    </div>
                 </div>
                 <div class="about-content">
-                    <div class="about-label">About Our Dojo</div>
-                    <h2 class="about-title">Where Tradition Meets Modern Training</h2>
+                    <div class="section-header">
+                        <div class="section-label">About Us</div>
+                        <h2 class="section-title">Building Champions Since Day One</h2>
+                    </div>
                     <p class="about-text">{% if description %}{{ description }}{% else %}At {{ business_name }}, we're more than just a martial arts school—we're a community dedicated to helping you achieve your personal best. Our expert instructors bring decades of combined experience in multiple disciplines, creating a training environment where everyone from beginners to advanced practitioners can thrive.{% endif %}</p>
+                    <p class="about-text">We believe martial arts is for everyone. Whether you're looking to get in shape, learn self-defense, compete at the highest levels, or instill discipline in your children, we have the perfect program for you.</p>
                     <div class="about-features">
                         <div class="about-feature">
                             <div class="about-feature-icon">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
                                 </svg>
                             </div>
-                            <span class="about-feature-text">Certified Black Belt Instructors</span>
+                            <div class="about-feature-content">
+                                <h3>Certified Instructors</h3>
+                                <p>Train with black belt instructors who are passionate about your success and growth.</p>
+                            </div>
                         </div>
                         <div class="about-feature">
                             <div class="about-feature-icon">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                                 </svg>
                             </div>
-                            <span class="about-feature-text">Small Class Sizes</span>
+                            <div class="about-feature-content">
+                                <h3>Modern Facility</h3>
+                                <p>State-of-the-art training space with professional mats, equipment, and amenities.</p>
+                            </div>
                         </div>
                         <div class="about-feature">
                             <div class="about-feature-icon">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                                 </svg>
                             </div>
-                            <span class="about-feature-text">State-of-the-Art Facilities</span>
-                        </div>
-                        <div class="about-feature">
-                            <div class="about-feature-icon">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
+                            <div class="about-feature-content">
+                                <h3>Community Focus</h3>
+                                <p>Join a supportive family of martial artists who motivate and inspire each other.</p>
                             </div>
-                            <span class="about-feature-text">Flexible Class Times</span>
                         </div>
                     </div>
                     <a href="#contact" class="btn btn-primary">
                         <span>Join Our Community</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="20" height="20">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                        </svg>
                     </a>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Instructors Section -->
-    <section class="instructors-section" id="instructors">
+    <!-- Programs Section -->
+    <section id="programs">
         <div class="container">
             <div class="section-header">
-                <div class="section-label">Meet the Team</div>
-                <h2 class="section-title">Expert Instructors Dedicated to Your Success</h2>
-                <p class="section-subtitle">
-                    Learn from the best. Our certified instructors bring passion, expertise, and personalized attention to every class.
-                </p>
+                <div class="section-label">Training Programs</div>
+                <h2 class="section-title">Programs For Every Age</h2>
+                <p class="section-subtitle">Specialized training programs designed to meet the unique needs of each age group and skill level.</p>
             </div>
-            <div class="instructors-grid">
-                <div class="instructor-card">
-                    <div class="instructor-image">
-                        <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop" alt="Master Instructor">
+            <div class="programs-grid">
+                <div class="program-card">
+                    <div class="program-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
                     </div>
-                    <div class="instructor-content">
-                        <h3 class="instructor-name">Master Chen</h3>
-                        <p class="instructor-title">Head Instructor • 6th Dan Black Belt</p>
-                        <p class="instructor-bio">25+ years of experience in traditional martial arts. Specializes in Karate and self-defense techniques.</p>
-                        <div class="instructor-stats">
-                            <div class="instructor-stat">
-                                <div class="instructor-stat-number">25+</div>
-                                <div class="instructor-stat-label">Years Teaching</div>
-                            </div>
-                            <div class="instructor-stat">
-                                <div class="instructor-stat-number">500+</div>
-                                <div class="instructor-stat-label">Students Trained</div>
-                            </div>
-                        </div>
-                    </div>
+                    <h3 class="program-title">Little Champions</h3>
+                    <div class="program-age">Ages 4-7</div>
+                    <p class="program-description">Introduction to martial arts through fun, engaging activities that develop coordination, focus, and basic techniques.</p>
+                    <ul class="program-features">
+                        <li>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Basic martial arts fundamentals</span>
+                        </li>
+                        <li>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Coordination and motor skills</span>
+                        </li>
+                        <li>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Discipline and respect</span>
+                        </li>
+                    </ul>
+                    <a href="#contact" class="btn btn-primary">
+                        <span>Enroll Now</span>
+                    </a>
                 </div>
-                <div class="instructor-card">
-                    <div class="instructor-image">
-                        <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&h=400&fit=crop" alt="BJJ Instructor">
+
+                <div class="program-card">
+                    <div class="program-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
                     </div>
-                    <div class="instructor-content">
-                        <h3 class="instructor-name">Sarah Martinez</h3>
-                        <p class="instructor-title">BJJ Coach • Black Belt</p>
-                        <p class="instructor-bio">Competition champion with expertise in Brazilian Jiu-Jitsu and women's self-defense programs.</p>
-                        <div class="instructor-stats">
-                            <div class="instructor-stat">
-                                <div class="instructor-stat-number">15+</div>
-                                <div class="instructor-stat-label">Years Teaching</div>
-                            </div>
-                            <div class="instructor-stat">
-                                <div class="instructor-stat-number">12</div>
-                                <div class="instructor-stat-label">Championships</div>
-                            </div>
-                        </div>
-                    </div>
+                    <h3 class="program-title">Youth Warriors</h3>
+                    <div class="program-age">Ages 8-13</div>
+                    <p class="program-description">Structured training that builds character, confidence, and self-defense skills while promoting physical fitness.</p>
+                    <ul class="program-features">
+                        <li>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Advanced techniques and forms</span>
+                        </li>
+                        <li>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Self-defense applications</span>
+                        </li>
+                        <li>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Leadership development</span>
+                        </li>
+                    </ul>
+                    <a href="#contact" class="btn btn-primary">
+                        <span>Enroll Now</span>
+                    </a>
                 </div>
-                <div class="instructor-card">
-                    <div class="instructor-image">
-                        <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&fit=crop" alt="Muay Thai Coach">
+
+                <div class="program-card">
+                    <div class="program-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
                     </div>
-                    <div class="instructor-content">
-                        <h3 class="instructor-name">Mike Thompson</h3>
-                        <p class="instructor-title">Muay Thai Coach • Kru</p>
-                        <p class="instructor-bio">Former professional fighter bringing authentic Thai boxing techniques and conditioning expertise.</p>
-                        <div class="instructor-stats">
-                            <div class="instructor-stat">
-                                <div class="instructor-stat-number">18+</div>
-                                <div class="instructor-stat-label">Years Teaching</div>
-                            </div>
-                            <div class="instructor-stat">
-                                <div class="instructor-stat-number">45</div>
-                                <div class="instructor-stat-label">Pro Fights</div>
-                            </div>
-                        </div>
-                    </div>
+                    <h3 class="program-title">Teen Program</h3>
+                    <div class="program-age">Ages 14-17</div>
+                    <p class="program-description">High-energy classes focused on fitness, self-defense, and competitive training for teenagers.</p>
+                    <ul class="program-features">
+                        <li>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Competitive training options</span>
+                        </li>
+                        <li>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Advanced fitness conditioning</span>
+                        </li>
+                        <li>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Peer mentorship opportunities</span>
+                        </li>
+                    </ul>
+                    <a href="#contact" class="btn btn-primary">
+                        <span>Enroll Now</span>
+                    </a>
                 </div>
-                <div class="instructor-card">
-                    <div class="instructor-image">
-                        <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=400&fit=crop" alt="Kids Program Instructor">
+
+                <div class="program-card">
+                    <div class="program-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
                     </div>
-                    <div class="instructor-content">
-                        <h3 class="instructor-name">Emily Rodriguez</h3>
-                        <p class="instructor-title">Youth Program Director • 3rd Dan</p>
-                        <p class="instructor-bio">Specializes in children's martial arts education with focus on character development and fun.</p>
-                        <div class="instructor-stats">
-                            <div class="instructor-stat">
-                                <div class="instructor-stat-number">10+</div>
-                                <div class="instructor-stat-label">Years Teaching</div>
-                            </div>
-                            <div class="instructor-stat">
-                                <div class="instructor-stat-number">200+</div>
-                                <div class="instructor-stat-label">Kids Trained</div>
-                            </div>
-                        </div>
-                    </div>
+                    <h3 class="program-title">Adult Classes</h3>
+                    <div class="program-age">Ages 18+</div>
+                    <p class="program-description">Comprehensive martial arts training for adults of all skill levels, from beginners to advanced practitioners.</p>
+                    <ul class="program-features">
+                        <li>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Full-body conditioning workouts</span>
+                        </li>
+                        <li>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Practical self-defense training</span>
+                        </li>
+                        <li>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Stress relief and mental focus</span>
+                        </li>
+                    </ul>
+                    <a href="#contact" class="btn btn-primary">
+                        <span>Enroll Now</span>
+                    </a>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Free Trial CTA -->
-    <section class="trial-section">
+    <!-- Trial Section -->
+    <section id="trial">
         <div class="container">
-            <div class="trial-container">
-                <h2 class="trial-title">Start Your Free Trial Today</h2>
+            <div class="trial-content">
+                <h2 class="trial-title">Start Your Martial Arts Journey Today</h2>
                 <p class="trial-subtitle">Experience the difference at {{ business_name }} with a complimentary trial class. No obligations, no pressure—just pure martial arts excellence.</p>
                 <div class="trial-features">
                     <div class="trial-feature">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        <span>Free Trial Class</span>
+                        <div class="trial-feature-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <div class="trial-feature-text">Free Trial Class</div>
                     </div>
                     <div class="trial-feature">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        <span>No Equipment Needed</span>
+                        <div class="trial-feature-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <div class="trial-feature-text">No Commitment</div>
                     </div>
                     <div class="trial-feature">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        <span>Meet Our Instructors</span>
+                        <div class="trial-feature-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                            </svg>
+                        </div>
+                        <div class="trial-feature-text">All Ages Welcome</div>
                     </div>
                 </div>
                 <a href="tel:{{ phone_formatted }}" class="btn btn-primary btn-lg">
                     <span>Call {{ phone }} Now</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="20" height="20">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                    </svg>
                 </a>
             </div>
         </div>
     </section>
 
     <!-- Testimonials Section -->
-    <section class="testimonials-section" id="testimonials">
+    <section id="testimonials">
         <div class="container">
             <div class="section-header">
-                <div class="section-label">Student Success Stories</div>
-                <h2 class="section-title">What Our Members Say</h2>
+                <div class="section-label">Testimonials</div>
+                <h2 class="section-title">What Our Students Say</h2>
                 <p class="section-subtitle">{% if rating and review_count %}Rated {{ rating }} stars with {{ review_count }} reviews{% else %}Hear from our community of martial artists about their transformative experiences{% endif %}</p>
             </div>
             <div class="testimonials-grid">
                 <div class="testimonial-card">
-                    <div class="testimonial-quote">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    <div class="testimonial-rating">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
                         </svg>
                     </div>
-                    <div class="testimonial-content">
-                        <div class="testimonial-rating">
-                            <svg fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                            </svg>
-                            <svg fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                            </svg>
-                            <svg fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                            </svg>
-                            <svg fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                            </svg>
-                            <svg fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                            </svg>
-                        </div>
-                        <p class="testimonial-text">
-                            "Joining this dojo was life-changing! The instructors are incredibly knowledgeable and supportive. I've gained so much confidence and made amazing friends. Best decision I ever made!"
-                        </p>
-                        <div class="testimonial-author">
-                            <div class="testimonial-avatar">
-                                <img src="https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=100&h=100&fit=crop" alt="Student">
-                            </div>
-                            <div class="testimonial-info">
-                                <p class="testimonial-name">John Peterson</p>
-                                <p class="testimonial-role">Karate Student</p>
-                            </div>
+                    <p class="testimonial-text">"Best decision I ever made! The instructors are incredibly knowledgeable and patient. I've gained so much confidence and fitness in just a few months. The community here is like a second family."</p>
+                    <div class="testimonial-author">
+                        <div class="testimonial-avatar">MJ</div>
+                        <div class="testimonial-info">
+                            <h4>Michael Johnson</h4>
+                            <p>Adult BJJ Student</p>
                         </div>
                     </div>
                 </div>
+
                 <div class="testimonial-card">
-                    <div class="testimonial-quote">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    <div class="testimonial-rating">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
                         </svg>
                     </div>
-                    <div class="testimonial-content">
-                        <div class="testimonial-rating">
-                            <svg fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                            </svg>
-                            <svg fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                            </svg>
-                            <svg fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                            </svg>
-                            <svg fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                            </svg>
-                            <svg fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                            </svg>
-                        </div>
-                        <p class="testimonial-text">
-                            "My daughter loves her kids martial arts classes! She's learned discipline, respect, and has so much fun. The instructors are amazing with children and create such a positive environment."
-                        </p>
-                        <div class="testimonial-author">
-                            <div class="testimonial-avatar">
-                                <img src="https://images.unsplash.com/photo-1544725176-7c40e5a71c5e?w=100&h=100&fit=crop" alt="Parent">
-                            </div>
-                            <div class="testimonial-info">
-                                <p class="testimonial-name">Sarah Williams</p>
-                                <p class="testimonial-role">Parent</p>
-                            </div>
+                    <p class="testimonial-text">"My daughter has been training here for two years and the transformation has been amazing. She's more focused, confident, and disciplined. The instructors genuinely care about each student's progress."</p>
+                    <div class="testimonial-author">
+                        <div class="testimonial-avatar">SR</div>
+                        <div class="testimonial-info">
+                            <h4>Sarah Rodriguez</h4>
+                            <p>Parent of Youth Student</p>
                         </div>
                     </div>
                 </div>
+
                 <div class="testimonial-card">
-                    <div class="testimonial-quote">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    <div class="testimonial-rating">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
                         </svg>
                     </div>
-                    <div class="testimonial-content">
-                        <div class="testimonial-rating">
-                            <svg fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                            </svg>
-                            <svg fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                            </svg>
-                            <svg fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                            </svg>
-                            <svg fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                            </svg>
-                            <svg fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
-                            </svg>
-                        </div>
-                        <p class="testimonial-text">
-                            "I've trained at many gyms, but this place is special. The BJJ program is world-class, and the community is incredibly welcoming. I've improved my skills and made lifelong friends here."
-                        </p>
-                        <div class="testimonial-author">
-                            <div class="testimonial-avatar">
-                                <img src="https://images.unsplash.com/photo-1547425260-76bcadfb4f2c?w=100&h=100&fit=crop" alt="BJJ Student">
-                            </div>
-                            <div class="testimonial-info">
-                                <p class="testimonial-name">Michael Chen</p>
-                                <p class="testimonial-role">BJJ Student</p>
-                            </div>
+                    <p class="testimonial-text">"Outstanding facility and even better instruction. The Muay Thai classes are intense but incredibly rewarding. I've lost 30 pounds and feel stronger than ever. Can't recommend this place enough!"</p>
+                    <div class="testimonial-author">
+                        <div class="testimonial-avatar">DK</div>
+                        <div class="testimonial-info">
+                            <h4>David Kim</h4>
+                            <p>Muay Thai Student</p>
                         </div>
                     </div>
                 </div>
@@ -1988,80 +1815,142 @@
     </section>
 
     <!-- Schedule Section -->
-    <section class="schedule-section">
+    <section id="schedule">
         <div class="container">
             <div class="section-header">
-                <div class="section-label">Class Schedule</div>
-                <h2 class="section-title">Train on Your Schedule</h2>
-                <p class="section-subtitle">
-                    With multiple class times throughout the week, finding the perfect training schedule has never been easier.
-                </p>
+                <div class="section-label">Schedule</div>
+                <h2 class="section-title">Class Schedule</h2>
+                <p class="section-subtitle">{% if hours %}Find the perfect class time that fits your schedule{% else %}Multiple class times available throughout the week for all programs{% endif %}</p>
             </div>
+            {% if hours %}
             <div class="schedule-grid">
                 {% for day, time in hours.items() %}
                 <div class="schedule-day">
-                    <div class="schedule-day-name">{{ day }}</div>
-                    <div class="schedule-day-time">{{ time }}</div>
+                    <div class="schedule-day-header">
+                        <div class="schedule-day-name">{{ day }}</div>
+                        <div class="schedule-day-time">{{ time }}</div>
+                    </div>
                 </div>
                 {% endfor %}
             </div>
+            {% else %}
+            <div class="schedule-grid">
+                <div class="schedule-day">
+                    <div class="schedule-day-header">
+                        <div class="schedule-day-name">Monday - Friday</div>
+                        <div class="schedule-day-time">6:00 AM - 9:00 PM</div>
+                    </div>
+                </div>
+                <div class="schedule-day">
+                    <div class="schedule-day-header">
+                        <div class="schedule-day-name">Saturday</div>
+                        <div class="schedule-day-time">8:00 AM - 6:00 PM</div>
+                    </div>
+                </div>
+                <div class="schedule-day">
+                    <div class="schedule-day-header">
+                        <div class="schedule-day-name">Sunday</div>
+                        <div class="schedule-day-time">9:00 AM - 2:00 PM</div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
         </div>
     </section>
 
     <!-- Contact Section -->
     <section id="contact">
-        <div class="container contact-container">
-            <div class="contact-header">
-                <h2 class="contact-title">Ready to Begin Your Journey?</h2>
-                <p class="contact-subtitle">
-                    Take the first step towards a stronger, more confident you. Contact us today to schedule your free trial class.
-                </p>
+        <div class="container">
+            <div class="section-header">
+                <div class="section-label">Contact Us</div>
+                <h2 class="section-title">Get In Touch</h2>
+                <p class="section-subtitle">Ready to start your martial arts journey? Contact us today to schedule your free trial class!</p>
             </div>
-            <div class="contact-grid">
-                <div class="contact-card">
-                    <div class="contact-icon">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path>
-                        </svg>
+            <div class="contact-container">
+                <div class="contact-info">
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                            </svg>
+                        </div>
+                        <div class="contact-details">
+                            <h3>Call Us</h3>
+                            <p><a href="tel:{{ phone_formatted }}">{{ phone }}</a></p>
+                        </div>
                     </div>
-                    <div class="contact-label">Phone</div>
-                    <div class="contact-info">
-                        <p><a href="tel:{{ phone_formatted }}">{{ phone }}</a></p>
+
+                    {% if address %}
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
+                        <div class="contact-details">
+                            <h3>Visit Us</h3>
+                            <p>{{ address }}<br>{{ city }}</p>
+                        </div>
                     </div>
+                    {% else %}
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
+                        <div class="contact-details">
+                            <h3>Location</h3>
+                            <p>{{ city }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if website %}
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+                            </svg>
+                        </div>
+                        <div class="contact-details">
+                            <h3>Website</h3>
+                            <p><a href="{{ website }}" target="_blank">Visit Our Website</a></p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if google_maps_url %}
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                            </svg>
+                        </div>
+                        <div class="contact-details">
+                            <h3>Get Directions</h3>
+                            <p><a href="{{ google_maps_url }}" target="_blank">View on Google Maps</a></p>
+                        </div>
+                    </div>
+                    {% endif %}
                 </div>
-                <div class="contact-card">
-                    <div class="contact-icon">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                        </svg>
+
+                <div class="contact-map">
+                    {% if google_maps_url %}
+                    <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3305.0!2d-118.0!3d34.0!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zM!5e0!3m2!1sen!2sus!4v1234567890" allowfullscreen loading="lazy"></iframe>
+                    {% else %}
+                    <div style="display: flex; align-items: center; justify-content: center; height: 100%; background: var(--light-gray); color: var(--medium-gray); font-size: 1.2rem; text-align: center; padding: 2rem;">
+                        <div>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="60" height="60" style="margin: 0 auto 1rem; color: var(--primary-color);">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <p>Visit us in {{ city }}</p>
+                        </div>
                     </div>
-                    <div class="contact-label">Location</div>
-                    <div class="contact-info">
-                        <p>{{ address }}<br>{{ city }}</p>
-                    </div>
-                </div>
-                <div class="contact-card">
-                    <div class="contact-icon">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                    </div>
-                    <div class="contact-label">Training Hours</div>
-                    <div class="contact-info">
-                        <p>{{ city }}</p>
-                    </div>
-                </div>
-                <div class="contact-card">
-                    <div class="contact-icon">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path>
-                        </svg>
-                    </div>
-                    <div class="contact-label">Website</div>
-                    <div class="contact-info">
-                        <p><a href="{{ website }}" target="_blank">Visit Our Website</a></p>
-                    </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -2071,84 +1960,101 @@
     <footer class="footer">
         <div class="container">
             <div class="footer-content">
-                <div class="footer-column">
-                    <h3>{{ business_name }}</h3>
-                    <p>Empowering students through martial arts excellence since 2010. Join our community and transform your life through disciplined training and expert instruction.</p>
+                <div class="footer-section">
+                    <div class="footer-logo">{{ business_name }}</div>
+                    <p class="footer-text">Empowering individuals through martial arts excellence. Join our community and discover your inner warrior.</p>
                     <div class="footer-social">
-                        <a href="#" aria-label="Facebook">
-                            <svg fill="currentColor" viewBox="0 0 24 24">
-                                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"></path>
+                        <a href="#" class="social-icon" aria-label="Facebook">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
                             </svg>
                         </a>
-                        <a href="#" aria-label="Instagram">
-                            <svg fill="currentColor" viewBox="0 0 24 24">
-                                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zM5.838 12a6.162 6.162 0 1112.324 0 6.162 6.162 0 01-12.324 0zM12 16a4 4 0 110-8 4 4 0 010 8zm4.965-10.405a1.44 1.44 0 112.881.001 1.44 1.44 0 01-2.881-.001z"></path>
+                        <a href="#" class="social-icon" aria-label="Instagram">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
                             </svg>
                         </a>
-                        <a href="#" aria-label="YouTube">
-                            <svg fill="currentColor" viewBox="0 0 24 24">
-                                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"></path>
+                        <a href="#" class="social-icon" aria-label="Twitter">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/>
+                            </svg>
+                        </a>
+                        <a href="#" class="social-icon" aria-label="YouTube">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
                             </svg>
                         </a>
                     </div>
                 </div>
-                <div class="footer-column">
+
+                <div class="footer-section">
                     <h3>Quick Links</h3>
                     <ul class="footer-links">
-                        <li><a href="#services">Our Classes</a></li>
+                        <li><a href="#services">Programs</a></li>
                         <li><a href="#about">About Us</a></li>
-                        <li><a href="#instructors">Meet Instructors</a></li>
-                        <li><a href="#testimonials">Success Stories</a></li>
+                        <li><a href="#schedule">Schedule</a></li>
+                        <li><a href="#testimonials">Testimonials</a></li>
                         <li><a href="#contact">Contact</a></li>
                     </ul>
                 </div>
-                <div class="footer-column">
-                    <h3>Training Programs</h3>
+
+                <div class="footer-section">
+                    <h3>Programs</h3>
                     <ul class="footer-links">
-                        <li><a href="#services">Traditional Karate</a></li>
                         <li><a href="#services">Brazilian Jiu-Jitsu</a></li>
-                        <li><a href="#services">Muay Thai</a></li>
-                        <li><a href="#services">Kids Classes</a></li>
-                        <li><a href="#services">Self Defense</a></li>
+                        <li><a href="#services">Muay Thai Kickboxing</a></li>
+                        <li><a href="#services">Traditional Karate</a></li>
+                        <li><a href="#services">Kids Martial Arts</a></li>
+                        <li><a href="#services">MMA Training</a></li>
                     </ul>
                 </div>
-                <div class="footer-column">
-                    <h3>Get Started</h3>
+
+                <div class="footer-section">
+                    <h3>Contact Info</h3>
                     <ul class="footer-links">
-                        <li><a href="tel:{{ phone_formatted }}">Free Trial Class</a></li>
-                        <li><a href="#schedule">Class Schedule</a></li>
-                        <li><a href="#contact">Location & Hours</a></li>
-                        <li><a href="{{ website }}">Visit Website</a></li>
+                        <li><a href="tel:{{ phone_formatted }}">{{ phone }}</a></li>
+                        <li>{{ city }}</li>
+                        {% if address %}<li>{{ address }}</li>{% endif %}
+                        {% if website %}<li><a href="{{ website }}" target="_blank">Visit Website</a></li>{% endif %}
                     </ul>
                 </div>
             </div>
+
             <div class="footer-bottom">
-                <p>&copy; 2024 {{ business_name }}. All rights reserved. | Martial Arts Training in {{ city }}</p>
+                <p>&copy; 2024 {{ business_name }}. All rights reserved.</p>
             </div>
         </div>
     </footer>
 
     <script>
         // Header scroll effect
-        window.addEventListener('scroll', function() {
-            const header = document.getElementById('header');
-            if (window.scrollY > 50) {
+        const header = document.getElementById('header');
+        let lastScroll = 0;
+
+        window.addEventListener('scroll', () => {
+            const currentScroll = window.pageYOffset;
+
+            if (currentScroll > 100) {
                 header.classList.add('scrolled');
             } else {
                 header.classList.remove('scrolled');
             }
+
+            lastScroll = currentScroll;
         });
 
         // Mobile menu toggle
-        const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+        const mobileMenuBtn = document.querySelector('.mobile-menu-btn');
         const navLinks = document.querySelector('.nav-links');
 
-        mobileMenuToggle.addEventListener('click', function() {
-            navLinks.classList.toggle('active');
-            this.classList.toggle('active');
-        });
+        if (mobileMenuBtn) {
+            mobileMenuBtn.addEventListener('click', () => {
+                navLinks.classList.toggle('active');
+                mobileMenuBtn.classList.toggle('active');
+            });
+        }
 
-        // Smooth scrolling for anchor links
+        // Smooth scroll for anchor links
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
             anchor.addEventListener('click', function (e) {
                 e.preventDefault();
@@ -2159,79 +2065,13 @@
                         block: 'start'
                     });
                     // Close mobile menu if open
-                    navLinks.classList.remove('active');
-                    mobileMenuToggle.classList.remove('active');
+                    if (navLinks.classList.contains('active')) {
+                        navLinks.classList.remove('active');
+                        mobileMenuBtn.classList.remove('active');
+                    }
                 }
             });
         });
-
-        // Add animation on scroll
-        const observerOptions = {
-            threshold: 0.1,
-            rootMargin: '0px 0px -100px 0px'
-        };
-
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.style.opacity = '1';
-                    entry.target.style.transform = 'translateY(0)';
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, observerOptions);
-
-        // Observe all sections
-        document.querySelectorAll('section').forEach(section => {
-            section.style.opacity = '0';
-            section.style.transform = 'translateY(20px)';
-            section.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-            observer.observe(section);
-        });
-
-        // Add mobile menu styles
-        const style = document.createElement('style');
-        style.textContent = `
-            @media (max-width: 968px) {
-                .nav-links {
-                    position: fixed;
-                    top: 90px;
-                    left: -100%;
-                    width: 100%;
-                    height: calc(100vh - 90px);
-                    background: var(--white);
-                    flex-direction: column;
-                    padding: 2rem;
-                    gap: 1.5rem;
-                    transition: left 0.3s ease;
-                    box-shadow: var(--shadow-xl);
-                }
-
-                .nav-links.active {
-                    left: 0;
-                }
-
-                .nav-links a {
-                    font-size: 1.25rem;
-                    padding: 1rem 0;
-                    border-bottom: 1px solid var(--light-gray);
-                    width: 100%;
-                }
-
-                .mobile-menu-toggle.active span:nth-child(1) {
-                    transform: rotate(45deg) translateY(8px);
-                }
-
-                .mobile-menu-toggle.active span:nth-child(2) {
-                    opacity: 0;
-                }
-
-                .mobile-menu-toggle.active span:nth-child(3) {
-                    transform: rotate(-45deg) translateY(-8px);
-                }
-            }
-        `;
-        document.head.appendChild(style);
     </script>
 </body>
 </html>

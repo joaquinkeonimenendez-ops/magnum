@@ -26,6 +26,14 @@ class DemoHTTPHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Expires', '0')
         super().end_headers()
 
+    def handle(self):
+        """Handle requests with graceful error handling for connection issues."""
+        try:
+            super().handle()
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            # Browser disconnected - this is normal, suppress the error
+            pass
+
     def log_message(self, format, *args):
         """Suppress default logging."""
         pass
@@ -91,7 +99,26 @@ class DemoServer:
     def open_demo(self, demo_url: str) -> None:
         """Open a demo URL in the default browser."""
         import time
-        time.sleep(0.3)  # Small delay to ensure files are fully written
+
+        # Extract file path from URL to verify it exists
+        # URL format: http://localhost:8000/output/plumber/business-name-city/
+        url_parts = demo_url.replace(f"http://localhost:{self.port}/output/", "").rstrip('/')
+        if url_parts:
+            # Construct file path: demos_dir / business_type / slug / index.html
+            file_path = self.demos_dir.parent / "output" / url_parts / "index.html"
+
+            # Wait up to 2 seconds for file to exist and have content
+            max_wait = 2.0
+            waited = 0.0
+            while waited < max_wait:
+                if file_path.exists() and file_path.stat().st_size > 0:
+                    break
+                time.sleep(0.1)
+                waited += 0.1
+        else:
+            # Fallback delay if URL format unexpected
+            time.sleep(0.5)
+
         webbrowser.open(demo_url)
 
     def get_demo_url(self, business_type: str, slug: str) -> str:

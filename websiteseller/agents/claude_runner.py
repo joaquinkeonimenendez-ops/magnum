@@ -544,6 +544,7 @@ CREATE YOUR OWN UNIQUE STYLE:
 CRITICAL REQUIREMENTS - DO NOT SKIP:
 1. Keep ALL existing Jinja2 placeholders with their EXACT variable names unchanged. You can move them around, but don't remove or rename any variables. For example, if the template uses {{ hours }}, keep it as {{ hours }} - do NOT rename it to {{ schedule }} or any other name.
 2. Keep these required section IDs: id="hero", id="services", id="contact" - these MUST exist in the HTML.
+3. DO NOT use any Jinja2 filters that are not standard built-ins. NEVER use filters like |split, |regex_replace, or any custom filters - they DO NOT EXIST and will crash the template. Only use basic filters like |default, |length, |lower, |upper, |title, |trim, |safe, |int, |float, |round, |join, |first, |last.
 
 MAKE IT UNIQUE - change:
 - Colors, fonts, typography
@@ -560,6 +561,9 @@ IMPORTANT: Make sure no elements overlap or cover each other. If using a fixed/s
 The goal is that no two variants look like the same website, but they ARE the same in terms of function.
 
 TIME IS CRITICAL: Work quickly and efficiently. You have a 5-minute timeout - focus on making impactful visual changes and get the job done fast. Don't overthink it, just create a solid unique variant.
+
+COMPLETION SIGNAL (REQUIRED):
+After you have finished ALL modifications to the template, you MUST create a file called `completed.txt` containing a brief summary of the changes you made (colors chosen, layout changes, etc.). This file signals that you finished the task successfully. Do NOT create this file until you are completely done with all changes.
 """
 
     # Run Claude headlessly - use cwd parameter instead of os.chdir() for thread safety
@@ -571,6 +575,12 @@ TIME IS CRITICAL: Work quickly and efficiently. You have a 5-minute timeout - fo
     )
 
     if result.returncode == 0:
+        # Check for completion signal file
+        completed_file = variant_dir / "completed.txt"
+        if not completed_file.exists():
+            logger.warning(f"Variant {variant_name} missing completed.txt - agent did not finish")
+            return False, variant_dir, "Agent did not create completed.txt - modifications incomplete"
+
         # Validate the variant
         is_valid, errors = validate_template(variant_dir)
         if is_valid:
@@ -580,7 +590,9 @@ TIME IS CRITICAL: Work quickly and efficiently. You have a 5-minute timeout - fo
             logger.warning(f"Variant validation failed: {errors}")
             return False, variant_dir, f"Validation failed: {', '.join(errors)}"
     else:
-        return False, variant_dir, f"Generation failed: {result.stderr or result.stdout}"
+        error_detail = result.stderr or result.stdout or f"(no output, exit code {result.returncode})"
+        logger.error(f"Variant generation failed for {variant_name}: returncode={result.returncode}, stderr={result.stderr!r}, stdout_len={len(result.stdout) if result.stdout else 0}")
+        return False, variant_dir, f"Generation failed: {error_detail}"
 
 
 def get_style_for_index(index: int) -> VariantStyle:

@@ -74,6 +74,15 @@ class Lead:
     ignore_count: int = 0
     ignore_history: List[str] = field(default_factory=list)
     import_batch_id: Optional[str] = None
+    stripe_payment_link: Optional[str] = None
+    stripe_customer_id: Optional[str] = None
+    stripe_subscription_id: Optional[str] = None
+    setup_fee_paid: bool = False
+    setup_fee_paid_at: Optional[datetime] = None
+    subscription_status: Optional[str] = None
+    subscription_start_date: Optional[datetime] = None
+    last_payment_date: Optional[datetime] = None
+    last_payment_failed: bool = False
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
@@ -114,6 +123,15 @@ class Lead:
             ignore_count=row.get('ignore_count', 0),
             ignore_history=json.loads(row.get('ignore_history') or '[]'),
             import_batch_id=row.get('import_batch_id'),
+            stripe_payment_link=row.get('stripe_payment_link'),
+            stripe_customer_id=row.get('stripe_customer_id'),
+            stripe_subscription_id=row.get('stripe_subscription_id'),
+            setup_fee_paid=bool(row.get('setup_fee_paid', 0)),
+            setup_fee_paid_at=row.get('setup_fee_paid_at'),
+            subscription_status=row.get('subscription_status'),
+            subscription_start_date=row.get('subscription_start_date'),
+            last_payment_date=row.get('last_payment_date'),
+            last_payment_failed=bool(row.get('last_payment_failed', 0)),
             created_at=row.get('created_at'),
             updated_at=row.get('updated_at'),
         )

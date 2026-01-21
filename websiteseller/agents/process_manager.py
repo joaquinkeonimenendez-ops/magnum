@@ -71,12 +71,25 @@ class ClaudeProcessManager:
             try:
                 if proc.poll() is None:  # Still running
                     logger.info(f"Terminating Claude process {proc.pid}")
-                    proc.terminate()
+                    # On Windows, use taskkill with /T to kill the entire process tree
+                    # This is necessary because shell=True creates a cmd.exe that spawns node.exe
+                    if sys.platform == 'win32':
+                        try:
+                            subprocess.run(
+                                f'taskkill /F /T /PID {proc.pid}',
+                                shell=True,
+                                capture_output=True,
+                                timeout=5
+                            )
+                        except Exception:
+                            proc.kill()
+                    else:
+                        proc.terminate()
                     killed += 1
             except Exception as e:
                 logger.debug(f"Error terminating process: {e}")
 
-        # Wait briefly for graceful termination
+        # Wait briefly for processes to fully terminate
         for proc in processes_to_kill:
             try:
                 proc.wait(timeout=timeout / len(processes_to_kill) if processes_to_kill else timeout)
@@ -84,21 +97,17 @@ class ClaudeProcessManager:
                 # Force kill if still running
                 try:
                     logger.warning(f"Force killing Claude process {proc.pid}")
-                    proc.kill()
+                    if sys.platform == 'win32':
+                        subprocess.run(
+                            f'taskkill /F /T /PID {proc.pid}',
+                            shell=True,
+                            capture_output=True,
+                            timeout=5
+                        )
+                    else:
+                        proc.kill()
                 except Exception:
                     pass
-            except Exception:
-                pass
-
-        # On Windows, also run taskkill as a fallback for any orphaned processes
-        if sys.platform == 'win32' and killed > 0:
-            try:
-                subprocess.run(
-                    'taskkill /F /IM claude.exe 2>nul',
-                    shell=True,
-                    capture_output=True,
-                    timeout=5
-                )
             except Exception:
                 pass
 

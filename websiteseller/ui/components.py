@@ -55,6 +55,33 @@ def create_lead_panel(lead: Lead, position: int, total: int, business_type: str,
             variant_display += " [cyan](Generating...)[/cyan]"
         table.add_row("Available variants:", variant_display)
 
+    # Show payment information if available
+    if lead.stripe_payment_link:
+        table.add_row("", "")  # Blank row for spacing
+        table.add_row("Payment Link:", f"[link={lead.stripe_payment_link}]{lead.stripe_payment_link}[/link]")
+
+        # Show payment status indicators
+        if lead.setup_fee_paid:
+            table.add_row("Setup Fee:", "[green]✓ Paid[/green]")
+        else:
+            table.add_row("Setup Fee:", "[yellow]Pending[/yellow]")
+
+        if lead.subscription_status:
+            status_colors = {
+                'active': 'green',
+                'trialing': 'cyan',
+                'past_due': 'yellow',
+                'canceled': 'red',
+                'unpaid': 'red',
+            }
+            status_color = status_colors.get(lead.subscription_status, 'white')
+            table.add_row("Subscription:", f"[{status_color}]{lead.subscription_status.title()}[/{status_color}]")
+
+        if lead.last_payment_failed:
+            table.add_row("Last Payment:", "[red]Failed[/red]")
+        elif lead.last_payment_date:
+            table.add_row("Last Payment:", f"[green]{lead.last_payment_date}[/green]")
+
     # Show ignore history if lead has been ignored before
     if lead.ignore_count > 0:
         table.add_row("", "")  # Blank row for spacing

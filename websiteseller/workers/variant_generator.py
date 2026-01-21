@@ -23,6 +23,7 @@ def variant_generation_worker(
     templates_dir: Path,
     worker_id: int,
     stop_event: threading.Event,
+    business_type: str,
     poll_interval: float = 5.0,
 ):
     """
@@ -33,6 +34,7 @@ def variant_generation_worker(
         templates_dir: Base directory for templates
         worker_id: Unique identifier for this worker
         stop_event: Event to signal worker shutdown
+        business_type: Only process jobs for this business type
         poll_interval: Seconds between polling for jobs
     """
     queue_repo = VariantGenerationQueueRepository(db)
@@ -41,8 +43,8 @@ def variant_generation_worker(
     while not stop_event.is_set():
         job = None
         try:
-            # Try to claim a job
-            job = queue_repo.claim_job()
+            # Try to claim a job for this business type only
+            job = queue_repo.claim_job(business_type=business_type)
 
             if job:
                 # Get master template path
@@ -134,15 +136,21 @@ class VariantGeneratorManager:
         self._stop_event = threading.Event()
         self._running = False
         self._lock = threading.Lock()
+        self._current_business_type: Optional[str] = None
 
-    def start(self):
-        """Start the worker threads with staggered startup."""
+    def start(self, business_type: str):
+        """Start the worker threads with staggered startup for a specific business type."""
         with self._lock:
             if self._running:
-                return
+                # If already running for a different business type, stop first
+                if self._current_business_type != business_type:
+                    self._stop_internal()
+                else:
+                    return  # Already running for this business type
 
             self._stop_event.clear()
             self._running = True
+            self._current_business_type = business_type
 
             # Start workers with staggered timing
             for i in range(self.worker_count):
@@ -156,7 +164,7 @@ class VariantGeneratorManager:
                 self._workers[i] = thread
 
             logger.info(
-                f"VariantGeneratorManager started with {self.worker_count} workers"
+                f"VariantGeneratorManager started with {self.worker_count} workers for {business_type}"
             )
 
     def _start_worker_delayed(self, worker_id: int, delay: float):
@@ -170,26 +178,32 @@ class VariantGeneratorManager:
                 templates_dir=self.templates_dir,
                 worker_id=worker_id,
                 stop_event=self._stop_event,
+                business_type=self._current_business_type,
             )
+
+    def _stop_internal(self, timeout: float = 10.0):
+        """Internal stop - must be called with lock held."""
+        if not self._running:
+            return
+
+        logger.info("Stopping VariantGeneratorManager...")
+        self._stop_event.set()
+
+        # Wait for all workers to finish
+        for worker_id, thread in self._workers.items():
+            thread.join(timeout=timeout / max(self.worker_count, 1))
+            if thread.is_alive():
+                logger.warning(f"Worker {worker_id} did not stop in time")
+
+        self._workers.clear()
+        self._running = False
+        self._current_business_type = None
+        logger.info("VariantGeneratorManager stopped")
 
     def stop(self, timeout: float = 10.0):
         """Stop all worker threads."""
         with self._lock:
-            if not self._running:
-                return
-
-            logger.info("Stopping VariantGeneratorManager...")
-            self._stop_event.set()
-
-            # Wait for all workers to finish
-            for worker_id, thread in self._workers.items():
-                thread.join(timeout=timeout / self.worker_count)
-                if thread.is_alive():
-                    logger.warning(f"Worker {worker_id} did not stop in time")
-
-            self._workers.clear()
-            self._running = False
-            logger.info("VariantGeneratorManager stopped")
+            self._stop_internal(timeout)
 
     @property
     def is_running(self) -> bool:

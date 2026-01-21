@@ -236,6 +236,105 @@ class LeadRepository:
             WHERE id = ?
         """, (datetime.now().isoformat(), datetime.now().isoformat(), lead_id))
 
+    def update_payment_link(self, lead_id: int, payment_link: str) -> None:
+        """Update lead with Stripe payment link."""
+        self.db.execute(f"""
+            UPDATE {self.table}
+            SET stripe_payment_link = ?, updated_at = ?
+            WHERE id = ?
+        """, (payment_link, datetime.now().isoformat(), lead_id))
+        self.db.commit()
+
+    def update_payment_status(
+        self,
+        lead_id: int,
+        customer_id: Optional[str] = None,
+        subscription_id: Optional[str] = None,
+        setup_fee_paid: Optional[bool] = None,
+        subscription_status: Optional[str] = None,
+        last_payment_failed: Optional[bool] = None
+    ) -> None:
+        """Update payment status fields for a lead."""
+        updates = []
+        params = []
+
+        if customer_id is not None:
+            updates.append("stripe_customer_id = ?")
+            params.append(customer_id)
+
+        if subscription_id is not None:
+            updates.append("stripe_subscription_id = ?")
+            params.append(subscription_id)
+
+        if setup_fee_paid is not None:
+            updates.append("setup_fee_paid = ?")
+            params.append(1 if setup_fee_paid else 0)
+            if setup_fee_paid:
+                updates.append("setup_fee_paid_at = ?")
+                params.append(datetime.now().isoformat())
+
+        if subscription_status is not None:
+            updates.append("subscription_status = ?")
+            params.append(subscription_status)
+            if subscription_status == "active" and "subscription_start_date" not in updates:
+                updates.append("subscription_start_date = ?")
+                params.append(datetime.now().isoformat())
+
+        if last_payment_failed is not None:
+            updates.append("last_payment_failed = ?")
+            params.append(1 if last_payment_failed else 0)
+
+        if not updates:
+            return
+
+        updates.append("updated_at = ?")
+        params.append(datetime.now().isoformat())
+
+        params.append(lead_id)
+
+        query = f"""
+            UPDATE {self.table}
+            SET {', '.join(updates)}
+            WHERE id = ?
+        """
+
+        self.db.execute(query, tuple(params))
+        self.db.commit()
+
+    def update_last_payment_date(self, lead_id: int) -> None:
+        """Update the last successful payment date."""
+        self.db.execute(f"""
+            UPDATE {self.table}
+            SET last_payment_date = ?, last_payment_failed = 0, updated_at = ?
+            WHERE id = ?
+        """, (datetime.now().isoformat(), datetime.now().isoformat(), lead_id))
+        self.db.commit()
+
+    def get_leads_with_payments(self) -> List[Lead]:
+        """Get all leads that have payment information."""
+        rows = self.db.fetchall(f"""
+            SELECT * FROM {self.table}
+            WHERE stripe_payment_link IS NOT NULL
+            ORDER BY created_at DESC
+        """)
+        return [Lead.from_row(row) for row in rows]
+
+    def get_lead_by_customer_id(self, customer_id: str) -> Optional[Lead]:
+        """Get lead by Stripe customer ID."""
+        row = self.db.fetchone(f"""
+            SELECT * FROM {self.table}
+            WHERE stripe_customer_id = ?
+        """, (customer_id,))
+        return Lead.from_row(row) if row else None
+
+    def get_lead_by_subscription_id(self, subscription_id: str) -> Optional[Lead]:
+        """Get lead by Stripe subscription ID."""
+        row = self.db.fetchone(f"""
+            SELECT * FROM {self.table}
+            WHERE stripe_subscription_id = ?
+        """, (subscription_id,))
+        return Lead.from_row(row) if row else None
+
     def move_to_queue_position(self, lead_id: int, queue_position: int = 1) -> None:
         """Move a lead to a specific queue position by adjusting priority_score.
         Queue position 1 = overall position 11 (first after buffer of 10).
@@ -593,12 +692,12 @@ class TemplateVariantRepository:
 
     def retire_and_shift(self, variant_id: int, customer_name: str) -> bool:
         """
-        Retire a variant and shift queue positions.
-        Sets variant as retired and shifts all queue positions down by 1.
+        Retire a variant and reassign queue positions.
+        Only updates status in database - folder and paths stay unchanged.
         Returns True if successful.
         """
+        # Retire the variant in database (don't touch folder_path or variant_name)
         with self.db.transaction() as conn:
-            # Retire the variant
             conn.execute(f"""
                 UPDATE {self.table}
                 SET status = 'retired',
@@ -608,14 +707,44 @@ class TemplateVariantRepository:
                 WHERE id = ?
             """, (customer_name, datetime.now().isoformat(), variant_id))
 
-            # Shift all queue positions down by 1
-            conn.execute(f"""
-                UPDATE {self.table}
-                SET queue_position = queue_position - 1
-                WHERE queue_position > 1
-            """)
+        # Reassign queue positions sorted by variant number
+        self.reassign_queue_positions()
 
         return True
+
+    def reassign_queue_positions(self) -> int:
+        """
+        Reassign queue positions 1-10 to available variants, sorted by variant number in name.
+        Returns the number of variants assigned to queue positions.
+        """
+        import re
+
+        # Clear all queue positions first
+        self.db.execute(f"UPDATE {self.table} SET queue_position = NULL")
+
+        # Get all available variants
+        available = self.db.fetchall(f"""
+            SELECT id, variant_name FROM {self.table}
+            WHERE status = 'available'
+        """)
+
+        # Extract number from variant_name and sort
+        variants_with_numbers = []
+        for v in available:
+            match = re.search(r'variant_(\d+)', v['variant_name'])
+            if match:
+                num = int(match.group(1))
+                variants_with_numbers.append((num, v['id']))
+
+        # Sort by variant number
+        variants_with_numbers.sort(key=lambda x: x[0])
+
+        # Assign queue positions to first 10
+        for i, (num, variant_id) in enumerate(variants_with_numbers[:10], 1):
+            self.db.execute(f"UPDATE {self.table} SET queue_position = ? WHERE id = ?", (i, variant_id))
+
+        self.db.commit()
+        return min(len(variants_with_numbers), 10)
 
 
 class DemoRepository:
@@ -771,6 +900,27 @@ class DemoRepository:
             DELETE FROM {self.table}
             WHERE template_variant_id = ? AND demo_type = 'primary'
         """, (variant_id,))
+        self.db.commit()
+
+        return lead_ids
+
+    def delete_all_primaries(self) -> List[int]:
+        """
+        Delete ALL primary demos (for variant rotation where all leads rotate together).
+        Returns list of affected lead_ids.
+        """
+        # First get all lead IDs with primary demos
+        rows = self.db.fetchall(f"""
+            SELECT lead_id FROM {self.table}
+            WHERE demo_type = 'primary' AND lead_id IS NOT NULL
+        """)
+        lead_ids = [row['lead_id'] for row in rows]
+
+        # Delete all primary demos
+        self.db.execute(f"""
+            DELETE FROM {self.table}
+            WHERE demo_type = 'primary'
+        """)
         self.db.commit()
 
         return lead_ids
@@ -974,7 +1124,18 @@ class VariantGenerationQueueRepository:
         return result.rowcount
 
     def enqueue(self, business_type: str, variant_name: str, style_index: int) -> int:
-        """Add a new job to the generation queue. Returns the job ID."""
+        """Add a new job to the generation queue. Returns the job ID (or existing job ID if already queued)."""
+        # Check if this variant is already queued or in progress
+        existing = self.db.fetchone(f"""
+            SELECT id FROM {self.table}
+            WHERE business_type = ? AND variant_name = ?
+            AND status IN ('pending', 'in_progress')
+        """, (business_type, variant_name))
+
+        if existing:
+            return existing['id']  # Already queued, return existing job ID
+
+        # Not queued, create new job
         cursor = self.db.execute(f"""
             INSERT INTO {self.table}
             (business_type, variant_name, style_index, status)
@@ -996,19 +1157,30 @@ class VariantGenerationQueueRepository:
                 job_ids.append(cursor.lastrowid)
         return job_ids
 
-    def claim_job(self) -> Optional[VariantGenerationJob]:
+    def claim_job(self, business_type: Optional[str] = None) -> Optional[VariantGenerationJob]:
         """
         Atomically claim the next pending job for processing.
         Returns the job if successful, None if no jobs available.
+
+        Args:
+            business_type: If provided, only claim jobs for this business type
         """
         with self.db.transaction() as conn:
-            # Get oldest pending job
-            row = conn.execute(f"""
-                SELECT * FROM {self.table}
-                WHERE status = 'pending'
-                ORDER BY created_at ASC
-                LIMIT 1
-            """).fetchone()
+            # Get oldest pending job, optionally filtered by business type
+            if business_type:
+                row = conn.execute(f"""
+                    SELECT * FROM {self.table}
+                    WHERE status = 'pending' AND business_type = ?
+                    ORDER BY created_at ASC
+                    LIMIT 1
+                """, (business_type,)).fetchone()
+            else:
+                row = conn.execute(f"""
+                    SELECT * FROM {self.table}
+                    WHERE status = 'pending'
+                    ORDER BY created_at ASC
+                    LIMIT 1
+                """).fetchone()
 
             if not row:
                 return None
@@ -1121,6 +1293,14 @@ class VariantGenerationQueueRepository:
                 GROUP BY status
             """)
         return {row['status']: row['count'] for row in rows}
+
+    def get_jobs_for_business_type(self, business_type: str) -> List[VariantGenerationJob]:
+        """Get all jobs for a business type."""
+        rows = self.db.fetchall(f"""
+            SELECT * FROM {self.table}
+            WHERE business_type = ?
+        """, (business_type,))
+        return [VariantGenerationJob.from_row(dict(row)) for row in rows]
 
     def delete_for_business_type(self, business_type: str) -> int:
         """Delete all queue jobs for a business type and return count deleted."""

@@ -24,6 +24,7 @@ class SchemaManager:
         self._create_global_tables()
         self._create_default_business_types()
         self._migrate_template_variants()
+        self._migrate_payment_columns()
         self._auto_assign_queue_positions()
 
     def _create_global_tables(self) -> None:
@@ -150,6 +151,15 @@ class SchemaManager:
                     ignore_count INTEGER DEFAULT 0,
                     ignore_history TEXT,
                     import_batch_id TEXT,
+                    stripe_payment_link TEXT,
+                    stripe_customer_id TEXT,
+                    stripe_subscription_id TEXT,
+                    setup_fee_paid INTEGER DEFAULT 0,
+                    setup_fee_paid_at TIMESTAMP,
+                    subscription_status TEXT,
+                    subscription_start_date TIMESTAMP,
+                    last_payment_date TIMESTAMP,
+                    last_payment_failed INTEGER DEFAULT 0,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     UNIQUE(business_name, city)
@@ -356,6 +366,46 @@ class SchemaManager:
                     self.db.commit()
                 except Exception:
                     pass
+
+    def _migrate_payment_columns(self) -> None:
+        """Add payment tracking columns to existing leads tables."""
+        # Get all business types
+        business_types = self.db.fetchall(
+            "SELECT name FROM business_types WHERE is_active = 1"
+        )
+
+        for bt in business_types:
+            business_type = bt['name']
+            leads_table = f"leads_{business_type}"
+
+            # Check if table exists
+            if not self.table_exists(leads_table):
+                continue
+
+            # Get table info to check columns
+            columns = self.db.fetchall(f"PRAGMA table_info({leads_table})")
+            column_names = {col['name'] for col in columns}
+
+            # Add payment columns if missing
+            payment_columns = [
+                ("stripe_payment_link", "TEXT"),
+                ("stripe_customer_id", "TEXT"),
+                ("stripe_subscription_id", "TEXT"),
+                ("setup_fee_paid", "INTEGER DEFAULT 0"),
+                ("setup_fee_paid_at", "TIMESTAMP"),
+                ("subscription_status", "TEXT"),
+                ("subscription_start_date", "TIMESTAMP"),
+                ("last_payment_date", "TIMESTAMP"),
+                ("last_payment_failed", "INTEGER DEFAULT 0"),
+            ]
+
+            for col_name, col_type in payment_columns:
+                if col_name not in column_names:
+                    try:
+                        self.db.execute(f"ALTER TABLE {leads_table} ADD COLUMN {col_name} {col_type}")
+                        self.db.commit()
+                    except Exception:
+                        pass  # Column already exists or error
 
     def get_business_types(self) -> List[dict]:
         """Get all registered business types."""

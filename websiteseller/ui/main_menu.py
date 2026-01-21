@@ -46,6 +46,7 @@ class MainMenu:
         self._clear_demos_callback: Optional[Callable] = None
         self._start_variant_workers_callback: Optional[Callable] = None
         self._stop_variant_workers_callback: Optional[Callable] = None
+        self._is_variant_generation_running_callback: Optional[Callable] = None
 
     def set_callbacks(
         self,
@@ -55,7 +56,8 @@ class MainMenu:
         clear_import_history: Callable = None,
         clear_demos: Callable = None,
         start_variant_workers: Callable = None,
-        stop_variant_workers: Callable = None
+        stop_variant_workers: Callable = None,
+        is_variant_generation_running: Callable = None
     ):
         """Set callback functions for menu actions."""
         self._start_selling_callback = start_selling
@@ -65,6 +67,7 @@ class MainMenu:
         self._clear_demos_callback = clear_demos
         self._start_variant_workers_callback = start_variant_workers
         self._stop_variant_workers_callback = stop_variant_workers
+        self._is_variant_generation_running_callback = is_variant_generation_running
 
     @property
     def current_business_type(self) -> Optional[BusinessType]:
@@ -415,13 +418,40 @@ class MainMenu:
         in_progress = stats.get('in_progress', 0)
         variant_count = variant_repo.count_available()  # Count only available variants
 
+        # Check if workers are already running (via callback)
+        workers_running = False
+        if self._is_variant_generation_running_callback:
+            workers_running = self._is_variant_generation_running_callback()
+
         master_dir = self.config.templates_dir / bt.name / "_master"
         master_exists = (master_dir / "index.html").exists()
+
+        # Check for incomplete variants (have index.html but no completed.txt)
+        # Exclude variants that are currently in the queue (pending or in_progress)
+        from ..database.models import GenerationStatus
+        templates_dir = self.config.templates_dir / bt.name
+        queued_variants = set()
+        queued_jobs = queue_repo.get_jobs_for_business_type(bt.name)
+        for job in queued_jobs:
+            if job.status in (GenerationStatus.PENDING, GenerationStatus.IN_PROGRESS):
+                queued_variants.add(job.variant_name)
+
+        incomplete_variants = []
+        if templates_dir.exists():
+            for item in templates_dir.iterdir():
+                if item.is_dir() and item.name.startswith("variant_"):
+                    # Skip variants currently being generated
+                    if item.name in queued_variants:
+                        continue
+                    has_index = (item / "index.html").exists()
+                    has_completed = (item / "completed.txt").exists()
+                    if has_index and not has_completed:
+                        incomplete_variants.append(item.name)
 
         self.console.print()
 
         # Show status and prompt based on state
-        if in_progress > 0:
+        if in_progress > 0 or workers_running:
             self.console.print(f"[cyan]Generating variants... {in_progress} in progress, {pending} pending, {variant_count} complete[/cyan]")
             self.console.print()
             self.console.print("[dim]10 variants needed to begin selling[/dim]")
@@ -455,6 +485,19 @@ class MainMenu:
         else:
             self.console.print("[yellow]No master template. Create one first.[/yellow]")
 
+        # Check for incomplete variants and offer to fix them
+        if incomplete_variants:
+            self.console.print()
+            self.console.print(f"[yellow]Found {len(incomplete_variants)} incomplete variant(s):[/yellow]")
+            for v in sorted(incomplete_variants):
+                self.console.print(f"  [dim]- {v}[/dim]")
+            if Confirm.ask("Queue these for re-generation?", default=True):
+                jobs = [(v, 0) for v in incomplete_variants]
+                queue_repo.enqueue_batch(bt.name, jobs)
+                self.console.print(f"[green]Queued {len(incomplete_variants)} variant(s) for re-generation.[/green]")
+                if self._start_variant_workers_callback and Confirm.ask("Start generation now?", default=True):
+                    self._start_variant_workers_callback()
+
         Prompt.ask("\nPress Enter to continue")
 
     def _clear_data(self):
@@ -479,64 +522,34 @@ class MainMenu:
             variant_folders = [d for d in templates_dir.iterdir() if d.is_dir() and d.name != "_master"]
 
         has_variants = len(variant_folders) > 0 or variant_db_count > 0 or queue_count > 0
+        master_dir = self.config.templates_dir / bt.name / "_master"
 
-        if total == 0:
-            # Check if master template or variants exist
-            master_dir = self.config.templates_dir / bt.name / "_master"
-            if not master_dir.exists() and not has_variants:
-                self.console.print(f"\n[yellow]No data and no template to clear for {bt.display_name}.[/yellow]")
-                Prompt.ask("Press Enter to continue")
-                return
-
-            self.console.print(f"\n[yellow]No lead data to clear for {bt.display_name}.[/yellow]")
-
-            # Offer to clear variants if they exist
-            if has_variants:
-                self.console.print(f"\n[cyan]Variants found:[/cyan]")
-                self.console.print(f"  - [cyan]{len(variant_folders)}[/cyan] variant folders")
-                self.console.print(f"  - [cyan]{variant_db_count}[/cyan] variants in database")
-                self.console.print(f"  - [cyan]{queue_count}[/cyan] queued generation jobs")
-                if Confirm.ask("Delete all variants?", default=False):
-                    self._delete_variants(bt.name, variant_folders, variant_repo, queue_repo)
-
-            # Offer to delete master template
-            if master_dir.exists():
-                if Confirm.ask("Delete the master template?", default=False):
-                    shutil.rmtree(master_dir)
-                    self.console.print(f"[green]Deleted template folder: {master_dir}[/green]")
-                    setup_repo = SetupStatusRepository(self.db)
-                    setup_repo.db.execute(
-                        "UPDATE business_type_setup_status SET master_template_generated=0, master_template_path=NULL WHERE business_type=?",
-                        (bt.name,)
-                    )
-                    setup_repo.db.commit()
-                    self.console.print(f"[green]Reset template status in database.[/green]")
+        # Check if there's anything to clear
+        if total == 0 and not has_variants and not master_dir.exists():
+            self.console.print(f"\n[yellow]No data to clear for {bt.display_name}.[/yellow]")
+            Prompt.ask("Press Enter to continue")
             return
 
-        # Get counts for demos and photos
-        demo_repo = DemoRepository(self.db, bt.name)
-        photo_repo = PhotoRepository(self.db, bt.name)
-        demo_count = demo_repo.count_all()
-        photo_count = photo_repo.count_all()
+        # --- LEADS ---
+        if total > 0:
+            demo_repo = DemoRepository(self.db, bt.name)
+            photo_repo = PhotoRepository(self.db, bt.name)
+            demo_count = demo_repo.count_all()
+            photo_count = photo_repo.count_all()
 
-        # Ask about leads and demos/websites together
-        self.console.print(f"\n[cyan]Leads:[/cyan] {total} leads, {demo_count} demos, {photo_count} photos")
-        if Confirm.ask("Delete all leads and websites?", default=False):
-            if self._clear_demos_callback:
-                self._clear_demos_callback(bt.name)
-            if self._clear_import_history_callback:
-                self._clear_import_history_callback(bt.name)
-            lead_repo = LeadRepository(self.db, bt.name)
-            lead_repo.delete_all()
-            self.console.print(f"[green]Cleared leads and websites.[/green]")
+            self.console.print(f"\n[cyan]Leads:[/cyan] {total} leads, {demo_count} demos, {photo_count} photos")
+            if Confirm.ask("Delete all leads and websites?", default=False):
+                if self._clear_demos_callback:
+                    self._clear_demos_callback(bt.name)
+                if self._clear_import_history_callback:
+                    self._clear_import_history_callback(bt.name)
+                lead_repo = LeadRepository(self.db, bt.name)
+                lead_repo.delete_all()
+                self.console.print(f"[green]Cleared leads and websites.[/green]")
+        else:
+            self.console.print(f"\n[yellow]No lead data to clear for {bt.display_name}.[/yellow]")
 
-        # Ask about variants (always show if they exist)
-        if has_variants:
-            self.console.print(f"\n[cyan]Variants:[/cyan] {len(variant_folders)} folders, {variant_db_count} in db, {queue_count} queued")
-            if Confirm.ask("Delete all variants?", default=False):
-                self._delete_variants(bt.name, variant_folders, variant_repo, queue_repo)
-
-        # Ask about unretiring variants
+        # --- RETIRED VARIANTS (ask before delete) ---
         retired_count = variant_repo.db.fetchone(f"""
             SELECT COUNT(*) as count FROM template_variants_{bt.name}
             WHERE status = 'retired'
@@ -546,8 +559,13 @@ class MainMenu:
             if Confirm.ask("Unretire all variants?", default=False):
                 self._unretire_variants(bt.name, variant_repo)
 
-        # Ask about master template (always show if it exists)
-        master_dir = self.config.templates_dir / bt.name / "_master"
+        # --- VARIANTS ---
+        if has_variants:
+            self.console.print(f"\n[cyan]Variants:[/cyan] {len(variant_folders)} folders, {variant_db_count} in db, {queue_count} queued")
+            if Confirm.ask("Delete all variants?", default=False):
+                self._delete_variants(bt.name, variant_folders, variant_repo, queue_repo)
+
+        # --- MASTER TEMPLATE ---
         if master_dir.exists():
             self.console.print(f"\n[cyan]Master template exists.[/cyan]")
             if Confirm.ask("Delete master template?", default=False):
@@ -615,35 +633,14 @@ class MainMenu:
         self.console.print(f"[green]Deleted {deleted_queue} queued jobs[/green]")
 
     def _unretire_variants(self, business_type: str, variant_repo):
-        """Unretire all variants - rename folders and update database."""
-        import shutil
-        from pathlib import Path
-
-        # Rename variant folders (remove _retired suffix)
-        templates_dir = self.config.templates_dir / business_type
-        if templates_dir.exists():
-            retired_folders = list(templates_dir.glob("variant_*_retired"))
-            renamed_count = 0
-            for folder in retired_folders:
-                new_name = folder.name.replace("_retired", "")
-                new_folder = folder.parent / new_name
-                try:
-                    folder.rename(new_folder)
-                    renamed_count += 1
-                except Exception as e:
-                    self.console.print(f"[yellow]Could not rename {folder.name}: {e}[/yellow]")
-
-            if renamed_count > 0:
-                self.console.print(f"[green]Renamed {renamed_count} retired variant folders[/green]")
-
-        # Update database - unretire all variants and fix variant_name
+        """Unretire all variants - just update status in database."""
+        # Update database - just change status back to available
         variant_repo.db.execute(f"""
             UPDATE template_variants_{business_type}
             SET status = 'available',
                 retired_at = NULL,
                 retired_to_customer = NULL,
-                queue_position = NULL,
-                variant_name = REPLACE(variant_name, '_retired', '')
+                queue_position = NULL
             WHERE status = 'retired'
         """)
         variant_repo.db.commit()

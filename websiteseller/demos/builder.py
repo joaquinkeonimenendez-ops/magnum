@@ -64,7 +64,13 @@ class DemoBuilder:
         # Write HTML file - different filename based on demo type
         html_filename = "index.html" if demo_type == 'primary' else "backup.html"
         html_file = demo_output_dir / html_filename
-        html_file.write_text(html_content, encoding='utf-8')
+
+        # Write with explicit flush to ensure file is fully written before opening in browser
+        with open(html_file, 'w', encoding='utf-8') as f:
+            f.write(html_content)
+            f.flush()
+            import os
+            os.fsync(f.fileno())  # Force OS to write to disk
 
         # Copy lead photos (only once for primary, backup reuses them)
         # Note: CSS is inline in HTML, no separate assets to copy

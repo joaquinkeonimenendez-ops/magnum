@@ -7,30 +7,33 @@
     <title>{{ business_name }} | Premier Martial Arts Training in {{ city }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700;800&family=Source+Sans+Pro:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Exo+2:wght@300;400;500;600;700;800&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary-color: #2D6E7E;
-            --secondary-color: #153B44;
-            --accent-color: #C85C5C;
-            --sage-green: #88A47C;
-            --warm-beige: #F5E6D3;
-            --deep-teal: #1A4D5C;
-            --soft-white: #FAFAF8;
-            --charcoal: #2C3E50;
-            --gradient-zen: linear-gradient(135deg, #2D6E7E 0%, #153B44 100%);
-            --gradient-soft: linear-gradient(180deg, rgba(245, 230, 211, 0.1) 0%, rgba(136, 164, 124, 0.1) 100%);
-            --gradient-overlay: linear-gradient(180deg, rgba(45, 110, 126, 0.9) 0%, rgba(21, 59, 68, 0.7) 100%);
-            --shadow-sm: 0 2px 10px rgba(45, 110, 126, 0.1);
-            --shadow-md: 0 5px 20px rgba(45, 110, 126, 0.15);
-            --shadow-lg: 0 10px 40px rgba(45, 110, 126, 0.2);
-            --shadow-xl: 0 20px 60px rgba(45, 110, 126, 0.25);
-            --shadow-accent: 0 0 25px rgba(200, 92, 92, 0.3);
-            --shadow-sage: 0 0 20px rgba(136, 164, 124, 0.3);
-            --radius-sm: 0.375rem;
-            --radius-md: 0.625rem;
-            --radius-lg: 0.875rem;
-            --radius-xl: 1.25rem;
+            --primary-color: #00D4FF;
+            --secondary-color: #0D1B2A;
+            --accent-color: #7209B7;
+            --dark-blue: #1B263B;
+            --light-gray: #F8F9FA;
+            --medium-gray: #6C757D;
+            --white: #FFFFFF;
+            --electric-blue: #00E5FF;
+            --deep-navy: #0A1A2E;
+            --gradient-blue: linear-gradient(135deg, #00D4FF 0%, #7209B7 100%);
+            --gradient-dark: linear-gradient(135deg, rgba(13, 27, 42, 0.95) 0%, rgba(0, 212, 255, 0.1) 100%);
+            --gradient-overlay: linear-gradient(135deg, rgba(10, 26, 46, 0.85) 0%, rgba(0, 212, 255, 0.3) 100%);
+            --gradient-electric: linear-gradient(45deg, #00D4FF, #00E5FF, #7209B7, #00D4FF);
+            --shadow-sm: 0 2px 12px rgba(0, 212, 255, 0.2);
+            --shadow-md: 0 4px 20px rgba(0, 212, 255, 0.25);
+            --shadow-lg: 0 8px 32px rgba(0, 212, 255, 0.3);
+            --shadow-xl: 0 16px 48px rgba(0, 212, 255, 0.35);
+            --shadow-blue: 0 0 30px rgba(0, 212, 255, 0.6);
+            --shadow-purple: 0 0 25px rgba(114, 9, 183, 0.5);
+            --radius-sm: 0.5rem;
+            --radius-md: 0.75rem;
+            --radius-lg: 1rem;
+            --radius-xl: 1.5rem;
+            --radius-pill: 50px;
         }
 
         * {
@@ -44,10 +47,13 @@
         }
 
         body {
-            font-family: 'Source Sans Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            line-height: 1.7;
-            color: var(--charcoal);
-            background: var(--soft-white);
+            font-family: 'Exo 2', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            line-height: 1.6;
+            color: var(--medium-gray);
+            background: var(--deep-navy);
+            background-image:
+                radial-gradient(circle at 20% 80%, rgba(0, 212, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(114, 9, 183, 0.1) 0%, transparent 50%);
             padding-top: 85px;
             overflow-x: hidden;
         }
@@ -77,16 +83,16 @@
             left: 0;
             right: 0;
             z-index: 1000;
-            background: rgba(250, 250, 248, 0.95);
-            backdrop-filter: blur(15px);
-            border-bottom: 1px solid rgba(45, 110, 126, 0.2);
-            box-shadow: var(--shadow-sm);
-            transition: all 0.4s ease;
+            background: var(--gradient-dark);
+            backdrop-filter: blur(10px);
+            border-bottom: 3px solid var(--primary-color);
+            box-shadow: var(--shadow-lg);
+            transition: all 0.3s ease;
         }
 
         .header.scrolled {
-            background: rgba(250, 250, 248, 0.98);
-            box-shadow: var(--shadow-md);
+            background: rgba(10, 10, 10, 0.98);
+            box-shadow: var(--shadow-xl);
         }
 
         .header-container {
@@ -99,25 +105,43 @@
         }
 
         .logo {
-            font-family: 'Poppins', sans-serif;
-            font-size: 1.8rem;
-            font-weight: 600;
-            color: var(--secondary-color);
-            letter-spacing: -0.02em;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: var(--white);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            background: var(--gradient-electric);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: electric-glow 3s ease-in-out infinite alternate;
             transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
         }
 
         .logo span {
-            color: var(--primary-color);
-            font-weight: 700;
+            background: var(--gradient-blue);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px rgba(0, 212, 255, 0.8));
         }
 
         .logo:hover {
-            transform: translateX(5px);
-            color: var(--primary-color);
+            transform: scale(1.05);
+            filter: drop-shadow(0 0 20px rgba(0, 212, 255, 0.9));
+        }
+
+        @keyframes electric-glow {
+            0% {
+                background-position: 0% 50%;
+                filter: drop-shadow(0 0 15px rgba(0, 212, 255, 0.5));
+            }
+            100% {
+                background-position: 100% 50%;
+                filter: drop-shadow(0 0 25px rgba(114, 9, 183, 0.7));
+            }
         }
 
         .nav {
@@ -133,36 +157,34 @@
         }
 
         .nav-links a {
-            font-family: 'Montserrat', sans-serif;
+            font-family: 'Oswald', sans-serif;
             font-weight: 500;
             font-size: 0.95rem;
-            color: var(--charcoal);
+            color: var(--white);
             transition: all 0.3s ease;
             position: relative;
-            padding: 0.5rem 1rem;
-            border-radius: var(--radius-md);
+            padding: 0.5rem 0;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
 
         .nav-links a::after {
             content: '';
             position: absolute;
-            bottom: -2px;
-            left: 50%;
-            transform: translateX(-50%);
+            bottom: 0;
+            left: 0;
             width: 0;
-            height: 3px;
-            background: var(--sage-green);
+            height: 2px;
+            background: var(--primary-color);
             transition: width 0.3s ease;
-            border-radius: 2px;
         }
 
         .nav-links a:hover {
             color: var(--primary-color);
-            background: rgba(45, 110, 126, 0.05);
         }
 
         .nav-links a:hover::after {
-            width: 30px;
+            width: 100%;
         }
 
         .header-cta {
@@ -175,21 +197,20 @@
             display: flex;
             align-items: center;
             gap: 0.5rem;
-            font-family: 'Poppins', sans-serif;
-            font-weight: 500;
-            font-size: 1rem;
-            color: var(--soft-white);
-            padding: 0.625rem 1.75rem;
-            background: var(--gradient-zen);
-            border-radius: var(--radius-xl);
+            font-family: 'Oswald', sans-serif;
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--white);
+            padding: 0.75rem 1.5rem;
+            background: var(--gradient-red);
+            border-radius: 50px;
             transition: all 0.3s ease;
-            box-shadow: var(--shadow-sm);
+            box-shadow: var(--shadow-red);
         }
 
         .header-phone:hover {
             transform: translateY(-2px);
-            box-shadow: var(--shadow-md);
-            background: var(--accent-color);
+            box-shadow: 0 6px 20px rgba(220, 20, 60, 0.6);
         }
 
         .mobile-menu-btn {
@@ -205,7 +226,7 @@
         .mobile-menu-btn span {
             width: 28px;
             height: 3px;
-            background: var(--charcoal);
+            background: var(--white);
             border-radius: 3px;
             transition: all 0.3s ease;
         }
@@ -220,9 +241,9 @@
             text-align: center;
             background:
                 var(--gradient-overlay),
-                url('https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?w=1920&h=1080&fit=crop') center/cover no-repeat;
+                url('https://images.unsplash.com/photo-1555597673-b21d5c935865?w=1920&h=1080&fit=crop') center/cover no-repeat;
             background-attachment: fixed;
-            color: var(--soft-white);
+            color: var(--white);
             padding: 6rem 1.5rem 4rem;
         }
 
@@ -245,54 +266,56 @@
 
         .hero-badge {
             display: inline-block;
-            padding: 0.625rem 2rem;
-            background: var(--sage-green);
-            color: var(--soft-white);
-            font-family: 'Montserrat', sans-serif;
-            font-size: 0.875rem;
-            font-weight: 500;
-            letter-spacing: 0.05em;
-            border-radius: var(--radius-xl);
-            margin-bottom: 2.5rem;
-            box-shadow: var(--shadow-sage);
-            animation: float 4s ease-in-out infinite;
+            padding: 0.5rem 1.5rem;
+            background: var(--gradient-red);
+            color: var(--white);
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            border-radius: 50px;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-red);
+            animation: pulse 2s ease-in-out infinite;
         }
 
-        @keyframes float {
+        @keyframes pulse {
             0%, 100% {
-                transform: translateY(0);
+                transform: scale(1);
+                box-shadow: var(--shadow-red);
             }
             50% {
-                transform: translateY(-10px);
+                transform: scale(1.05);
+                box-shadow: 0 0 40px rgba(220, 20, 60, 0.7);
             }
         }
 
         .hero-title {
-            font-family: 'Poppins', sans-serif;
-            font-size: clamp(2.5rem, 7vw, 5rem);
-            font-weight: 800;
-            line-height: 1.1;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 700;
+            line-height: 1;
             margin-bottom: 1.5rem;
-            letter-spacing: -0.02em;
-            color: var(--soft-white);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.7);
         }
 
         .hero-title span {
-            display: inline-block;
-            background: linear-gradient(135deg, var(--accent-color) 0%, var(--sage-green) 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
+            display: block;
+            color: var(--primary-color);
+            text-shadow: 0 0 20px rgba(220, 20, 60, 0.8);
         }
 
         .hero-subtitle {
-            font-family: 'Source Sans Pro', sans-serif;
-            font-size: clamp(1.1rem, 2.5vw, 1.5rem);
-            font-weight: 300;
+            font-family: 'Oswald', sans-serif;
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            font-weight: 400;
             margin-bottom: 3rem;
-            color: rgba(250, 250, 248, 0.9);
-            letter-spacing: 0.02em;
-            line-height: 1.6;
+            color: var(--light-gray);
+            letter-spacing: 0.05em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
         }
 
         .hero-cta {
@@ -307,15 +330,16 @@
             align-items: center;
             justify-content: center;
             gap: 0.75rem;
-            padding: 1rem 2.25rem;
-            font-family: 'Montserrat', sans-serif;
-            font-size: 1rem;
-            font-weight: 500;
-            letter-spacing: 0.02em;
-            border-radius: var(--radius-lg);
+            padding: 1.25rem 2.5rem;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            border-radius: 50px;
             border: none;
             cursor: pointer;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.3s ease;
             text-decoration: none;
             position: relative;
             overflow: hidden;
@@ -345,29 +369,26 @@
         }
 
         .btn-primary {
-            background: var(--accent-color);
-            color: var(--soft-white);
-            box-shadow: var(--shadow-accent);
+            background: var(--gradient-red);
+            color: var(--white);
+            box-shadow: var(--shadow-red);
         }
 
         .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(200, 92, 92, 0.4);
-            background: linear-gradient(135deg, var(--accent-color) 0%, var(--primary-color) 100%);
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 30px rgba(220, 20, 60, 0.6);
         }
 
         .btn-secondary {
-            background: rgba(250, 250, 248, 0.1);
-            color: var(--soft-white);
-            border: 2px solid rgba(250, 250, 248, 0.3);
-            backdrop-filter: blur(10px);
+            background: transparent;
+            color: var(--white);
+            border: 3px solid var(--white);
         }
 
         .btn-secondary:hover {
-            background: rgba(250, 250, 248, 0.2);
-            border-color: var(--sage-green);
-            color: var(--sage-green);
-            transform: translateY(-2px);
+            background: var(--white);
+            color: var(--secondary-color);
+            transform: translateY(-3px);
         }
 
         .hero-features {
@@ -382,24 +403,23 @@
             display: flex;
             align-items: center;
             gap: 0.75rem;
-            font-family: 'Source Sans Pro', sans-serif;
-            font-size: 0.95rem;
-            font-weight: 400;
-            color: rgba(250, 250, 248, 0.8);
-            letter-spacing: 0.02em;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
 
         .hero-feature svg {
-            width: 20px;
-            height: 20px;
-            color: var(--sage-green);
+            width: 24px;
+            height: 24px;
+            color: var(--primary-color);
         }
 
         /* Services Section */
         #services {
-            padding: 7rem 0;
-            background: linear-gradient(180deg, var(--soft-white) 0%, rgba(245, 230, 211, 0.3) 100%);
-            position: relative;
+            padding: 6rem 0;
+            background: var(--light-gray);
         }
 
         .section-header {
@@ -409,32 +429,31 @@
 
         .section-label {
             display: inline-block;
-            padding: 0.375rem 1.25rem;
-            background: transparent;
-            color: var(--primary-color);
-            font-family: 'Montserrat', sans-serif;
-            font-size: 0.875rem;
-            font-weight: 500;
-            letter-spacing: 0.05em;
-            border: 1.5px solid var(--primary-color);
-            border-radius: var(--radius-xl);
-            margin-bottom: 1.5rem;
+            padding: 0.5rem 1.5rem;
+            background: var(--primary-color);
+            color: var(--white);
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            border-radius: 50px;
+            margin-bottom: 1rem;
         }
 
         .section-title {
-            font-family: 'Poppins', sans-serif;
-            font-size: clamp(2rem, 4.5vw, 3.5rem);
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(2.5rem, 5vw, 4rem);
             font-weight: 700;
             color: var(--secondary-color);
-            margin-bottom: 1.25rem;
-            letter-spacing: -0.02em;
-            line-height: 1.2;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
 
         .section-subtitle {
-            font-size: 1.125rem;
-            color: var(--charcoal);
-            opacity: 0.8;
+            font-size: 1.2rem;
+            color: var(--medium-gray);
             max-width: 700px;
             margin: 0 auto;
         }
@@ -447,18 +466,16 @@
 
         .service-card {
             position: relative;
-            background: var(--soft-white);
-            border-radius: var(--radius-md);
+            background: var(--white);
+            border-radius: var(--radius-lg);
             overflow: hidden;
-            box-shadow: var(--shadow-sm);
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-            border: 1px solid rgba(45, 110, 126, 0.1);
+            box-shadow: var(--shadow-md);
+            transition: all 0.4s ease;
         }
 
         .service-card:hover {
-            transform: translateY(-5px) scale(1.02);
-            box-shadow: var(--shadow-lg);
-            border-color: var(--sage-green);
+            transform: translateY(-10px);
+            box-shadow: var(--shadow-xl);
         }
 
         .service-image {
@@ -498,11 +515,10 @@
         }
 
         .service-icon {
-            width: 50px;
-            height: 50px;
-            background: var(--gradient-soft);
-            border: 2px solid var(--sage-green);
-            border-radius: var(--radius-md);
+            width: 60px;
+            height: 60px;
+            background: var(--gradient-red);
+            border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -517,11 +533,11 @@
         }
 
         .service-title {
-            font-family: 'Poppins', sans-serif;
-            font-size: 1.375rem;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.5rem;
             font-weight: 600;
             color: var(--secondary-color);
-            margin-bottom: 0.875rem;
+            margin-bottom: 1rem;
             text-transform: uppercase;
             letter-spacing: 0.05em;
         }
@@ -779,11 +795,11 @@
         #trial {
             padding: 6rem 0;
             background:
-                linear-gradient(135deg, rgba(45, 110, 126, 0.95) 0%, rgba(200, 92, 92, 0.95) 100%),
-                url('https://images.unsplash.com/photo-1513542962380-d7a9050e88f3?w=1920&h=600&fit=crop') center/cover no-repeat;
+                var(--gradient-overlay),
+                url('https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?w=1920&h=600&fit=crop') center/cover no-repeat;
             background-attachment: fixed;
             text-align: center;
-            color: var(--soft-white);
+            color: var(--white);
         }
 
         .trial-content {
@@ -942,7 +958,7 @@
         /* Contact Section */
         #contact {
             padding: 6rem 0;
-            background: linear-gradient(180deg, rgba(245, 230, 211, 0.3) 0%, var(--soft-white) 100%);
+            background: var(--white);
         }
 
         .contact-container {
@@ -1085,11 +1101,10 @@
 
         /* Footer */
         .footer {
-            background: linear-gradient(180deg, var(--secondary-color) 0%, var(--deep-teal) 100%);
-            color: var(--soft-white);
-            padding: 5rem 0 2rem;
-            border-top: 1px solid rgba(45, 110, 126, 0.2);
-            position: relative;
+            background: var(--secondary-color);
+            color: var(--white);
+            padding: 4rem 0 2rem;
+            border-top: 3px solid var(--primary-color);
         }
 
         .footer-content {
@@ -1109,16 +1124,15 @@
         }
 
         .footer-logo {
-            font-family: 'Poppins', sans-serif;
-            font-size: 1.75rem;
-            font-weight: 600;
-            color: var(--soft-white);
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2rem;
+            color: var(--white);
             margin-bottom: 1rem;
-            letter-spacing: -0.02em;
+            letter-spacing: 0.1em;
         }
 
         .footer-logo span {
-            color: var(--sage-green);
+            color: var(--primary-color);
         }
 
         .footer-text {
@@ -1297,7 +1311,7 @@
             <h1 class="hero-title">
                 <span>{{ business_name }}</span>
             </h1>
-            <p class="hero-subtitle">Cultivate Balance and Strength with Mindful Movement and Ancient Wisdom</p>
+            <p class="hero-subtitle">Transform Your Mind, Body, and Spirit Through Expert Martial Arts Training</p>
             <div class="hero-cta">
                 <a href="tel:{{ phone_formatted }}" class="btn btn-primary">
                     <span>Start Free Trial</span>
@@ -1336,9 +1350,9 @@
     <section id="services">
         <div class="container">
             <div class="section-header">
-                <div class="section-label">Training Paths</div>
-                <h2 class="section-title">Your Journey Begins Here</h2>
-                <p class="section-subtitle">Explore diverse training methods tailored to your unique goals, from self-defense to competitive excellence.</p>
+                <div class="section-label">Our Programs</div>
+                <h2 class="section-title">Martial Arts Disciplines</h2>
+                <p class="section-subtitle">Choose from a variety of martial arts styles designed to meet your fitness goals, skill level, and personal interests.</p>
             </div>
             <div class="services-grid">
                 <div class="service-card">
@@ -1352,8 +1366,8 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                         </div>
-                        <h3 class="service-title">Ground Combat Arts</h3>
-                        <p class="service-description">Discover the strategic world of grappling and submission techniques. Build confidence through leverage and technique over strength.</p>
+                        <h3 class="service-title">Brazilian Jiu-Jitsu</h3>
+                        <p class="service-description">Master the art of ground fighting and submission grappling. Perfect for self-defense and competitive training.</p>
                         <a href="#contact" class="service-link">
                             <span>Learn More</span>
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1374,8 +1388,8 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                             </svg>
                         </div>
-                        <h3 class="service-title">Strike & Stand</h3>
-                        <p class="service-description">Harness the power of ancient combat arts with modern training methods. Develop explosive striking combinations and footwork.</p>
+                        <h3 class="service-title">Muay Thai Kickboxing</h3>
+                        <p class="service-description">Experience the art of eight limbs with striking techniques using fists, elbows, knees, and shins.</p>
                         <a href="#contact" class="service-link">
                             <span>Learn More</span>
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1481,7 +1495,7 @@
         <div class="container">
             <div class="about-container">
                 <div class="about-image">
-                    <img src="https://images.unsplash.com/photo-1512506774355-0a5e839dcb1b?w=800&h=1000&fit=crop" alt="About {{ business_name }}">
+                    <img src="https://images.unsplash.com/photo-1555597408-26bc8e548a46?w=800&h=1000&fit=crop" alt="About {{ business_name }}">
                     <div class="about-badge">
                         <span class="about-badge-number">15+</span>
                         <span class="about-badge-text">Years Experience</span>
@@ -1692,8 +1706,8 @@
     <section id="trial">
         <div class="container">
             <div class="trial-content">
-                <h2 class="trial-title">Unlock Your Potential with a Free Class</h2>
-                <p class="trial-subtitle">Step onto the mat at {{ business_name }} and discover your inner strength. Your first session is on us—no strings attached.</p>
+                <h2 class="trial-title">Start Your Martial Arts Journey Today</h2>
+                <p class="trial-subtitle">Experience the difference at {{ business_name }} with a complimentary trial class. No obligations, no pressure—just pure martial arts excellence.</p>
                 <div class="trial-features">
                     <div class="trial-feature">
                         <div class="trial-feature-icon">
@@ -1874,9 +1888,9 @@
     <section id="contact">
         <div class="container">
             <div class="section-header">
-                <div class="section-label">Connect Today</div>
-                <h2 class="section-title">Begin Your Transformation</h2>
-                <p class="section-subtitle">Take the first step toward mastery. Connect with our instructors and discover your path to excellence!</p>
+                <div class="section-label">Contact Us</div>
+                <h2 class="section-title">Get In Touch</h2>
+                <p class="section-subtitle">Ready to start your martial arts journey? Contact us today to schedule your free trial class!</p>
             </div>
             <div class="contact-container">
                 <div class="contact-info">

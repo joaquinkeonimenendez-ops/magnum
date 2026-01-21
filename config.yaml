@@ -9,5 +9,8 @@ demos_dir: output
 follow_up_default_days: 3
 leads_dir: leads
 photos_dir: data/photos
+stripe:
+  api_key: sk_test_REMOVED
+  webhook_port: 5050
 template_buffer_size: 5
 templates_dir: templates

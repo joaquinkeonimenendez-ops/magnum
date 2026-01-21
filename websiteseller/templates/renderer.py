@@ -50,7 +50,7 @@ class TemplateRenderer:
             'phone_formatted': self._format_phone(lead.phone) if lead.phone else None,
             'photos': photo_objects,
             'has_photos': bool(photo_objects),
-            'hours': enriched.hours_json if enriched else None,
+            'hours': enriched.hours_json if enriched else {},  # Empty dict instead of None
             'description': enriched.description if enriched else None,
             'categories': enriched.categories if enriched else None,
             'website': enriched.website if enriched else None,
@@ -105,7 +105,10 @@ class VariantManager:
             # Skip _master directory
             if item.is_dir() and item.name != "_master":
                 template_file = item / "index.html"
-                if template_file.exists():
+                completed_file = item / "completed.txt"
+                # Only include variants that have both index.html AND completed.txt
+                # completed.txt is created by the agent as proof of completion
+                if template_file.exists() and completed_file.exists():
                     variants.append({
                         'variant_name': item.name,
                         'folder_path': f"{self.business_type}/{item.name}",
