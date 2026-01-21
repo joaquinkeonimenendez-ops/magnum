@@ -1,0 +1,75 @@
+Create a visually stunning, professional, responsive HTML website template for a Martial Arts business.
+
+RESEARCH FIRST - THIS IS CRITICAL:
+
+Step 1 (PRIMARY): Search for "Martial Arts website design best practices" or "best Martial Arts website examples" to find articles about what makes a great Martial Arts website.
+
+Step 2 (SECONDARY): Search "Martial Artss near me" or "Martial Arts in Los Angeles" and VISIT 2-3 actual business websites (like "Mike's Martial Arts Service" or "ABC Martial Arts") to see real-world examples of layouts, sections, and features.
+
+IMPORTANT: If you cannot find good design practice articles in Step 1, then Step 2 becomes your PRIMARY research - visit more real business websites instead.
+
+Always do BOTH steps if possible. Use insights from design articles AND real business websites to inform your template.
+
+VISUAL DESIGN PRIORITY:
+- Make this template VISUALLY APPEALING - it needs to impress business owners at first glance
+- Use a LARGE hero image or background that fills the viewport (use placeholder from unsplash or picsum)
+- Include high-quality placeholder images throughout (services, about section, gallery)
+- Modern, clean aesthetic with plenty of whitespace
+- Eye-catching call-to-action buttons
+- Professional color scheme that conveys trust and expertise
+- The BUSINESS NAME ({ business_name }) should be the prominent, large headline text in the hero section - this is what catches the eye first
+- NO LOGO ICONS in the navbar - just use the business name as text. Generated logo icons look generic and unprofessional. Text-only navbar is cleaner.
+
+REQUIRED SECTIONS (use these exact IDs):
+- id="hero" - FULL-WIDTH hero section with large background image, business name, tagline, and prominent call-to-action
+- id="services" - Services section with icons or images for each service
+- id="about" - About section, ideally with an image
+- id="contact" - Contact information section
+
+AVAILABLE Jinja2 template variables (use EXACTLY as shown):
+
+Required variables:
+- {{ business_name }} - The business name
+- {{ city }} - The city location
+- {{ phone }} - Phone number (display format)
+- {{ phone_formatted }} - Phone number for tel: links (digits only)
+
+Optional variables from lead data:
+- {{ address }} - Street address
+- {{ rating }} - Star rating (1-5)
+- {{ review_count }} - Number of Google reviews
+- {{ google_maps_url }} - Link to Google Maps listing
+
+Optional variables from Google Maps enrichment:
+- {{ website }} - Business website URL
+- {{ description }} - Business description (up to 500 chars)
+- {{ categories }} - List of business categories (e.g., ["Plumber", "Emergency Service"])
+- {{ hours }} - Business hours dict (e.g., {"Monday": "8AM-5PM", "Tuesday": "8AM-5PM", ...})
+- {{ photos }} - List of up to 6 photo objects, each with 'local_path' attribute (real business photos from Google Maps)
+- {{ has_photos }} - Boolean, true if photos are available
+
+Use Jinja2 conditionals for optional fields, e.g.:
+{% if description %}{{ description }}{% endif %}
+{% if has_photos %}{% for photo in photos %}<img src="{{ photo.local_path }}">{% endfor %}{% endif %}
+
+REQUIRED CSS (inline in <style> tag):
+- Use CSS variables: --primary-color, --secondary-color, --accent-color
+- Mobile-responsive using flexbox/grid
+- Sticky header with navigation
+- Professional footer with contact info
+- Smooth hover effects and transitions
+- Modern typography (use Google Fonts)
+
+IMPORTANT: Make sure no elements overlap or cover each other. If using a fixed/sticky navbar, add appropriate padding-top to the body or main content so the navbar doesn't cover the hero section or other elements.
+
+ADDITIONAL FEATURES:
+Based on your research of real Martial Arts websites, add sections that would be valuable:
+- Testimonials/reviews section
+- Service area coverage
+- Emergency services callout
+- Photo gallery showcasing work
+- Trust badges and certifications
+- FAQ section
+
+OUTPUT: Create a single file named index.html (NOT index.html.j2 - must be .html extension).
+The template should be visually impressive enough to make a local Martial Arts business owner say "I want that website!"

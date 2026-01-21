@@ -18,7 +18,7 @@ def create_header(business_type: str) -> Panel:
     return Panel(header_text, box=box.ROUNDED, padding=(0, 2))
 
 
-def create_lead_panel(lead: Lead, position: int, total: int, business_type: str) -> Panel:
+def create_lead_panel(lead: Lead, position: int, total: int, business_type: str, available_variants: int = None, current_variant_name: str = None, is_generating: bool = False) -> Panel:
     """Create a panel displaying lead details."""
     table = Table(show_header=False, box=None, padding=(0, 2))
     table.add_column("Label", style="bold cyan", width=15)
@@ -45,6 +45,15 @@ def create_lead_panel(lead: Lead, position: int, total: int, business_type: str)
             table.add_row("Demo URL:", f"[dim]Generating... (Buffer position {position})[/dim]")
         else:
             table.add_row("Demo URL:", f"[dim]Queued (Position {position - 10})[/dim]")
+
+    # Show current variant being used and available variants count
+    if current_variant_name is not None:
+        table.add_row("Using variant:", f"[yellow]{current_variant_name}[/yellow]")
+    if available_variants is not None:
+        variant_display = f"{available_variants}/10"
+        if is_generating:
+            variant_display += " [cyan](Generating...)[/cyan]"
+        table.add_row("Available variants:", variant_display)
 
     # Show ignore history if lead has been ignored before
     if lead.ignore_count > 0:
@@ -78,9 +87,6 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
                 table.add_row(f"[black on bright_cyan]\\[{key}][/black on bright_cyan]", f"[black on bright_cyan]{action}[/black on bright_cyan]")
             else:
                 table.add_row(f"[{color}]\\[{key}][/{color}]", f"[{color}]{action}[/{color}]")
-
-        # DEBUG: Add backup demo shortcut (not selectable with arrows, just press B)
-        table.add_row(f"[dim]\\[B][/dim]", f"[dim]Open Backup (DEBUG)[/dim]")
     elif position <= 10:
         # Generating (buffer positions 1-10)
         table.add_row("", "[dim]Wait for demosite to finish generating[/dim]")

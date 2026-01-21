@@ -534,14 +534,16 @@ def generate_variant(
     if master_css.exists():
         shutil.copy2(master_css, variant_dir / "style.css")
 
-    prompt = """Edit the index.html file to create a visually unique variant based on the master template.
+    prompt = f"""Edit the index.html file to create a visually unique variant based on the master template.
 
 CREATE YOUR OWN UNIQUE STYLE:
+- This template is for a {business_type} business - keep your design choices appropriate for that industry and its customers
 - Pick your own color scheme (primary, secondary, accent colors)
 - Choose a design direction (modern, classic, bold, minimal, playful, professional, etc.)
 
-THE ONE RULE YOU MUST FOLLOW:
-Keep ALL existing Jinja2 placeholders (the {{ variable }} parts) somewhere in the template. You can move them around, but don't remove any or add new ones.
+CRITICAL REQUIREMENTS - DO NOT SKIP:
+1. Keep ALL existing Jinja2 placeholders with their EXACT variable names unchanged. You can move them around, but don't remove or rename any variables. For example, if the template uses {{ hours }}, keep it as {{ hours }} - do NOT rename it to {{ schedule }} or any other name.
+2. Keep these required section IDs: id="hero", id="services", id="contact" - these MUST exist in the HTML.
 
 MAKE IT UNIQUE - change:
 - Colors, fonts, typography
@@ -556,14 +558,15 @@ MAKE IT UNIQUE - change:
 IMPORTANT: Make sure no elements overlap or cover each other. If using a fixed/sticky navbar, add appropriate padding-top to the body or main content so the navbar doesn't cover the hero section or other elements.
 
 The goal is that no two variants look like the same website, but they ARE the same in terms of function.
+
+TIME IS CRITICAL: Work quickly and efficiently. You have a 5-minute timeout - focus on making impactful visual changes and get the job done fast. Don't overthink it, just create a solid unique variant.
 """
 
     # Run Claude headlessly - use cwd parameter instead of os.chdir() for thread safety
-    # TODO: Change back to claude-opus-4-20250514 when credits are available
     result = run_claude_with_tracking(
         cmd='claude --dangerously-skip-permissions --print --model claude-sonnet-4-20250514 -p -',
         cwd=str(variant_dir),
-        timeout=600,
+        timeout=900,  # 15 minutes
         input_text=prompt,
     )
 

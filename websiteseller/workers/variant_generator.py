@@ -39,6 +39,7 @@ def variant_generation_worker(
     setup_repo = SetupStatusRepository(db)
 
     while not stop_event.is_set():
+        job = None
         try:
             # Try to claim a job
             job = queue_repo.claim_job()
@@ -65,23 +66,38 @@ def variant_generation_worker(
                 )
 
                 if success:
-                    # Register variant in database
-                    variant_repo = TemplateVariantRepository(db, job.business_type)
-                    variant = TemplateVariant(
-                        variant_name=job.variant_name,
-                        folder_path=str(variant_path),
-                        status=VariantStatus.AVAILABLE,
-                    )
-                    variant_repo.create(variant)
+                    try:
+                        # Register variant in database
+                        variant_repo = TemplateVariantRepository(db, job.business_type)
+                        # folder_path should be relative to templates_dir (e.g., "plumber/variant_11")
+                        relative_path = f"{job.business_type}/{job.variant_name}"
+                        variant = TemplateVariant(
+                            variant_name=job.variant_name,
+                            folder_path=relative_path,
+                            status=VariantStatus.AVAILABLE,
+                        )
+                        variant_repo.create(variant)
 
-                    # Update setup progress
-                    setup_repo.increment_variants_completed(job.business_type)
+                        # Reassign queue positions to ensure proper ordering
+                        variant_repo.reassign_queue_positions()
 
-                    # Mark job as complete
-                    queue_repo.complete_job(job.id)
+                        # Update setup progress
+                        setup_repo.increment_variants_completed(job.business_type)
+
+                        # Mark job as complete
+                        queue_repo.complete_job(job.id)
+
+                        logger.info(f"Successfully registered {job.variant_name} and updated queue positions")
+                    except Exception as e:
+                        logger.error(f"Failed to register variant {job.variant_name} in database: {e}")
+                        queue_repo.fail_job(job.id, f"Database registration failed: {e}")
                 else:
                     # Job failed
-                    queue_repo.fail_job(job.id, message)
+                    is_permanent = queue_repo.fail_job(job.id, message)
+                    if is_permanent:
+                        logger.error(f"⚠️  VARIANT GENERATION PERMANENTLY FAILED: {job.variant_name} failed after 3 attempts. Error: {message}")
+                    else:
+                        logger.warning(f"Variant generation failed, will retry: {job.variant_name}. Error: {message}")
 
             else:
                 # No jobs available, wait before polling again
@@ -89,6 +105,13 @@ def variant_generation_worker(
 
         except Exception as e:
             logger.exception(f"Worker {worker_id} error: {e}")
+            # If we had claimed a job, mark it as failed so it can retry
+            if job:
+                is_permanent = queue_repo.fail_job(job.id, f"Worker exception: {str(e)}")
+                if is_permanent:
+                    logger.error(f"⚠️  VARIANT GENERATION PERMANENTLY FAILED: {job.variant_name} failed after 3 attempts. Error: Worker exception - {str(e)}")
+                else:
+                    logger.warning(f"Variant generation failed, will retry: {job.variant_name}. Error: Worker exception - {str(e)}")
             stop_event.wait(poll_interval)
 
 

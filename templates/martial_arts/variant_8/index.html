@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{ business_name }} - Ultimate combat training center in {{ city }}. Master elite fighting techniques in MMA, Kickboxing, Krav Maga & tactical defense. Join the warriors. Call {{ phone }} now!">
+    <title>{{ business_name }} | Elite Combat Academy in {{ city }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Exo+2:wght@300;400;500;600;700&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #00D9FF;
+            --secondary-color: #0A0E1A;
+            --accent-color: #FF006E;
+            --electric-blue: #0095FF;
+            --neon-purple: #8B00FF;
+            --dark-bg: #050714;
+            --medium-dark: #0D1117;
+            --light-text: #E1E8ED;
+            --gray-text: #8B949E;
+            --gradient-cyber: linear-gradient(135deg, #00D9FF 0%, #0095FF 50%, #8B00FF 100%);
+            --gradient-dark: linear-gradient(180deg, rgba(5, 7, 20, 0.95) 0%, rgba(13, 17, 23, 0.98) 100%);
+            --gradient-accent: linear-gradient(45deg, #FF006E 0%, #FF4B2B 100%);
+            --glow-blue: 0 0 20px rgba(0, 217, 255, 0.8);
+            --glow-purple: 0 0 25px rgba(139, 0, 255, 0.6);
+            --glow-accent: 0 0 15px rgba(255, 0, 110, 0.7);
+            --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.5);
+            --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.6);
+            --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.7);
+            --shadow-xl: 0 16px 60px rgba(0, 0, 0, 0.8);
+            --clip-angle: polygon(0 0, 100% 0, 100% calc(100% - 2rem), calc(100% - 2rem) 100%, 0 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Exo 2', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            line-height: 1.7;
+            color: var(--light-text);
+            background: var(--dark-bg);
+            padding-top: 90px;
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(circle at 20% 50%, rgba(0, 217, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(139, 0, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(255, 0, 110, 0.05) 0%, transparent 40%);
+        }
+
+        img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        /* Cyber Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(5, 7, 20, 0.9);
+            backdrop-filter: blur(20px);
+            border-bottom: 2px solid var(--primary-color);
+            box-shadow: var(--glow-blue);
+            transition: all 0.3s ease;
+        }
+
+        .header.scrolled {
+            background: rgba(10, 14, 26, 0.98);
+            box-shadow: var(--shadow-xl), var(--glow-blue);
+        }
+
+        .header-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.25rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            font-weight: 900;
+            background: var(--gradient-cyber);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            position: relative;
+            filter: drop-shadow(0 0 10px rgba(0, 217, 255, 0.5));
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 2.5rem;
+            align-items: center;
+        }
+
+        .nav-link {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--light-text);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            padding: 0.5rem 0;
+        }
+
+        .nav-link::before {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--gradient-cyber);
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::before {
+            width: 100%;
+        }
+
+        .nav-link:hover {
+            color: var(--primary-color);
+            text-shadow: 0 0 10px rgba(0, 217, 255, 0.5);
+        }
+
+        .mobile-menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            font-size: 1.8rem;
+            cursor: pointer;
+        }
+
+        /* Hero Section */
+        #hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            position: relative;
+            background:
+                linear-gradient(135deg, rgba(5, 7, 20, 0.8) 0%, rgba(0, 217, 255, 0.1) 100%),
+                url('https://images.unsplash.com/photo-1545205597-3d9d02c29597?ixlib=rb-1.2.1&auto=format&fit=crop&w=1950&q=80') center/cover;
+            overflow: hidden;
+        }
+
+        #hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(0, 217, 255, 0.03) 2px,
+                    rgba(0, 217, 255, 0.03) 4px
+                );
+            pointer-events: none;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            max-width: 700px;
+            padding: 2rem;
+        }
+
+        .hero-subtitle {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.25rem;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 1rem;
+            text-shadow: var(--glow-blue);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .hero-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(3rem, 8vw, 5rem);
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(45deg, var(--light-text) 0%, var(--primary-color) 50%, var(--electric-blue) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .hero-description {
+            font-size: 1.25rem;
+            color: var(--gray-text);
+            margin-bottom: 2.5rem;
+            font-weight: 300;
+            line-height: 1.8;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 1rem 2.5rem;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 100%, 15px 100%);
+        }
+
+        .btn-primary {
+            background: var(--gradient-cyber);
+            color: var(--dark-bg);
+            box-shadow: var(--glow-blue);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 217, 255, 0.5), var(--glow-blue);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+            box-shadow: inset 0 0 0 0 var(--primary-color);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: inset 300px 0 0 0 var(--primary-color);
+            color: var(--dark-bg);
+        }
+
+        /* Services Section */
+        #services {
+            padding: 6rem 0;
+            position: relative;
+            background: var(--medium-dark);
+            clip-path: polygon(0 3rem, 100% 0, 100% calc(100% - 3rem), 0 100%);
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .section-subtitle {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.1rem;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 1rem;
+        }
+
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2.5rem, 5vw, 3.5rem);
+            font-weight: 800;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            background: var(--gradient-cyber);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .section-description {
+            font-size: 1.2rem;
+            color: var(--gray-text);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .service-card {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.05) 0%, rgba(139, 0, 255, 0.05) 100%);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            padding: 2.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            clip-path: polygon(0 0, calc(100% - 1.5rem) 0, 100% 1.5rem, 100% 100%, 1.5rem 100%, 0 calc(100% - 1.5rem));
+        }
+
+        .service-card::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: var(--gradient-cyber);
+            opacity: 0;
+            z-index: -1;
+            transition: opacity 0.3s ease;
+        }
+
+        .service-card:hover::before {
+            opacity: 0.3;
+        }
+
+        .service-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 217, 255, 0.2);
+        }
+
+        .service-icon {
+            width: 70px;
+            height: 70px;
+            background: var(--gradient-cyber);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            clip-path: polygon(25% 0%, 100% 0%, 75% 100%, 0% 100%);
+        }
+
+        .service-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--light-text);
+            text-transform: uppercase;
+        }
+
+        .service-description {
+            color: var(--gray-text);
+            line-height: 1.8;
+            margin-bottom: 1.5rem;
+        }
+
+        .service-link {
+            font-family: 'Rajdhani', sans-serif;
+            color: var(--primary-color);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .service-link:hover {
+            gap: 1rem;
+            text-shadow: var(--glow-blue);
+        }
+
+        /* About Section */
+        #about {
+            padding: 6rem 0;
+            background: var(--dark-bg);
+            position: relative;
+        }
+
+        .about-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .about-image {
+            position: relative;
+            overflow: hidden;
+            clip-path: polygon(0 0, calc(100% - 3rem) 0, 100% 3rem, 100% 100%, 3rem 100%, 0 calc(100% - 3rem));
+        }
+
+        .about-image img {
+            width: 100%;
+            height: auto;
+            filter: grayscale(50%) contrast(1.2);
+            transition: all 0.5s ease;
+        }
+
+        .about-image:hover img {
+            filter: grayscale(0%) contrast(1);
+            transform: scale(1.05);
+        }
+
+        .about-image::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, transparent 0%, rgba(0, 217, 255, 0.2) 100%);
+            pointer-events: none;
+        }
+
+        .about-content h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            margin-bottom: 1.5rem;
+            background: var(--gradient-cyber);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+        }
+
+        .about-content p {
+            color: var(--gray-text);
+            line-height: 1.8;
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+        }
+
+        .about-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 1.5rem;
+            background: rgba(0, 217, 255, 0.05);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+        }
+
+        .stat-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--primary-color);
+            text-shadow: var(--glow-blue);
+        }
+
+        .stat-label {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.95rem;
+            color: var(--gray-text);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Programs Section */
+        #programs {
+            padding: 6rem 0;
+            background: var(--medium-dark);
+            clip-path: polygon(0 3rem, 100% 0, 100% calc(100% - 3rem), 0 100%);
+        }
+
+        .programs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2.5rem;
+            margin-top: 3rem;
+        }
+
+        .program-card {
+            background: linear-gradient(135deg, rgba(139, 0, 255, 0.05) 0%, rgba(0, 217, 255, 0.05) 100%);
+            border: 1px solid rgba(139, 0, 255, 0.2);
+            overflow: hidden;
+            position: relative;
+            transition: all 0.3s ease;
+            clip-path: polygon(0 0, 100% 0, 100% calc(100% - 2rem), calc(100% - 2rem) 100%, 0 100%);
+        }
+
+        .program-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(139, 0, 255, 0.3);
+        }
+
+        .program-image {
+            height: 250px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .program-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(80%) brightness(0.8);
+            transition: all 0.3s ease;
+        }
+
+        .program-card:hover .program-image img {
+            filter: grayscale(0%) brightness(1);
+            transform: scale(1.1);
+        }
+
+        .program-overlay {
+            position: absolute;
+            inset: 0;
+            background: var(--gradient-dark);
+            opacity: 0.7;
+            transition: opacity 0.3s ease;
+        }
+
+        .program-card:hover .program-overlay {
+            opacity: 0.4;
+        }
+
+        .program-content {
+            padding: 2rem;
+            position: relative;
+        }
+
+        .program-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            color: var(--light-text);
+        }
+
+        .program-description {
+            color: var(--gray-text);
+            line-height: 1.7;
+            margin-bottom: 1.5rem;
+        }
+
+        .program-features {
+            list-style: none;
+        }
+
+        .program-features li {
+            padding-left: 1.5rem;
+            position: relative;
+            margin-bottom: 0.5rem;
+            color: var(--gray-text);
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 500;
+        }
+
+        .program-features li::before {
+            content: '▸';
+            position: absolute;
+            left: 0;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        /* Trial Section */
+        #trial {
+            padding: 5rem 0;
+            background:
+                linear-gradient(135deg, rgba(255, 0, 110, 0.1) 0%, rgba(0, 217, 255, 0.1) 100%),
+                var(--dark-bg);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #trial::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(circle, rgba(0, 217, 255, 0.1) 0%, transparent 70%);
+            transform: translate(-50%, -50%);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .trial-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .trial-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2.5rem, 5vw, 3.5rem);
+            font-weight: 800;
+            margin-bottom: 1.5rem;
+            background: var(--gradient-accent);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+        }
+
+        .trial-description {
+            font-size: 1.3rem;
+            color: var(--light-text);
+            margin-bottom: 2.5rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .trial-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.25rem 3rem;
+            background: var(--gradient-accent);
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 100%, 20px 100%);
+            box-shadow: var(--glow-accent);
+        }
+
+        .trial-cta:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(255, 0, 110, 0.5), var(--glow-accent);
+        }
+
+        /* Testimonials */
+        #testimonials {
+            padding: 6rem 0;
+            background: var(--medium-dark);
+            clip-path: polygon(0 3rem, 100% 0, 100% 100%, 0 100%);
+        }
+
+        .testimonials-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2.5rem;
+            margin-top: 3rem;
+        }
+
+        .testimonial-card {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.05) 0%, rgba(255, 0, 110, 0.05) 100%);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            padding: 2.5rem;
+            position: relative;
+            clip-path: polygon(2rem 0, 100% 0, 100% calc(100% - 2rem), calc(100% - 2rem) 100%, 0 100%, 0 2rem);
+            transition: all 0.3s ease;
+        }
+
+        .testimonial-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary-color);
+            box-shadow: 0 10px 30px rgba(0, 217, 255, 0.2);
+        }
+
+        .testimonial-quote {
+            font-size: 1.1rem;
+            color: var(--light-text);
+            line-height: 1.8;
+            margin-bottom: 2rem;
+            position: relative;
+            font-style: italic;
+        }
+
+        .testimonial-quote::before {
+            content: '"';
+            position: absolute;
+            top: -20px;
+            left: -10px;
+            font-size: 4rem;
+            color: var(--primary-color);
+            opacity: 0.3;
+            font-family: Georgia, serif;
+        }
+
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .author-avatar {
+            width: 60px;
+            height: 60px;
+            background: var(--gradient-cyber);
+            clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--dark-bg);
+        }
+
+        .author-info h4 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            color: var(--light-text);
+            margin-bottom: 0.25rem;
+        }
+
+        .author-info p {
+            font-family: 'Rajdhani', sans-serif;
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+
+        .testimonial-rating {
+            display: flex;
+            gap: 0.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .star {
+            font-size: 1.2rem;
+            color: var(--accent-color);
+        }
+
+        /* Schedule Section */
+        #schedule {
+            padding: 6rem 0;
+            background: var(--dark-bg);
+            position: relative;
+        }
+
+        .schedule-table {
+            background: rgba(0, 217, 255, 0.05);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            margin-top: 3rem;
+            overflow: hidden;
+            clip-path: polygon(0 0, calc(100% - 2rem) 0, 100% 2rem, 100% 100%, 2rem 100%, 0 calc(100% - 2rem));
+        }
+
+        .schedule-header {
+            background: var(--gradient-cyber);
+            padding: 1.5rem;
+            display: grid;
+            grid-template-columns: 150px repeat(5, 1fr);
+            gap: 1rem;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--dark-bg);
+        }
+
+        .schedule-row {
+            display: grid;
+            grid-template-columns: 150px repeat(5, 1fr);
+            gap: 1rem;
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .schedule-row:hover {
+            background: rgba(0, 217, 255, 0.1);
+        }
+
+        .time-slot {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .class-item {
+            background: rgba(139, 0, 255, 0.1);
+            padding: 0.75rem 1rem;
+            text-align: center;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 500;
+            color: var(--light-text);
+            border: 1px solid transparent;
+            transition: all 0.3s ease;
+            clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+        }
+
+        .class-item:hover {
+            background: rgba(139, 0, 255, 0.2);
+            border-color: var(--neon-purple);
+            transform: scale(1.05);
+        }
+
+        /* Contact Section */
+        #contact {
+            padding: 6rem 0 3rem;
+            background: var(--medium-dark);
+            clip-path: polygon(0 3rem, 100% 0, 100% 100%, 0 100%);
+        }
+
+        .contact-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            margin-top: 3rem;
+        }
+
+        .contact-info h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            color: var(--light-text);
+            text-transform: uppercase;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background: rgba(0, 217, 255, 0.05);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            transition: all 0.3s ease;
+            clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 15px, 100% 100%, 15px 100%, 0 calc(100% - 15px));
+        }
+
+        .contact-item:hover {
+            background: rgba(0, 217, 255, 0.1);
+            transform: translateX(10px);
+        }
+
+        .contact-icon {
+            width: 50px;
+            height: 50px;
+            background: var(--gradient-cyber);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: var(--dark-bg);
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+        }
+
+        .contact-details h4 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            color: var(--primary-color);
+            text-transform: uppercase;
+        }
+
+        .contact-details p {
+            color: var(--gray-text);
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 500;
+        }
+
+        .contact-form {
+            background: rgba(139, 0, 255, 0.05);
+            padding: 2.5rem;
+            border: 1px solid rgba(139, 0, 255, 0.2);
+            clip-path: polygon(0 0, calc(100% - 2rem) 0, 100% 2rem, 100% 100%, 2rem 100%, 0 calc(100% - 2rem));
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(0, 217, 255, 0.05);
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            color: var(--light-text);
+            font-family: 'Exo 2', sans-serif;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 10px rgba(0, 217, 255, 0.3);
+            background: rgba(0, 217, 255, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 150px;
+        }
+
+        .form-submit {
+            width: 100%;
+            padding: 1.25rem;
+            background: var(--gradient-accent);
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 100%, 20px 100%);
+            box-shadow: var(--glow-accent);
+        }
+
+        .form-submit:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(255, 0, 110, 0.5), var(--glow-accent);
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--dark-bg);
+            padding: 3rem 0 2rem;
+            text-align: center;
+            border-top: 2px solid var(--primary-color);
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .social-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .social-link {
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 217, 255, 0.1);
+            border: 1px solid var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            transition: all 0.3s ease;
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+        }
+
+        .social-link:hover {
+            background: var(--gradient-cyber);
+            color: var(--dark-bg);
+            transform: rotate(45deg);
+        }
+
+        .footer-text {
+            color: var(--gray-text);
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 500;
+            margin-bottom: 1rem;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .footer-links a {
+            color: var(--primary-color);
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+        }
+
+        .footer-links a:hover {
+            text-shadow: var(--glow-blue);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                padding-top: 80px;
+            }
+
+            .nav-menu {
+                position: fixed;
+                left: -100%;
+                top: 80px;
+                flex-direction: column;
+                background: var(--dark-bg);
+                width: 100%;
+                text-align: center;
+                padding: 2rem 0;
+                transition: 0.3s;
+                box-shadow: var(--shadow-xl);
+                border-top: 1px solid var(--primary-color);
+            }
+
+            .nav-menu.active {
+                left: 0;
+            }
+
+            .mobile-menu-toggle {
+                display: block;
+            }
+
+            .hero-title {
+                font-size: 2.5rem;
+            }
+
+            .hero-buttons {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .about-container,
+            .contact-container {
+                grid-template-columns: 1fr;
+            }
+
+            .services-grid,
+            .programs-grid,
+            .testimonials-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .schedule-header,
+            .schedule-row {
+                grid-template-columns: auto 1fr;
+                gap: 0.5rem;
+            }
+
+            .schedule-header > *:not(:first-child):not(:nth-child(2)),
+            .schedule-row > *:not(:first-child):not(:nth-child(2)) {
+                display: none;
+            }
+
+            #services,
+            #programs,
+            #testimonials,
+            #contact {
+                clip-path: none;
+            }
+        }
+
+        /* Additional hover effects and animations */
+        .float-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* Scroll animations */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s ease;
+        }
+
+        .fade-in.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-container">
+            <div class="logo">{{ business_name }}</div>
+            <nav class="nav-menu">
+                <a href="#hero" class="nav-link">Home</a>
+                <a href="#services" class="nav-link">Training</a>
+                <a href="#programs" class="nav-link">Programs</a>
+                <a href="#schedule" class="nav-link">Schedule</a>
+                <a href="#contact" class="nav-link">Contact</a>
+                <a href="tel:{{ phone }}" class="btn btn-primary">{{ phone }}</a>
+            </nav>
+            <button class="mobile-menu-toggle">☰</button>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="hero">
+        <div class="container">
+            <div class="hero-content">
+                <p class="hero-subtitle">Welcome to Elite Combat Training</p>
+                <h1 class="hero-title">Master the Art of Combat</h1>
+                <p class="hero-description">Forge your body and mind into an unstoppable force. Train with {{ city }}'s most advanced martial arts academy where warriors are born.</p>
+                <div class="hero-buttons">
+                    <a href="tel:{{ phone }}" class="btn btn-primary">Start Your Journey</a>
+                    <a href="#programs" class="btn btn-secondary">View Programs</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="services">
+        <div class="container">
+            <div class="section-header">
+                <p class="section-subtitle">What We Offer</p>
+                <h2 class="section-title">Elite Training Programs</h2>
+                <p class="section-description">Experience cutting-edge combat training with world-class instructors and state-of-the-art facilities</p>
+            </div>
+            <div class="services-grid">
+                <div class="service-card">
+                    <div class="service-icon">⚔️</div>
+                    <h3 class="service-title">Mixed Martial Arts</h3>
+                    <p class="service-description">Complete combat system combining striking, grappling, and ground fighting. Master all aspects of modern martial arts.</p>
+                    <a href="#programs" class="service-link">Explore MMA →</a>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">🥊</div>
+                    <h3 class="service-title">Boxing & Kickboxing</h3>
+                    <p class="service-description">Develop lightning-fast reflexes and devastating striking power. Build confidence through elite-level boxing training.</p>
+                    <a href="#programs" class="service-link">Learn Striking →</a>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">🥋</div>
+                    <h3 class="service-title">Brazilian Jiu-Jitsu</h3>
+                    <p class="service-description">Master the gentle art of ground combat. Learn leverage-based techniques that defeat larger opponents.</p>
+                    <a href="#programs" class="service-link">Start BJJ →</a>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">🛡️</div>
+                    <h3 class="service-title">Self Defense</h3>
+                    <p class="service-description">Real-world tactical defense training. Learn to protect yourself with proven street-effective techniques.</p>
+                    <a href="#programs" class="service-link">Get Protected →</a>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">⚡</div>
+                    <h3 class="service-title">Youth Warriors</h3>
+                    <p class="service-description">Build discipline, confidence, and respect. Age-appropriate martial arts training for future champions.</p>
+                    <a href="#programs" class="service-link">Kids Classes →</a>
+                </div>
+                <div class="service-card">
+                    <div class="service-icon">💪</div>
+                    <h3 class="service-title">Combat Fitness</h3>
+                    <p class="service-description">Transform your physique with high-intensity martial arts conditioning. Burn fat while learning to fight.</p>
+                    <a href="#programs" class="service-link">Get Fit →</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about">
+        <div class="container">
+            <div class="about-container">
+                <div class="about-image">
+                    <img src="https://images.unsplash.com/photo-1601933470096-0e34634ffcde?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" alt="{{ business_name }} Training">
+                </div>
+                <div class="about-content">
+                    <h3>Forge Your Legacy</h3>
+                    <p>At {{ business_name }}, we don't just teach martial arts – we create warriors. Our cutting-edge facility in {{ city }} combines traditional discipline with modern training methods.</p>
+                    <p>Whether you're seeking self-defense skills, competitive excellence, or personal transformation, our expert instructors will guide you to unlock your full potential.</p>
+                    <div class="about-stats">
+                        <div class="stat-item">
+                            <div class="stat-number">15+</div>
+                            <div class="stat-label">Years Excellence</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">500+</div>
+                            <div class="stat-label">Warriors Trained</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">50+</div>
+                            <div class="stat-label">Champions Made</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Programs Section -->
+    <section id="programs">
+        <div class="container">
+            <div class="section-header">
+                <p class="section-subtitle">Choose Your Path</p>
+                <h2 class="section-title">Training Programs</h2>
+                <p class="section-description">Select the perfect program to match your goals and unleash your inner warrior</p>
+            </div>
+            <div class="programs-grid">
+                <div class="program-card">
+                    <div class="program-image">
+                        <img src="https://images.unsplash.com/photo-1555597673-b21d5c935865?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" alt="MMA Training">
+                        <div class="program-overlay"></div>
+                    </div>
+                    <div class="program-content">
+                        <h3 class="program-title">Elite MMA</h3>
+                        <p class="program-description">Complete martial arts system for those who want to master all aspects of combat sports.</p>
+                        <ul class="program-features">
+                            <li>Striking & grappling fusion</li>
+                            <li>Competition preparation</li>
+                            <li>Advanced techniques</li>
+                            <li>Sparring sessions</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="program-card">
+                    <div class="program-image">
+                        <img src="https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" alt="Boxing Training">
+                        <div class="program-overlay"></div>
+                    </div>
+                    <div class="program-content">
+                        <h3 class="program-title">Combat Boxing</h3>
+                        <p class="program-description">Develop knockout power and defensive mastery with our championship boxing program.</p>
+                        <ul class="program-features">
+                            <li>Professional technique</li>
+                            <li>Footwork & movement</li>
+                            <li>Heavy bag training</li>
+                            <li>Mitt work sessions</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="program-card">
+                    <div class="program-image">
+                        <img src="https://images.unsplash.com/photo-1564415315949-7a0c4c73aab4?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" alt="BJJ Training">
+                        <div class="program-overlay"></div>
+                    </div>
+                    <div class="program-content">
+                        <h3 class="program-title">BJJ Mastery</h3>
+                        <p class="program-description">Learn the chess game of martial arts with systematic ground fighting instruction.</p>
+                        <ul class="program-features">
+                            <li>Gi and no-gi training</li>
+                            <li>Submission techniques</li>
+                            <li>Position control</li>
+                            <li>Live rolling sessions</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="program-card">
+                    <div class="program-image">
+                        <img src="https://images.unsplash.com/photo-1606924842614-057c7b3d0e9f?ixlib=rb-1.2.1&auto=format&fit=crop&w=600&q=80" alt="Kids Martial Arts">
+                        <div class="program-overlay"></div>
+                    </div>
+                    <div class="program-content">
+                        <h3 class="program-title">Young Warriors</h3>
+                        <p class="program-description">Build character, discipline, and confidence in a safe, structured environment.</p>
+                        <ul class="program-features">
+                            <li>Age-specific classes</li>
+                            <li>Anti-bullying skills</li>
+                            <li>Character development</li>
+                            <li>Fun fitness games</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Trial Section -->
+    <section id="trial">
+        <div class="container">
+            <div class="trial-content">
+                <h2 class="trial-title">Start Your Free Trial</h2>
+                <p class="trial-description">Experience the power of elite martial arts training. No commitments, just transformation.</p>
+                <a href="tel:{{ phone }}" class="trial-cta">
+                    <span>Claim Your Free Week</span>
+                    <span>→</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials Section -->
+    <section id="testimonials">
+        <div class="container">
+            <div class="section-header">
+                <p class="section-subtitle">Success Stories</p>
+                <h2 class="section-title">Warrior Testimonials</h2>
+                <p class="section-description">Hear from our community of champions and see how training transformed their lives</p>
+            </div>
+            <div class="testimonials-grid">
+                <div class="testimonial-card">
+                    <div class="testimonial-rating">
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                    </div>
+                    <p class="testimonial-quote">{{ business_name }} completely transformed my life. The instructors pushed me beyond my limits and helped me discover strength I never knew I had. Best decision ever!</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar">JD</div>
+                        <div class="author-info">
+                            <h4>James Davis</h4>
+                            <p>MMA Fighter</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card">
+                    <div class="testimonial-rating">
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                    </div>
+                    <p class="testimonial-quote">My daughter gained incredible confidence through the youth program. The instructors are patient, professional, and truly care about each student's growth.</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar">SM</div>
+                        <div class="author-info">
+                            <h4>Sarah Martinez</h4>
+                            <p>Proud Parent</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card">
+                    <div class="testimonial-rating">
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                    </div>
+                    <p class="testimonial-quote">From zero experience to competing in tournaments – this place made it happen. The community here is like family, always supporting and pushing each other.</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar">MC</div>
+                        <div class="author-info">
+                            <h4>Mike Chen</h4>
+                            <p>BJJ Competitor</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Schedule Section -->
+    <section id="schedule">
+        <div class="container">
+            <div class="section-header">
+                <p class="section-subtitle">Class Times</p>
+                <h2 class="section-title">Training Schedule</h2>
+                <p class="section-description">Find the perfect class time to begin your martial arts journey</p>
+            </div>
+            <div class="schedule-table">
+                <div class="schedule-header">
+                    <div>Time</div>
+                    <div>Monday</div>
+                    <div>Tuesday</div>
+                    <div>Wednesday</div>
+                    <div>Thursday</div>
+                    <div>Friday</div>
+                </div>
+                <div class="schedule-row">
+                    <div class="time-slot">6:00 AM</div>
+                    <div class="class-item">MMA Basics</div>
+                    <div class="class-item">Boxing</div>
+                    <div class="class-item">MMA Basics</div>
+                    <div class="class-item">Boxing</div>
+                    <div class="class-item">Open Mat</div>
+                </div>
+                <div class="schedule-row">
+                    <div class="time-slot">12:00 PM</div>
+                    <div class="class-item">BJJ Lunch</div>
+                    <div class="class-item">Kickboxing</div>
+                    <div class="class-item">BJJ Lunch</div>
+                    <div class="class-item">Kickboxing</div>
+                    <div class="class-item">MMA Drills</div>
+                </div>
+                <div class="schedule-row">
+                    <div class="time-slot">4:00 PM</div>
+                    <div class="class-item">Kids Class</div>
+                    <div class="class-item">Youth MMA</div>
+                    <div class="class-item">Kids Class</div>
+                    <div class="class-item">Youth MMA</div>
+                    <div class="class-item">Kids Comp</div>
+                </div>
+                <div class="schedule-row">
+                    <div class="time-slot">6:00 PM</div>
+                    <div class="class-item">BJJ Gi</div>
+                    <div class="class-item">MMA Advanced</div>
+                    <div class="class-item">BJJ No-Gi</div>
+                    <div class="class-item">Boxing</div>
+                    <div class="class-item">Fight Team</div>
+                </div>
+                <div class="schedule-row">
+                    <div class="time-slot">7:30 PM</div>
+                    <div class="class-item">Muay Thai</div>
+                    <div class="class-item">Wrestling</div>
+                    <div class="class-item">Muay Thai</div>
+                    <div class="class-item">Wrestling</div>
+                    <div class="class-item">Sparring</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact">
+        <div class="container">
+            <div class="section-header">
+                <p class="section-subtitle">Get Started</p>
+                <h2 class="section-title">Join The Academy</h2>
+                <p class="section-description">Ready to transform? Contact us today and begin your martial arts journey</p>
+            </div>
+            <div class="contact-container">
+                <div class="contact-info">
+                    <h3>Connect With Us</h3>
+                    <div class="contact-item">
+                        <div class="contact-icon">📍</div>
+                        <div class="contact-details">
+                            <h4>Location</h4>
+                            <p>{{ address }}, {{ city }}</p>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">📞</div>
+                        <div class="contact-details">
+                            <h4>Phone</h4>
+                            <p>{{ phone }}</p>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">✉️</div>
+                        <div class="contact-details">
+                            <h4>Email</h4>
+                            <p>{{ email }}</p>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="contact-icon">🕒</div>
+                        <div class="contact-details">
+                            <h4>Hours</h4>
+                            <p>Mon-Fri: 6AM-9PM<br>Sat: 8AM-6PM<br>Sun: 10AM-4PM</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="contact-form">
+                    <form>
+                        <div class="form-group">
+                            <label for="name">Your Name</label>
+                            <input type="text" id="name" name="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="email">Email Address</label>
+                            <input type="email" id="email" name="email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="phone">Phone Number</label>
+                            <input type="tel" id="phone" name="phone" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="program">Interested Program</label>
+                            <input type="text" id="program" name="program" placeholder="MMA, Boxing, BJJ, etc.">
+                        </div>
+                        <div class="form-group">
+                            <label for="message">Message</label>
+                            <textarea id="message" name="message" placeholder="Tell us about your goals..."></textarea>
+                        </div>
+                        <button type="submit" class="form-submit">Begin Training →</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="social-links">
+                <a href="#" class="social-link">f</a>
+                <a href="#" class="social-link">ig</a>
+                <a href="#" class="social-link">tw</a>
+                <a href="#" class="social-link">yt</a>
+            </div>
+            <div class="footer-links">
+                <a href="#services">Programs</a>
+                <a href="#schedule">Schedule</a>
+                <a href="#about">About</a>
+                <a href="#contact">Contact</a>
+                <a href="#">Privacy</a>
+                <a href="#">Terms</a>
+            </div>
+            <p class="footer-text">© 2024 {{ business_name }}. Forging warriors in {{ city }}.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Mobile menu toggle
+        const mobileMenuToggle = document.querySelector('.mobile-menu-toggle');
+        const navMenu = document.querySelector('.nav-menu');
+
+        mobileMenuToggle.addEventListener('click', () => {
+            navMenu.classList.toggle('active');
+        });
+
+        // Header scroll effect
+        const header = document.querySelector('.header');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 100) {
+                header.classList.add('scrolled');
+            } else {
+                header.classList.remove('scrolled');
+            }
+        });
+
+        // Smooth scroll for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                    // Close mobile menu if open
+                    navMenu.classList.remove('active');
+                }
+            });
+        });
+
+        // Form submission
+        document.querySelector('.contact-form form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            alert('Thank you for your interest! We will contact you soon to schedule your free trial.');
+        });
+
+        // Intersection Observer for fade-in animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -100px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, observerOptions);
+
+        // Add fade-in class to elements
+        document.querySelectorAll('.service-card, .program-card, .testimonial-card, .contact-item').forEach(el => {
+            el.classList.add('fade-in');
+            observer.observe(el);
+        });
+
+        // Parallax effect for hero section
+        window.addEventListener('scroll', () => {
+            const scrolled = window.pageYOffset;
+            const hero = document.querySelector('#hero');
+            hero.style.transform = `translateY(${scrolled * 0.5}px)`;
+        });
+    </script>
+</body>
+</html>

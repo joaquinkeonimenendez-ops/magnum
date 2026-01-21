@@ -41,7 +41,8 @@ class SalesMode:
         auto_reject_ignore_count: int = 3,
         demo_service=None,
         hosting_service=None,
-        builder=None
+        builder=None,
+        variant_generator=None
     ):
         self.db = db
         self.business_type = business_type
@@ -49,6 +50,7 @@ class SalesMode:
         self.demo_service = demo_service
         self.hosting_service = hosting_service
         self.builder = builder
+        self.variant_generator = variant_generator
         self.console = Console()
 
         self.lead_repo = LeadRepository(db, business_type.name)
@@ -154,11 +156,35 @@ class SalesMode:
             ))
             return
 
+        # Get available variants count (all non-retired variants)
+        available_variants = self.variant_repo.db.fetchone(f"""
+            SELECT COUNT(*) as count FROM template_variants_{self.business_type.name}
+            WHERE status = 'available'
+        """)
+        variant_count = available_variants['count'] if available_variants else 0
+
+        # Check if variants are being generated
+        generating_jobs = self.queue_repo.db.fetchone(f"""
+            SELECT COUNT(*) as count FROM variant_generation_queue
+            WHERE business_type = ? AND status IN ('pending', 'in_progress')
+        """, (self.business_type.name,))
+        is_generating = generating_jobs and generating_jobs['count'] > 0
+
+        # Get the current variant being used (queue_position=1)
+        current_variant = self.variant_repo.db.fetchone(f"""
+            SELECT variant_name FROM template_variants_{self.business_type.name}
+            WHERE queue_position = 1
+        """)
+        current_variant_name = current_variant['variant_name'] if current_variant else None
+
         lead_panel = create_lead_panel(
             self.current_lead,
             self.current_position,
             self.total_pending,
-            self.business_type.display_name
+            self.business_type.display_name,
+            available_variants=variant_count,
+            current_variant_name=current_variant_name,
+            is_generating=is_generating
         )
 
         has_demo = bool(self.current_lead.demo_url)
@@ -188,10 +214,60 @@ class SalesMode:
                         lead_repo=self.lead_repo
                     )
                     self.console.print("[green]Variant rotation complete![/green]")
+
+                    # Check if we need more variants (< 5 available)
+                    self._ensure_minimum_variants()
                 except Exception as e:
                     self.console.print(f"[red]Variant rotation failed: {e}[/red]")
         else:
             self.console.print("[red]Failed to update status.[/red]")
+
+    def _ensure_minimum_variants(self, min_count: int = 10):
+        """Ensure we have at least min_count available variants, queue generation if needed."""
+        import re
+
+        # Count available variants
+        available = self.db.fetchone(f"""
+            SELECT COUNT(*) as count FROM template_variants_{self.business_type.name}
+            WHERE status = 'available'
+        """)
+        available_count = available['count'] if available else 0
+
+        if available_count < min_count:
+            needed = min_count - available_count
+            self.console.print(f"[yellow]Only {available_count}/10 variants available. Queuing {needed} new variant(s)...[/yellow]")
+
+            queue_repo = VariantGenerationQueueRepository(self.db)
+
+            # Get next sequential variant numbers
+            all_variants = self.db.fetchall(f"""
+                SELECT variant_name FROM template_variants_{self.business_type.name}
+            """)
+
+            # Extract numbers and find max
+            max_num = 0
+            for v in all_variants:
+                match = re.search(r'variant_(\d+)', v['variant_name'])
+                if match:
+                    num = int(match.group(1))
+                    max_num = max(max_num, num)
+
+            # Queue the needed variants
+            for i in range(needed):
+                next_num = max_num + 1 + i
+                variant_name = f"variant_{next_num}"
+                queue_repo.enqueue(
+                    business_type=self.business_type.name,
+                    variant_name=variant_name,
+                    style_index=0
+                )
+
+            self.console.print(f"[green]Queued {needed} variant generation job(s)![/green]")
+
+            # Start variant workers to process the queued jobs
+            if self.variant_generator and not self.variant_generator.is_running:
+                self.variant_generator.start()
+                self.console.print(f"[cyan]Started variant generation workers[/cyan]")
 
     def _handle_rejected(self):
         """Handle marking lead as rejected."""
@@ -251,24 +327,6 @@ class SalesMode:
                 self.hosting_service.open_demo(self.current_lead.demo_url)
             else:
                 webbrowser.open(self.current_lead.demo_url)
-
-    def _handle_open_backup_demo(self):
-        """Open the backup demo website in browser (DEBUG)."""
-        if not self.current_lead or not self.current_lead.demo_url:
-            self.console.print("[yellow]No demo available.[/yellow]")
-            return
-
-        # Construct backup URL by replacing index.html with backup.html
-        backup_url = self.current_lead.demo_url.replace("index.html", "backup.html")
-        if "index.html" not in backup_url:
-            # URL doesn't have index.html, append /backup.html
-            backup_url = backup_url.rstrip('/') + '/backup.html'
-
-        self.console.print(f"[cyan]Opening backup demo: {backup_url}[/cyan]")
-        if self.hosting_service:
-            webbrowser.open(backup_url)
-        else:
-            webbrowser.open(backup_url)
 
     def _handle_edit_with_codex(self):
         """Spawn Codex CLI in the demo's directory."""
@@ -394,7 +452,7 @@ class SalesMode:
     def _handle_input(self) -> bool:
         """Handle user input. Returns False if user wants to exit."""
         self.console.print()
-        self.console.print("[dim]←/→ browse leads, ↑/↓ select action, Enter confirm, B backup demo, Esc back[/dim] ", end="")
+        self.console.print("[dim]←/→ browse leads, ↑/↓ select action, Enter confirm, Esc back[/dim] ", end="")
 
         # Poll for input while also checking for demo URL updates
         choice = self._get_keypress_with_refresh()
@@ -432,11 +490,6 @@ class SalesMode:
             return True
         elif not self.current_lead.demo_url and self.current_position > 10 and choice == 'm':
             self.selected_action = 0
-            return True
-
-        # DEBUG: B key to open backup demo
-        if choice == 'b' and self.current_lead and self.current_lead.demo_url:
-            self._handle_open_backup_demo()
             return True
 
         # Enter executes selected action
@@ -555,6 +608,33 @@ class FollowUpMode:
             table.add_row("Demo URL:", f"[link={lead.demo_url}]{lead.demo_url}[/link]")
         else:
             table.add_row("Demo URL:", "[dim]N/A[/dim]")
+
+        # Show current variant being used
+        current_variant = self.variant_repo.db.fetchone(f"""
+            SELECT variant_name FROM template_variants_{self.business_type.name}
+            WHERE queue_position = 1
+        """)
+        if current_variant:
+            table.add_row("Using variant:", f"[yellow]{current_variant['variant_name']}[/yellow]")
+
+        # Show available variants count
+        available_variants = self.variant_repo.db.fetchone(f"""
+            SELECT COUNT(*) as count FROM template_variants_{self.business_type.name}
+            WHERE status = 'available'
+        """)
+        variant_count = available_variants['count'] if available_variants else 0
+
+        # Check if variants are being generated
+        generating_jobs = self.queue_repo.db.fetchone(f"""
+            SELECT COUNT(*) as count FROM variant_generation_queue
+            WHERE business_type = ? AND status IN ('pending', 'in_progress')
+        """, (self.business_type.name,))
+        is_generating = generating_jobs and generating_jobs['count'] > 0
+
+        variant_display = f"{variant_count}/10"
+        if is_generating:
+            variant_display += " [cyan](Generating...)[/cyan]"
+        table.add_row("Available variants:", variant_display)
 
         title = f"[Follow-Up] #{self.current_index + 1} of {self.total_follow_ups}"
         return Panel(table, title=title, box=box.ROUNDED, padding=(1, 2))

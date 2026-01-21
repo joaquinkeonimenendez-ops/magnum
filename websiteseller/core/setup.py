@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 class BusinessTypeSetup:
     """Manages business type setup and initialization."""
 
-    DEFAULT_VARIANT_COUNT = 20  # Number of variants to generate per business type
+    DEFAULT_VARIANT_COUNT = 10  # Number of variants to generate per business type
     MIN_VARIANTS_FOR_SALES = 10  # Minimum variants needed before sales mode
 
     def __init__(

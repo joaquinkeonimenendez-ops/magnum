@@ -163,15 +163,31 @@ class MainMenu:
         # Check if setup is ready (has enough variants)
         if self.setup_manager:
             bt = self.current_business_type
-            min_variants = 5
+            min_variants = 10
             current_count = self.setup_manager.get_variant_count(bt.name)
             has_enough = self.setup_manager.has_enough_variants(bt.name, min_variants)
 
             if not has_enough:
-                completed, queued = self.setup_manager.get_progress(bt.name)
-                self.console.print(f"[yellow]Template variants not ready: {current_count}/{min_variants} required ({completed}/{queued} jobs complete).[/yellow]")
-                Prompt.ask("Press Enter to continue")
-                return
+                # Check actual queue for pending variant generation jobs
+                from ..database.repository import VariantGenerationQueueRepository
+                queue_repo = VariantGenerationQueueRepository(self.db)
+                pending_jobs = queue_repo.db.fetchone("""
+                    SELECT COUNT(*) as count FROM variant_generation_queue
+                    WHERE business_type = ? AND status IN ('pending', 'in_progress')
+                """, (bt.name,))
+                pending_count = pending_jobs['count'] if pending_jobs else 0
+
+                # Show warning about not having enough variants
+                if pending_count > 0:
+                    self.console.print(f"[yellow]Warning: Only {current_count}/{min_variants} variants available ({pending_count} generating...).[/yellow]")
+                else:
+                    self.console.print(f"[yellow]Warning: Only {current_count}/{min_variants} variants available.[/yellow]")
+
+                self.console.print("[yellow]With fewer than 10 variants, rotation may not work as expected.[/yellow]")
+
+                # Ask if they want to proceed anyway
+                if not Confirm.ask("Would you like to proceed anyway?", default=False):
+                    return
 
         if self._start_selling_callback:
             self._start_selling_callback()
@@ -364,7 +380,7 @@ class MainMenu:
                     variant_repo = TemplateVariantRepository(self.db, bt.name)
                     pending_jobs = queue_repo.get_pending_count(bt.name)
                     existing_variants = variant_repo.count_available()
-                    variant_count = 20
+                    variant_count = 10
 
                     if existing_variants < variant_count and pending_jobs == 0:
                         # Ask user if they want to generate variants
@@ -397,7 +413,7 @@ class MainMenu:
         stats = queue_repo.get_stats(bt.name)
         pending = stats.get('pending', 0)
         in_progress = stats.get('in_progress', 0)
-        variant_count = variant_repo.count()
+        variant_count = variant_repo.count_available()  # Count only available variants
 
         master_dir = self.config.templates_dir / bt.name / "_master"
         master_exists = (master_dir / "index.html").exists()
@@ -408,34 +424,34 @@ class MainMenu:
         if in_progress > 0:
             self.console.print(f"[cyan]Generating variants... {in_progress} in progress, {pending} pending, {variant_count} complete[/cyan]")
             self.console.print()
-            self.console.print("[dim]5 variants needed to begin selling[/dim]")
+            self.console.print("[dim]10 variants needed to begin selling[/dim]")
 
         elif pending > 0:
             self.console.print(f"[yellow]{pending} variants pending, {variant_count} complete.[/yellow]")
             self.console.print()
-            self.console.print("[dim]5 variants needed to begin selling[/dim]")
+            self.console.print("[dim]10 variants needed to begin selling[/dim]")
             if Confirm.ask("Start generation?", default=True):
                 if self._start_variant_workers_callback:
                     self._start_variant_workers_callback()
-                    self.console.print("[cyan]Generating variants... 5 needed to begin selling[/cyan]")
+                    self.console.print("[cyan]Generating variants... 10 needed to begin selling[/cyan]")
 
         elif variant_count > 0:
             self.console.print(f"[green]{variant_count} variants ready.[/green]")
             self.console.print()
-            self.console.print("[dim]5 variants needed to begin selling[/dim]")
+            self.console.print("[dim]10 variants needed to begin selling[/dim]")
 
         elif master_exists:
             self.console.print("[yellow]No variants. Master template exists.[/yellow]")
-            if Confirm.ask("Generate 5 variants?", default=True):
-                jobs = [(f"variant_{i+1}", 0) for i in range(5)]
+            if Confirm.ask("Generate 10 variants?", default=True):
+                jobs = [(f"variant_{i+1}", 0) for i in range(10)]
                 queue_repo.enqueue_batch(bt.name, jobs)
-                SetupStatusRepository(self.db).set_variants_queued(bt.name, 5)
-                self.console.print("[green]Queued 5 variants.[/green]")
+                SetupStatusRepository(self.db).set_variants_queued(bt.name, 10)
+                self.console.print("[green]Queued 10 variants.[/green]")
 
                 if Confirm.ask("Start generation now?", default=True):
                     if self._start_variant_workers_callback:
                         self._start_variant_workers_callback()
-                        self.console.print("[cyan]Generating variants... 5 needed to begin selling[/cyan]")
+                        self.console.print("[cyan]Generating variants... 10 needed to begin selling[/cyan]")
         else:
             self.console.print("[yellow]No master template. Create one first.[/yellow]")
 
@@ -620,24 +636,23 @@ class MainMenu:
             if renamed_count > 0:
                 self.console.print(f"[green]Renamed {renamed_count} retired variant folders[/green]")
 
-        # Update database - unretire all variants
+        # Update database - unretire all variants and fix variant_name
         variant_repo.db.execute(f"""
             UPDATE template_variants_{business_type}
             SET status = 'available',
                 retired_at = NULL,
                 retired_to_customer = NULL,
-                queue_position = NULL
+                queue_position = NULL,
+                variant_name = REPLACE(variant_name, '_retired', '')
             WHERE status = 'retired'
         """)
         variant_repo.db.commit()
 
-        unretired_count = variant_repo.db.fetchone(f"""
-            SELECT COUNT(*) as count FROM template_variants_{business_type}
-            WHERE status = 'available'
-        """)
+        # Reassign queue positions sorted by variant number
+        assigned_count = variant_repo.reassign_queue_positions()
 
         self.console.print(f"[green]Unretired all variants in database[/green]")
-        self.console.print(f"[dim]Restart the app to auto-assign queue positions[/dim]")
+        self.console.print(f"[green]Assigned {assigned_count} variants to queue positions 1-5[/green]")
 
     def _switch_business_type(self):
         """Switch to a different business type or create a new one."""
