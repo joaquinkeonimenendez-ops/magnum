@@ -78,9 +78,10 @@
             left: 0;
             right: 0;
             z-index: 1000;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            box-shadow: var(--shadow-sm);
+            background: rgba(250, 250, 250, 0.98);
+            backdrop-filter: blur(15px);
+            box-shadow: var(--shadow-md);
+            border-bottom: 3px solid var(--accent-color);
             transition: all 0.3s ease;
         }
 
@@ -1407,7 +1408,7 @@
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <span class="emergency-text">24/7 Emergency Plumbing Services Available</span>
+                <span class="emergency-text">Round-the-Clock Emergency Plumbing Support</span>
                 <a href="tel:{{ phone_formatted }}" class="emergency-phone">{{ phone }}</a>
             </div>
         </div>
@@ -1416,7 +1417,7 @@
     <!-- Hero Section -->
     <section id="hero">
         <div class="hero-bg">
-            <img src="https://images.unsplash.com/photo-1581244277943-fe4a9c777189?w=1920&q=80" alt="Professional plumbing services">
+            <img src="https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?w=1920&q=80" alt="Expert plumbing solutions">
             <div class="hero-overlay"></div>
         </div>
         <div class="container">
@@ -1425,10 +1426,10 @@
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    Licensed & Insured Professionals
+                    Certified & Fully Bonded Experts
                 </div>
                 <h1 class="hero-title">{{ business_name }}</h1>
-                <p class="hero-subtitle">{% if description %}{{ description }}{% else %}Your trusted plumbing experts in {{ city }}. Fast, reliable service for all your residential and commercial plumbing needs. Available 24/7 for emergencies.{% endif %}</p>
+                <p class="hero-subtitle">{% if description %}{{ description }}{% else %}Your neighborhood plumbing professionals in {{ city }}. Delivering swift, dependable solutions for all home and business plumbing challenges. Ready to respond day or night.{% endif %}</p>
                 <div class="hero-cta">
                     <a href="tel:{{ phone_formatted }}" class="btn btn-primary btn-lg">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="20" height="20">
@@ -1437,7 +1438,7 @@
                         Call {{ phone }}
                     </a>
                     <a href="#contact" class="btn btn-outline" style="border-color: white; color: white;">
-                        Get Free Estimate
+                        Request Free Quote
                     </a>
                 </div>
                 <div class="hero-features">
@@ -1445,19 +1446,19 @@
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
-                        <span>24/7 Emergency Service</span>
+                        <span>Around-the-Clock Service</span>
                     </div>
                     <div class="hero-feature">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
-                        <span>Free Estimates</span>
+                        <span>No-Cost Quotes</span>
                     </div>
                     <div class="hero-feature">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
-                        <span>100% Satisfaction Guaranteed</span>
+                        <span>Complete Satisfaction Promise</span>
                     </div>
                 </div>
             </div>
@@ -1485,13 +1486,13 @@
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                     </svg>
-                    <span>Licensed & Insured</span>
+                    <span>Certified & Bonded</span>
                 </div>
                 <div class="trust-item">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span>Same Day Service</span>
+                    <span>Today's Rapid Response</span>
                 </div>
                 <div class="trust-item">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1617,36 +1618,36 @@
                 </div>
                 <div class="about-content">
                     <span class="section-label">About Us</span>
-                    <h2>Your Trusted Local Plumbing Experts in {{ city }}</h2>
-                    <p class="about-text">At {{ business_name }}, we take pride in delivering exceptional plumbing services to our community. Our team of licensed professionals brings years of experience and a commitment to quality workmanship to every job.</p>
-                    <p class="about-text">Whether it's a simple repair or a complex installation, we treat every project with the same level of care and attention to detail. Our goal is simple: to provide reliable, honest plumbing services that exceed your expectations.</p>
+                    <h2>Your Dependable Neighborhood Plumbing Specialists in {{ city }}</h2>
+                    <p class="about-text">{{ business_name }} stands proud as your community's premier plumbing service provider. Our skilled team of certified technicians combines extensive expertise with an unwavering dedication to superior craftsmanship on every assignment.</p>
+                    <p class="about-text">From minor fixes to major installations, we approach each project with meticulous care and precision. Our mission is clear: deliver trustworthy, transparent plumbing solutions that surpass your highest expectations.</p>
                     <div class="about-features">
                         <div class="about-feature">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                             </svg>
-                            <span>Licensed & Certified</span>
+                            <span>Fully Certified & Licensed</span>
                         </div>
                         <div class="about-feature">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                             </svg>
-                            <span>Background Checked</span>
+                            <span>Thoroughly Vetted Team</span>
                         </div>
                         <div class="about-feature">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                             </svg>
-                            <span>Upfront Pricing</span>
+                            <span>Clear & Honest Rates</span>
                         </div>
                         <div class="about-feature">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                             </svg>
-                            <span>Satisfaction Guaranteed</span>
+                            <span>Complete Satisfaction Assured</span>
                         </div>
                     </div>
-                    <a href="#contact" class="btn btn-primary btn-lg">Get a Free Quote</a>
+                    <a href="#contact" class="btn btn-primary btn-lg">Request Your Free Estimate</a>
                 </div>
             </div>
         </div>
@@ -1657,8 +1658,8 @@
         <div class="container">
             <div class="section-header">
                 <span class="section-label">Why Choose Us</span>
-                <h2 class="section-title">The {{ business_name }} Difference</h2>
-                <p class="section-description">We go above and beyond to deliver exceptional service every time.</p>
+                <h2 class="section-title">What Makes {{ business_name }} Stand Out</h2>
+                <p class="section-description">We consistently exceed expectations with our commitment to superior service delivery.</p>
             </div>
             <div class="why-grid">
                 <div class="why-card">
