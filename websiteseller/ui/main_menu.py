@@ -1049,6 +1049,80 @@ class MainMenu:
         self.console.print()
         self._create_business_type()
 
+    def _check_payment_mismatches(self):
+        """Check for leads with Stripe subscriptions but not marked as sold."""
+        try:
+            import stripe
+            import yaml
+
+            # Load Stripe API key
+            with open('config.yaml') as f:
+                config = yaml.safe_load(f)
+            api_key = config.get('stripe', {}).get('api_key')
+            if not api_key or api_key == 'sk_test_your_stripe_api_key_here':
+                return
+
+            stripe.api_key = api_key
+
+            # Check all business types for mismatches
+            business_types = self.bt_repo.get_all()
+            mismatches = []
+
+            for bt in business_types:
+                # Find leads that paid (setup fee or subscription) but not marked as sold
+                rows = self.db.fetchall(f"""
+                    SELECT id, business_name, stripe_subscription_id, status, setup_fee_paid
+                    FROM leads_{bt.name}
+                    WHERE status != 'sold'
+                      AND (stripe_subscription_id IS NOT NULL OR setup_fee_paid = 1)
+                """)
+
+                for row in rows:
+                    # If they have subscription, verify with Stripe
+                    if row['stripe_subscription_id']:
+                        try:
+                            sub = stripe.Subscription.retrieve(row['stripe_subscription_id'])
+                            stripe_status = sub.status
+                        except:
+                            stripe_status = 'unknown'
+                    else:
+                        stripe_status = 'setup fee paid'
+
+                    mismatches.append({
+                        'business_type': bt.name,
+                        'lead_id': row['id'],
+                        'business_name': row['business_name'],
+                        'stripe_status': stripe_status,
+                        'current_status': row['status']
+                    })
+
+            if mismatches:
+                self.console.print()
+                self.console.print(Panel(
+                    f"[yellow]⚠ Found {len(mismatches)} paid customer(s) not marked as sold![/yellow]",
+                    box=box.ROUNDED
+                ))
+                for m in mismatches:
+                    self.console.print(f"  • {m['business_name']} (Stripe: {m['stripe_status']}, Local: {m['current_status']})")
+
+                if Confirm.ask("\nMark as sold?", default=True):
+                    for m in mismatches:
+                        self.db.execute(f"""
+                            UPDATE leads_{m['business_type']}
+                            SET status = 'sold',
+                                setup_fee_paid = 1,
+                                setup_fee_paid_at = COALESCE(setup_fee_paid_at, datetime('now')),
+                                status_updated_at = datetime('now')
+                            WHERE id = ?
+                        """, (m['lead_id'],))
+                    self.db.commit()
+                    self.console.print(f"[green]Marked {len(mismatches)} lead(s) as sold![/green]")
+                    Prompt.ask("Press Enter to continue")
+
+        except Exception as e:
+            # Silently fail - don't block menu if Stripe check fails
+            pass
+
     def _get_keypress(self) -> str:
         """Get a single keypress, returning arrow keys and special keys."""
         try:
@@ -1085,6 +1159,9 @@ class MainMenu:
             if not self.current_business_type:
                 self.console.print("\n[yellow]No business type created. Exiting.[/yellow]")
                 return
+
+        # Check for payment mismatches on startup
+        self._check_payment_mismatches()
 
         selected = 0
         menu_size = 8
