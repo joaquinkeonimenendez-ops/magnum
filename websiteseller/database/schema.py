@@ -25,6 +25,7 @@ class SchemaManager:
         self._create_default_business_types()
         self._migrate_template_variants()
         self._migrate_payment_columns()
+        self._dedupe_and_add_unique_constraint()
         self._auto_assign_queue_positions()
 
     def _create_global_tables(self) -> None:
@@ -160,6 +161,8 @@ class SchemaManager:
                     subscription_start_date TIMESTAMP,
                     last_payment_date TIMESTAMP,
                     last_payment_failed INTEGER DEFAULT 0,
+                    deployed INTEGER DEFAULT 0,
+                    deployed_at TIMESTAMP,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     UNIQUE(business_name, city)
@@ -186,7 +189,7 @@ class SchemaManager:
             conn.execute(f"""
                 CREATE TABLE IF NOT EXISTS template_variants_{name} (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    variant_name TEXT NOT NULL,
+                    variant_name TEXT NOT NULL UNIQUE,
                     folder_path TEXT NOT NULL,
                     style_description TEXT,
                     color_scheme TEXT,
@@ -397,6 +400,8 @@ class SchemaManager:
                 ("subscription_start_date", "TIMESTAMP"),
                 ("last_payment_date", "TIMESTAMP"),
                 ("last_payment_failed", "INTEGER DEFAULT 0"),
+                ("deployed", "INTEGER DEFAULT 0"),
+                ("deployed_at", "TIMESTAMP"),
             ]
 
             for col_name, col_type in payment_columns:
@@ -441,6 +446,49 @@ class SchemaManager:
             (table_name,)
         )
         return result is not None
+
+    def _dedupe_and_add_unique_constraint(self) -> None:
+        """
+        Remove duplicate variant entries and add unique constraint.
+        Keeps the oldest entry for each variant_name.
+        """
+        # Get all business types
+        business_types = self.db.fetchall(
+            "SELECT name FROM business_types WHERE is_active = 1"
+        )
+
+        for bt in business_types:
+            business_type = bt['name']
+            table = f"template_variants_{business_type}"
+
+            if not self.table_exists(table):
+                continue
+
+            # Find and remove duplicates (keep oldest - lowest id)
+            duplicates = self.db.fetchall(f"""
+                SELECT variant_name, MIN(id) as keep_id, COUNT(*) as cnt
+                FROM {table}
+                GROUP BY variant_name
+                HAVING COUNT(*) > 1
+            """)
+
+            for dup in duplicates:
+                # Delete all but the one with lowest id
+                self.db.execute(f"""
+                    DELETE FROM {table}
+                    WHERE variant_name = ? AND id != ?
+                """, (dup['variant_name'], dup['keep_id']))
+                self.db.commit()
+
+            # Try to create unique index (if not exists)
+            try:
+                self.db.execute(f"""
+                    CREATE UNIQUE INDEX IF NOT EXISTS idx_{table}_variant_name_unique
+                    ON {table}(variant_name)
+                """)
+                self.db.commit()
+            except Exception:
+                pass  # Index may already exist or constraint violation
 
     def _auto_assign_queue_positions(self) -> None:
         """

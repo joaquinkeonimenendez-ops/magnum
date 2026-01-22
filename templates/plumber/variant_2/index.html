@@ -7,33 +7,33 @@
     <title>{{ business_name }} | Professional Plumber in {{ city }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary-color: #2d5d4a;
-            --secondary-color: #ff6b35;
-            --accent-color: #f4a261;
-            --dark-color: #1a1a1a;
-            --light-color: #fafafa;
-            --gray-100: #f5f5f5;
-            --gray-200: #e8e8e8;
-            --gray-300: #d3d3d3;
-            --gray-400: #a0a0a0;
-            --gray-500: #737373;
-            --gray-600: #525252;
-            --gray-700: #404040;
-            --success-color: #16a34a;
-            --gradient-primary: linear-gradient(135deg, var(--primary-color) 0%, #1e4a37 100%);
-            --gradient-accent: linear-gradient(135deg, var(--secondary-color) 0%, #ff8f5a 100%);
-            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.08);
-            --shadow-md: 0 6px 12px -1px rgba(0, 0, 0, 0.15), 0 4px 6px -2px rgba(0, 0, 0, 0.08);
-            --shadow-lg: 0 12px 24px -3px rgba(0, 0, 0, 0.15), 0 6px 12px -4px rgba(0, 0, 0, 0.1);
-            --shadow-xl: 0 24px 48px -5px rgba(0, 0, 0, 0.15), 0 12px 24px -6px rgba(0, 0, 0, 0.1);
-            --radius-sm: 0.5rem;
-            --radius-md: 0.75rem;
-            --radius-lg: 1rem;
-            --radius-xl: 1.25rem;
-            --radius-2xl: 2rem;
+            --primary-color: #1a2332;
+            --secondary-color: #bf6f34;
+            --accent-color: #d4691a;
+            --dark-color: #0a0f16;
+            --light-color: #ffffff;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-400: #9ca3af;
+            --gray-500: #6b7280;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --success-color: #10b981;
+            --gradient-primary: linear-gradient(135deg, var(--primary-color) 0%, #2d3748 100%);
+            --gradient-accent: linear-gradient(135deg, var(--secondary-color) 0%, var(--accent-color) 100%);
+            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
+            --shadow-md: 0 8px 16px rgba(0, 0, 0, 0.15);
+            --shadow-lg: 0 16px 32px rgba(0, 0, 0, 0.2);
+            --shadow-xl: 0 24px 48px rgba(0, 0, 0, 0.25);
+            --radius-sm: 0.25rem;
+            --radius-md: 0.375rem;
+            --radius-lg: 0.5rem;
+            --radius-xl: 0.75rem;
+            --radius-2xl: 1rem;
         }
 
         * {
@@ -47,10 +47,10 @@
         }
 
         body {
-            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             line-height: 1.7;
             color: var(--gray-700);
-            background-color: var(--light-color);
+            background-color: var(--gray-100);
         }
 
         img {
@@ -78,10 +78,10 @@
             left: 0;
             right: 0;
             z-index: 1000;
-            background: rgba(250, 250, 250, 0.98);
+            background: rgba(26, 35, 50, 0.95);
             backdrop-filter: blur(15px);
-            box-shadow: var(--shadow-md);
-            border-bottom: 3px solid var(--accent-color);
+            box-shadow: var(--shadow-lg);
+            border-bottom: 3px solid var(--secondary-color);
             transition: all 0.3s ease;
         }
 
@@ -99,10 +99,12 @@
         }
 
         .logo {
-            font-size: 1.5rem;
-            font-weight: 800;
-            color: var(--primary-color);
-            letter-spacing: -0.02em;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--light-color);
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
         }
 
         .logo span {
@@ -124,13 +126,13 @@
         .nav-links a {
             font-weight: 500;
             font-size: 0.938rem;
-            color: var(--gray-600);
+            color: var(--gray-300);
             transition: color 0.2s ease;
             position: relative;
         }
 
         .nav-links a:hover {
-            color: var(--primary-color);
+            color: var(--secondary-color);
         }
 
         .nav-links a::after {
@@ -186,7 +188,11 @@
         .btn-primary {
             background: var(--gradient-accent);
             color: white;
-            box-shadow: 0 4px 14px rgba(249, 115, 22, 0.35);
+            box-shadow: 0 6px 20px rgba(191, 111, 52, 0.4);
+            border: 2px solid transparent;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
 
         .btn-primary:hover {
@@ -244,8 +250,9 @@
             min-height: 100vh;
             display: flex;
             align-items: center;
-            padding: 8rem 0 4rem;
+            padding: 9rem 0 4rem;
             overflow: hidden;
+            background: linear-gradient(135deg, rgba(26, 35, 50, 0.8) 0%, rgba(26, 35, 50, 0.6) 100%);
         }
 
         .hero-bg {
@@ -263,7 +270,7 @@
         .hero-overlay {
             position: absolute;
             inset: 0;
-            background: linear-gradient(135deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 58, 95, 0.85) 50%, rgba(14, 165, 233, 0.75) 100%);
+            background: linear-gradient(135deg, rgba(10, 15, 22, 0.85) 0%, rgba(26, 35, 50, 0.7) 50%, rgba(191, 111, 52, 0.1) 100%);
         }
 
         .hero-content {
@@ -276,15 +283,18 @@
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
-            padding: 0.5rem 1rem;
-            background: rgba(255, 255, 255, 0.15);
-            backdrop-filter: blur(10px);
-            border-radius: 50px;
+            padding: 0.75rem 1.5rem;
+            background: rgba(191, 111, 52, 0.9);
+            backdrop-filter: blur(15px);
+            border-radius: var(--radius-sm);
             color: white;
             font-size: 0.875rem;
-            font-weight: 500;
-            margin-bottom: 1.5rem;
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            font-weight: 700;
+            margin-bottom: 2rem;
+            border: 2px solid rgba(212, 105, 26, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 12px rgba(191, 111, 52, 0.3);
         }
 
         .hero-badge svg {
@@ -294,13 +304,15 @@
         }
 
         .hero-title {
-            font-family: 'Playfair Display', serif;
-            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-family: 'Oswald', sans-serif;
+            font-size: clamp(3rem, 7vw, 5.5rem);
             font-weight: 700;
             color: white;
-            line-height: 1.1;
+            line-height: 1;
             margin-bottom: 1.5rem;
-            letter-spacing: -0.02em;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
         }
 
         .hero-title span {
@@ -472,12 +484,24 @@
         }
 
         .section-title {
-            font-family: 'Playfair Display', serif;
-            font-size: clamp(2rem, 4vw, 2.75rem);
-            font-weight: 700;
-            color: var(--dark-color);
-            margin-bottom: 1rem;
-            letter-spacing: -0.02em;
+            font-family: 'Oswald', sans-serif;
+            font-size: clamp(2.25rem, 5vw, 3.25rem);
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            position: relative;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -0.5rem;
+            left: 0;
+            width: 60px;
+            height: 4px;
+            background: var(--secondary-color);
         }
 
         .section-dark .section-title {
@@ -500,17 +524,28 @@
 
         .services-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 1.5rem;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
         }
 
         .service-card {
             background: white;
-            border-radius: var(--radius-xl);
+            border-radius: var(--radius-lg);
             overflow: hidden;
-            box-shadow: var(--shadow-md);
+            box-shadow: var(--shadow-lg);
             transition: all 0.3s ease;
-            border: 1px solid var(--gray-200);
+            border: 3px solid var(--gray-200);
+            position: relative;
+        }
+
+        .service-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--gradient-accent);
         }
 
         .service-card:hover {
@@ -940,7 +975,8 @@
         /* Contact Section */
         #contact {
             padding: 5rem 0;
-            background: white;
+            background: var(--primary-color);
+            color: white;
         }
 
         .contact-grid {
@@ -1408,7 +1444,7 @@
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <span class="emergency-text">Round-the-Clock Emergency Plumbing Support</span>
+                <span class="emergency-text">24/7 Emergency Plumbing Services Available</span>
                 <a href="tel:{{ phone_formatted }}" class="emergency-phone">{{ phone }}</a>
             </div>
         </div>
@@ -1417,7 +1453,7 @@
     <!-- Hero Section -->
     <section id="hero">
         <div class="hero-bg">
-            <img src="https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?w=1920&q=80" alt="Expert plumbing solutions">
+            <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1920&q=80" alt="Industrial plumbing expertise">
             <div class="hero-overlay"></div>
         </div>
         <div class="container">
@@ -1426,10 +1462,10 @@
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    Certified & Fully Bonded Experts
+                    Certified & Fully Insured Experts
                 </div>
                 <h1 class="hero-title">{{ business_name }}</h1>
-                <p class="hero-subtitle">{% if description %}{{ description }}{% else %}Your neighborhood plumbing professionals in {{ city }}. Delivering swift, dependable solutions for all home and business plumbing challenges. Ready to respond day or night.{% endif %}</p>
+                <p class="hero-subtitle">{% if description %}{{ description }}{% else %}Professional plumbing contractors serving {{ city }}. Expert solutions for residential and commercial properties. Round-the-clock emergency response available.{% endif %}</p>
                 <div class="hero-cta">
                     <a href="tel:{{ phone_formatted }}" class="btn btn-primary btn-lg">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="20" height="20">
@@ -1438,7 +1474,7 @@
                         Call {{ phone }}
                     </a>
                     <a href="#contact" class="btn btn-outline" style="border-color: white; color: white;">
-                        Request Free Quote
+                        Request Quote
                     </a>
                 </div>
                 <div class="hero-features">
@@ -1446,7 +1482,7 @@
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
-                        <span>Around-the-Clock Service</span>
+                        <span>Around-the-Clock Emergency</span>
                     </div>
                     <div class="hero-feature">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1486,13 +1522,13 @@
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                     </svg>
-                    <span>Certified & Bonded</span>
+                    <span>Licensed & Insured</span>
                 </div>
                 <div class="trust-item">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span>Today's Rapid Response</span>
+                    <span>Same Day Service</span>
                 </div>
                 <div class="trust-item">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1508,9 +1544,9 @@
     <section id="services" class="section">
         <div class="container">
             <div class="section-header">
-                <span class="section-label">Our Services</span>
-                <h2 class="section-title">Professional Plumbing Solutions</h2>
-                <p class="section-description">From minor repairs to major installations, we handle all your plumbing needs with expertise and care.</p>
+                <span class="section-label">What We Do</span>
+                <h2 class="section-title">Expert Plumbing Services</h2>
+                <p class="section-description">Complete plumbing solutions from routine maintenance to complex installations. Quality workmanship on every job.</p>
             </div>
             <div class="services-grid">
                 <div class="service-card">
@@ -1618,36 +1654,36 @@
                 </div>
                 <div class="about-content">
                     <span class="section-label">About Us</span>
-                    <h2>Your Dependable Neighborhood Plumbing Specialists in {{ city }}</h2>
-                    <p class="about-text">{{ business_name }} stands proud as your community's premier plumbing service provider. Our skilled team of certified technicians combines extensive expertise with an unwavering dedication to superior craftsmanship on every assignment.</p>
-                    <p class="about-text">From minor fixes to major installations, we approach each project with meticulous care and precision. Our mission is clear: deliver trustworthy, transparent plumbing solutions that surpass your highest expectations.</p>
+                    <h2>Premier Plumbing Contractors in {{ city }}</h2>
+                    <p class="about-text">{{ business_name }} is dedicated to providing outstanding plumbing services throughout our community. Our certified team combines extensive experience with unwavering dedication to superior craftsmanship on every project.</p>
+                    <p class="about-text">Whether it's a simple repair or a complex installation, we treat every project with the same level of care and attention to detail. Our goal is simple: to provide reliable, honest plumbing services that exceed your expectations.</p>
                     <div class="about-features">
                         <div class="about-feature">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                             </svg>
-                            <span>Fully Certified & Licensed</span>
+                            <span>Licensed & Certified</span>
                         </div>
                         <div class="about-feature">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                             </svg>
-                            <span>Thoroughly Vetted Team</span>
+                            <span>Background Checked</span>
                         </div>
                         <div class="about-feature">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                             </svg>
-                            <span>Clear & Honest Rates</span>
+                            <span>Upfront Pricing</span>
                         </div>
                         <div class="about-feature">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                             </svg>
-                            <span>Complete Satisfaction Assured</span>
+                            <span>Satisfaction Guaranteed</span>
                         </div>
                     </div>
-                    <a href="#contact" class="btn btn-primary btn-lg">Request Your Free Estimate</a>
+                    <a href="#contact" class="btn btn-primary btn-lg">Get a Free Quote</a>
                 </div>
             </div>
         </div>
@@ -1658,8 +1694,8 @@
         <div class="container">
             <div class="section-header">
                 <span class="section-label">Why Choose Us</span>
-                <h2 class="section-title">What Makes {{ business_name }} Stand Out</h2>
-                <p class="section-description">We consistently exceed expectations with our commitment to superior service delivery.</p>
+                <h2 class="section-title">Why Choose {{ business_name }}</h2>
+                <p class="section-description">We go above and beyond to deliver exceptional service every time.</p>
             </div>
             <div class="why-grid">
                 <div class="why-card">

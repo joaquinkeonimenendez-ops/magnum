@@ -7,37 +7,33 @@
     <title>{{ business_name }} | Professional Plumber in {{ city }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Merriweather:wght@700;900&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary-color: #0d7377;
-            --secondary-color: #ff6b35;
-            --accent-color: #ffab00;
-            --dark-color: #2c3e50;
-            --light-color: #fef9f3;
-            --warm-white: #faf8f5;
-            --gray-100: #f7f5f3;
-            --gray-200: #e8e5e1;
-            --gray-300: #d1cbc3;
-            --gray-400: #a69b8f;
-            --gray-500: #7a6f63;
-            --gray-600: #5a4f43;
-            --gray-700: #3a302a;
-            --success-color: #27ae60;
-            --gradient-primary: linear-gradient(135deg, var(--primary-color) 0%, #14a085 100%);
-            --gradient-secondary: linear-gradient(135deg, var(--secondary-color) 0%, #ff8a50 100%);
-            --gradient-accent: linear-gradient(135deg, var(--accent-color) 0%, #ffc947 100%);
-            --shadow-warm: 0 4px 20px rgba(255, 107, 53, 0.15);
-            --shadow-teal: 0 4px 20px rgba(13, 115, 119, 0.15);
-            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.08);
-            --shadow-md: 0 6px 12px rgba(0, 0, 0, 0.12);
-            --shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.15);
-            --shadow-xl: 0 24px 48px rgba(0, 0, 0, 0.18);
-            --radius-sm: 0.5rem;
-            --radius-md: 0.75rem;
-            --radius-lg: 1rem;
-            --radius-xl: 1.25rem;
-            --radius-2xl: 2rem;
+            --primary-color: #2d4a3e;
+            --secondary-color: #d4a574;
+            --accent-color: #a0522d;
+            --dark-color: #1a2e23;
+            --light-color: #faf9f7;
+            --gray-100: #f5f4f2;
+            --gray-200: #ede8e3;
+            --gray-300: #d6cfc7;
+            --gray-400: #a8a199;
+            --gray-500: #7a6f66;
+            --gray-600: #5c5248;
+            --gray-700: #3e3831;
+            --success-color: #4a7c59;
+            --gradient-primary: linear-gradient(135deg, var(--primary-color) 0%, #3d5a4e 100%);
+            --gradient-accent: linear-gradient(135deg, var(--accent-color) 0%, #cd853f 100%);
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+            --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            --radius-sm: 0.375rem;
+            --radius-md: 0.5rem;
+            --radius-lg: 0.75rem;
+            --radius-xl: 1rem;
+            --radius-2xl: 1.5rem;
         }
 
         * {
@@ -51,11 +47,10 @@
         }
 
         body {
-            font-family: 'Work Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            line-height: 1.65;
+            font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
             color: var(--gray-700);
-            background-color: var(--warm-white);
-            padding-top: 90px;
+            background-color: var(--light-color);
         }
 
         img {
@@ -83,37 +78,30 @@
             left: 0;
             right: 0;
             z-index: 1000;
-            background: linear-gradient(135deg, var(--warm-white) 0%, #ffffff 100%);
-            backdrop-filter: blur(15px);
-            box-shadow: var(--shadow-md);
-            border-bottom: 3px solid var(--secondary-color);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-sm);
             transition: all 0.3s ease;
         }
 
         .header.scrolled {
-            box-shadow: var(--shadow-lg);
-            background: var(--warm-white);
+            box-shadow: var(--shadow-md);
         }
 
         .header-container {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 1.25rem 1.5rem;
-            max-width: 1320px;
+            padding: 1rem 1.5rem;
+            max-width: 1280px;
             margin: 0 auto;
         }
 
         .logo {
-            font-family: 'Montserrat', sans-serif;
-            font-size: 1.75rem;
-            font-weight: 900;
+            font-size: 1.5rem;
+            font-weight: 800;
             color: var(--primary-color);
-            letter-spacing: -0.03em;
-            background: var(--gradient-primary);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
+            letter-spacing: -0.02em;
         }
 
         .logo span {
@@ -123,42 +111,36 @@
         .nav {
             display: flex;
             align-items: center;
-            gap: 2.5rem;
+            gap: 2rem;
         }
 
         .nav-links {
             display: flex;
             list-style: none;
-            gap: 2.5rem;
+            gap: 2rem;
         }
 
         .nav-links a {
-            font-family: 'Montserrat', sans-serif;
-            font-weight: 600;
-            font-size: 0.9rem;
+            font-weight: 500;
+            font-size: 0.938rem;
             color: var(--gray-600);
-            transition: all 0.3s ease;
+            transition: color 0.2s ease;
             position: relative;
-            padding: 0.5rem 0;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
         }
 
         .nav-links a:hover {
             color: var(--primary-color);
-            transform: translateY(-2px);
         }
 
         .nav-links a::after {
             content: '';
             position: absolute;
-            bottom: -2px;
+            bottom: -4px;
             left: 0;
             width: 0;
-            height: 3px;
-            background: var(--gradient-secondary);
-            transition: width 0.3s ease;
-            border-radius: var(--radius-sm);
+            height: 2px;
+            background: var(--secondary-color);
+            transition: width 0.2s ease;
         }
 
         .nav-links a:hover::after {
@@ -189,43 +171,37 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 0.75rem;
-            padding: 1rem 2rem;
-            font-family: 'Montserrat', sans-serif;
-            font-size: 0.95rem;
-            font-weight: 700;
-            border-radius: var(--radius-lg);
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            font-size: 0.938rem;
+            font-weight: 600;
+            border-radius: var(--radius-md);
             border: none;
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: all 0.2s ease;
             text-decoration: none;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
         }
 
         .btn-primary {
-            background: var(--gradient-primary);
+            background: var(--gradient-accent);
             color: white;
-            box-shadow: var(--shadow-teal);
-            border: 2px solid transparent;
+            box-shadow: 0 4px 14px rgba(160, 82, 45, 0.4);
+            border-radius: 0.75rem;
         }
 
         .btn-primary:hover {
             transform: translateY(-3px);
-            box-shadow: var(--shadow-lg);
-            background: var(--gradient-secondary);
+            box-shadow: 0 8px 25px rgba(160, 82, 45, 0.5);
         }
 
         .btn-secondary {
-            background: var(--gradient-secondary);
+            background: var(--primary-color);
             color: white;
-            box-shadow: var(--shadow-warm);
         }
 
         .btn-secondary:hover {
-            background: var(--gradient-primary);
-            transform: translateY(-3px);
-            box-shadow: var(--shadow-lg);
+            background: var(--dark-color);
+            transform: translateY(-2px);
         }
 
         .btn-outline {
@@ -265,21 +241,17 @@
         /* Hero Section */
         #hero {
             position: relative;
-            min-height: 95vh;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 4rem;
+            min-height: 100vh;
+            display: flex;
             align-items: center;
-            padding: 2rem 0;
+            padding: 8rem 0 4rem;
             overflow: hidden;
-            background: linear-gradient(135deg, var(--warm-white) 0%, #ffffff 50%, var(--gray-100) 100%);
         }
 
         .hero-bg {
             position: absolute;
             inset: 0;
-            z-index: -2;
-            opacity: 0.05;
+            z-index: -1;
         }
 
         .hero-bg img {
@@ -288,38 +260,31 @@
             object-fit: cover;
         }
 
-        .hero-pattern {
+        .hero-overlay {
             position: absolute;
             inset: 0;
-            z-index: -1;
-            background-image:
-                radial-gradient(circle at 25% 25%, var(--primary-color) 0.5px, transparent 0.5px),
-                radial-gradient(circle at 75% 75%, var(--secondary-color) 0.5px, transparent 0.5px);
-            background-size: 60px 60px;
-            opacity: 0.08;
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 58, 95, 0.85) 50%, rgba(14, 165, 233, 0.75) 100%);
         }
 
         .hero-content {
             position: relative;
             z-index: 1;
-            padding: 2rem 0;
+            max-width: 720px;
         }
 
         .hero-badge {
             display: inline-flex;
             align-items: center;
-            gap: 0.75rem;
-            padding: 0.75rem 1.5rem;
-            background: var(--gradient-accent);
-            border-radius: var(--radius-2xl);
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 50px;
             color: white;
-            font-size: 0.9rem;
-            font-weight: 600;
-            font-family: 'Montserrat', sans-serif;
-            margin-bottom: 2rem;
-            box-shadow: var(--shadow-md);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
         }
 
         .hero-badge svg {
@@ -329,28 +294,24 @@
         }
 
         .hero-title {
-            font-family: 'Montserrat', sans-serif;
-            font-size: clamp(2.5rem, 5vw, 3.8rem);
-            font-weight: 900;
-            color: var(--dark-color);
-            line-height: 1.15;
+            font-family: 'Merriweather', serif;
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 700;
+            color: white;
+            line-height: 1.1;
             margin-bottom: 1.5rem;
-            letter-spacing: -0.03em;
+            letter-spacing: -0.02em;
         }
 
         .hero-title span {
-            background: var(--gradient-primary);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
+            color: var(--secondary-color);
         }
 
         .hero-subtitle {
-            font-size: 1.2rem;
-            color: var(--gray-600);
-            margin-bottom: 2.5rem;
-            line-height: 1.7;
-            max-width: 90%;
+            font-size: 1.25rem;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 2rem;
+            max-width: 540px;
         }
 
         .hero-cta {
@@ -370,40 +331,21 @@
             display: flex;
             align-items: center;
             gap: 0.75rem;
-            color: var(--gray-600);
-            font-size: 1rem;
-            font-weight: 500;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.938rem;
         }
 
         .hero-feature svg {
             width: 1.25rem;
             height: 1.25rem;
-            color: var(--secondary-color);
-        }
-
-        .hero-image {
-            position: relative;
-            z-index: 1;
-            border-radius: var(--radius-2xl);
-            overflow: hidden;
-            box-shadow: var(--shadow-xl);
-            background: var(--gradient-primary);
-            padding: 1rem;
-        }
-
-        .hero-image img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            border-radius: var(--radius-xl);
+            color: var(--success-color);
         }
 
         /* Emergency Banner */
         .emergency-banner {
-            background: var(--gradient-secondary);
+            background: var(--gradient-accent);
             color: white;
-            padding: 1.25rem 0;
-            box-shadow: var(--shadow-md);
+            padding: 1rem 0;
         }
 
         .emergency-content {
@@ -501,7 +443,7 @@
 
         /* Section Styles */
         .section {
-            padding: 6rem 0;
+            padding: 5rem 0;
         }
 
         .section-dark {
@@ -511,15 +453,6 @@
 
         .section-gray {
             background: var(--gray-100);
-        }
-
-        .section-teal {
-            background: linear-gradient(135deg, var(--primary-color) 0%, #14a085 100%);
-            color: white;
-        }
-
-        .section-warm {
-            background: var(--warm-white);
         }
 
         .section-header {
@@ -539,7 +472,7 @@
         }
 
         .section-title {
-            font-family: 'Playfair Display', serif;
+            font-family: 'Merriweather', serif;
             font-size: clamp(2rem, 4vw, 2.75rem);
             font-weight: 700;
             color: var(--dark-color);
@@ -573,16 +506,18 @@
 
         .service-card {
             background: white;
-            border-radius: var(--radius-xl);
+            border-radius: 1.25rem;
             overflow: hidden;
-            box-shadow: var(--shadow-md);
-            transition: all 0.3s ease;
-            border: 1px solid var(--gray-200);
+            box-shadow: 0 8px 20px rgba(45, 74, 62, 0.12), 0 2px 6px rgba(45, 74, 62, 0.08);
+            transition: all 0.4s ease;
+            border: 2px solid var(--gray-200);
+            position: relative;
         }
 
         .service-card:hover {
-            transform: translateY(-8px);
-            box-shadow: var(--shadow-xl);
+            transform: translateY(-10px);
+            box-shadow: 0 15px 35px rgba(45, 74, 62, 0.18), 0 6px 12px rgba(45, 74, 62, 0.12);
+            border-color: var(--secondary-color);
         }
 
         .service-image {
@@ -692,7 +627,7 @@
         }
 
         .about-content h2 {
-            font-family: 'Playfair Display', serif;
+            font-family: 'Merriweather', serif;
             font-size: clamp(2rem, 4vw, 2.75rem);
             font-weight: 700;
             color: var(--dark-color);
@@ -928,7 +863,7 @@
         }
 
         .areas-text h2 {
-            font-family: 'Playfair Display', serif;
+            font-family: 'Merriweather', serif;
             font-size: clamp(2rem, 4vw, 2.5rem);
             color: var(--dark-color);
             margin-bottom: 1rem;
@@ -1017,7 +952,7 @@
         }
 
         .contact-info h2 {
-            font-family: 'Playfair Display', serif;
+            font-family: 'Merriweather', serif;
             font-size: clamp(2rem, 4vw, 2.5rem);
             color: var(--dark-color);
             margin-bottom: 1rem;
@@ -1161,7 +1096,7 @@
         }
 
         .cta-content h2 {
-            font-family: 'Playfair Display', serif;
+            font-family: 'Merriweather', serif;
             font-size: clamp(2rem, 4vw, 3rem);
             color: white;
             margin-bottom: 1rem;
@@ -1484,7 +1419,7 @@
     <!-- Hero Section -->
     <section id="hero">
         <div class="hero-bg">
-            <img src="https://images.unsplash.com/photo-1581244277943-fe4a9c777189?w=1920&q=80" alt="Professional plumbing services">
+            <img src="https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=1920&q=80" alt="Expert plumbing craftmanship">
             <div class="hero-overlay"></div>
         </div>
         <div class="container">
@@ -1496,7 +1431,7 @@
                     Licensed & Insured Professionals
                 </div>
                 <h1 class="hero-title">{{ business_name }}</h1>
-                <p class="hero-subtitle">{% if description %}{{ description }}{% else %}Your trusted plumbing experts in {{ city }}. Fast, reliable service for all your residential and commercial plumbing needs. Available 24/7 for emergencies.{% endif %}</p>
+                <p class="hero-subtitle">{% if description %}{{ description }}{% else %}Master craftsmen dedicated to quality plumbing in {{ city }}. Dependable solutions built to last for every home and business challenge. Round-the-clock emergency support when you need it most.{% endif %}</p>
                 <div class="hero-cta">
                     <a href="tel:{{ phone_formatted }}" class="btn btn-primary btn-lg">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="20" height="20">
@@ -1576,13 +1511,13 @@
         <div class="container">
             <div class="section-header">
                 <span class="section-label">Our Services</span>
-                <h2 class="section-title">Professional Plumbing Solutions</h2>
-                <p class="section-description">From minor repairs to major installations, we handle all your plumbing needs with expertise and care.</p>
+                <h2 class="section-title">Crafted Plumbing Excellence</h2>
+                <p class="section-description">Every pipe, every fixture, every repair - we deliver time-tested craftsmanship that stands the test of time in your home or business.</p>
             </div>
             <div class="services-grid">
                 <div class="service-card">
                     <div class="service-image">
-                        <img src="https://images.unsplash.com/photo-1585704032915-c3400ca199e7?w=600&q=80" alt="Emergency plumbing repair">
+                        <img src="https://images.unsplash.com/photo-1621905252507-b35492cc74b4?w=600&q=80" alt="Emergency plumbing repair">
                         <div class="service-icon">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -1590,8 +1525,8 @@
                         </div>
                     </div>
                     <div class="service-content">
-                        <h3 class="service-title">Emergency Repairs</h3>
-                        <p class="service-description">24/7 emergency plumbing services for burst pipes, major leaks, and urgent repairs. We're always ready when you need us most.</p>
+                        <h3 class="service-title">Crisis Response</h3>
+                        <p class="service-description">Around-the-clock emergency solutions for burst pipes, flooding, and critical failures. Your peace of mind is our priority, day or night.</p>
                     </div>
                 </div>
                 <div class="service-card">
@@ -1604,13 +1539,13 @@
                         </div>
                     </div>
                     <div class="service-content">
-                        <h3 class="service-title">Drain Cleaning</h3>
-                        <p class="service-description">Professional drain cleaning and clog removal. We use advanced equipment to clear stubborn blockages and prevent future problems.</p>
+                        <h3 class="service-title">Flow Restoration</h3>
+                        <p class="service-description">Expert drain clearing and blockage elimination using precision tools. We restore proper flow and prevent recurring drainage issues.</p>
                     </div>
                 </div>
                 <div class="service-card">
                     <div class="service-image">
-                        <img src="https://images.unsplash.com/photo-1562438668-bcf0ca6578f0?w=600&q=80" alt="Water heater installation">
+                        <img src="https://images.unsplash.com/photo-1581092918484-8313fda5666b?w=600&q=80" alt="Water heater installation">
                         <div class="service-icon">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
@@ -1949,9 +1884,9 @@
         <div class="container">
             <div class="contact-grid">
                 <div class="contact-info">
-                    <span class="section-label">Contact Us</span>
-                    <h2>Get In Touch</h2>
-                    <p>Have a plumbing emergency or need a quote? We're here to help. Reach out to us and we'll get back to you as soon as possible.</p>
+                    <span class="section-label">Reach Out</span>
+                    <h2>Let's Connect</h2>
+                    <p>Whether it's a plumbing crisis or planning your next project, our craftsmen are ready. Connect with us today for honest advice and reliable solutions.</p>
                     <div class="contact-methods">
                         <div class="contact-method">
                             <div class="contact-method-icon">
@@ -2029,8 +1964,8 @@
                             <label class="form-label" for="service">Service Needed</label>
                             <select id="service" name="service" class="form-input">
                                 <option value="">Select a service...</option>
-                                <option value="emergency">Emergency Repair</option>
-                                <option value="drain">Drain Cleaning</option>
+                                <option value="emergency">Crisis Response</option>
+                                <option value="drain">Flow Restoration</option>
                                 <option value="water-heater">Water Heater</option>
                                 <option value="bathroom">Bathroom Plumbing</option>
                                 <option value="kitchen">Kitchen Plumbing</option>
@@ -2093,8 +2028,8 @@
                 <div>
                     <h4 class="footer-title">Our Services</h4>
                     <ul class="footer-links">
-                        <li><a href="#services">Emergency Repairs</a></li>
-                        <li><a href="#services">Drain Cleaning</a></li>
+                        <li><a href="#services">Crisis Response</a></li>
+                        <li><a href="#services">Flow Restoration</a></li>
                         <li><a href="#services">Water Heaters</a></li>
                         <li><a href="#services">Pipe Repair</a></li>
                     </ul>

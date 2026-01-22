@@ -98,6 +98,11 @@ class StripePaymentClient:
                     "business_type": business_type,
                     "demo_url": demo_url or "",
                 },
+                custom_text={
+                    "submit": {
+                        "message": f"Website package for {business_name}"
+                    }
+                },
                 after_completion={
                     "type": "hosted_confirmation",
                     "hosted_confirmation": {
@@ -109,6 +114,7 @@ class StripePaymentClient:
                 phone_number_collection={"enabled": True},
                 subscription_data={
                     "trial_period_days": self.TRIAL_DAYS,
+                    "description": f"Website hosting for {business_name}",
                     "metadata": {
                         "lead_id": str(lead_id),
                         "business_name": business_name,

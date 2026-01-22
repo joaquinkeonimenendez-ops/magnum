@@ -14,7 +14,7 @@ from ..core.config import Config
 from ..database.connection import DatabaseConnection
 from ..database.schema import SchemaManager
 from ..database.repository import LeadRepository, BusinessTypeRepository, DemoRepository, PhotoRepository
-from ..database.models import BusinessType
+from ..database.models import BusinessType, LeadStatus
 from .components import create_header, clear_screen, create_stats_table
 
 if TYPE_CHECKING:
@@ -113,11 +113,12 @@ class MainMenu:
         options = [
             "Start selling",
             "View follow-ups",
+            "View sold websites",
             "Switch business type",
             "Check for new leads",
             template_option,
             "Manage variants",
-            "Clear all data",
+            "Clear data from business type",
         ]
         for i, opt in enumerate(options):
             num = i + 1
@@ -151,29 +152,64 @@ class MainMenu:
         elif choice == '2':
             self._view_follow_ups()
         elif choice == '3':
-            self._switch_business_type()
+            self._view_sold()
         elif choice == '4':
-            self._check_imports()
+            self._switch_business_type()
         elif choice == '5':
-            self._edit_master_template()
+            self._check_imports()
         elif choice == '6':
-            self._manage_variants()
+            self._edit_master_template()
         elif choice == '7':
+            self._manage_variants()
+        elif choice == '8':
             self._clear_data()
 
     def _start_selling(self):
         """Start sales mode."""
+        from ..database.repository import VariantGenerationQueueRepository
+        from ..database.models import GenerationStatus
+
+        bt = self.current_business_type
+        queue_repo = VariantGenerationQueueRepository(self.db)
+
+        # Detect and auto-queue incomplete variants
+        templates_dir = self.config.templates_dir / bt.name
+        queued_variants = set()
+        queued_jobs = queue_repo.get_jobs_for_business_type(bt.name)
+        for job in queued_jobs:
+            if job.status in (GenerationStatus.PENDING, GenerationStatus.IN_PROGRESS):
+                queued_variants.add(job.variant_name)
+
+        incomplete_variants = []
+        if templates_dir.exists():
+            for item in templates_dir.iterdir():
+                if item.is_dir() and item.name.startswith("variant_"):
+                    if item.name in queued_variants:
+                        continue
+                    has_index = (item / "index.html").exists()
+                    has_completed = (item / "completed.txt").exists()
+                    if has_index and not has_completed:
+                        incomplete_variants.append(item.name)
+
+        # Auto-queue incomplete variants
+        if incomplete_variants:
+            self.console.print(f"[yellow]Found {len(incomplete_variants)} incomplete variant(s), queueing for regeneration...[/yellow]")
+            jobs = [(v, 0) for v in incomplete_variants]
+            queue_repo.enqueue_batch(bt.name, jobs)
+
+        # Start workers if there are any pending jobs (new or existing)
+        pending_count = queue_repo.get_pending_count(bt.name)
+        if pending_count > 0 and self._start_variant_workers_callback:
+            self._start_variant_workers_callback()
+            self.console.print(f"[cyan]Started variant generation ({pending_count} pending).[/cyan]")
+
         # Check if setup is ready (has enough variants)
         if self.setup_manager:
-            bt = self.current_business_type
             min_variants = 10
             current_count = self.setup_manager.get_variant_count(bt.name)
             has_enough = self.setup_manager.has_enough_variants(bt.name, min_variants)
 
             if not has_enough:
-                # Check actual queue for pending variant generation jobs
-                from ..database.repository import VariantGenerationQueueRepository
-                queue_repo = VariantGenerationQueueRepository(self.db)
                 pending_jobs = queue_repo.db.fetchone("""
                     SELECT COUNT(*) as count FROM variant_generation_queue
                     WHERE business_type = ? AND status IN ('pending', 'in_progress')
@@ -215,6 +251,69 @@ class MainMenu:
                 self.console.print(create_follow_up_table(follow_ups))
 
             Prompt.ask("Press Enter to continue")
+
+    def _view_sold(self):
+        """View sold websites - Action Required or Completed."""
+        lead_repo = LeadRepository(self.db, self.current_business_type.name)
+
+        # Get counts for display
+        action_required = lead_repo.get_sold_action_required()
+        completed = lead_repo.get_sold_completed()
+
+        clear_screen(self.console)
+        self._show_header()
+
+        self.console.print(f"[cyan]Sold Websites[/cyan]")
+        self.console.print(f"  [1] [yellow]Action Required:[/yellow] {len(action_required)}")
+        self.console.print(f"  [2] [green]Completed:[/green] {len(completed)}")
+        self.console.print(f"  [b] Back")
+        self.console.print()
+
+        choice = Prompt.ask(
+            "Select",
+            choices=["1", "2", "b"],
+            default="1"
+        )
+
+        if choice == "b":
+            return
+
+        clear_screen(self.console)
+        self._show_header()
+
+        if choice == "1":
+            # Action Required
+            if not action_required:
+                self.console.print("[green]No sales pending setup![/green]")
+            else:
+                from .components import create_sold_table
+                self.console.print("[yellow]Action Required - Needs Setup[/yellow]")
+                self.console.print()
+                self.console.print(create_sold_table(action_required))
+                self.console.print()
+
+                # Option to mark one as completed
+                mark = Prompt.ask(
+                    "Mark as completed (enter # or 'n' to skip)",
+                    default="n"
+                )
+                if mark.isdigit():
+                    idx = int(mark) - 1
+                    if 0 <= idx < len(action_required):
+                        lead = action_required[idx]
+                        lead_repo.mark_deployed(lead.id)
+                        self.console.print(f"[green]Marked {lead.business_name} as deployed![/green]")
+        else:
+            # Completed
+            if not completed:
+                self.console.print("[yellow]No completed sales yet![/yellow]")
+            else:
+                from .components import create_sold_table
+                self.console.print("[green]Completed - Deployed[/green]")
+                self.console.print()
+                self.console.print(create_sold_table(completed))
+
+        Prompt.ask("\nPress Enter to continue")
 
     def _check_imports(self):
         """Check for new CSV files to import."""
@@ -386,18 +485,17 @@ class MainMenu:
                     variant_count = 10
 
                     if existing_variants < variant_count and pending_jobs == 0:
-                        # Ask user if they want to generate variants
+                        # Automatically queue variants for generation
                         self.console.print()
-                        if Confirm.ask(f"Generate {variant_count} style variants from this template?", default=True):
-                            self.console.print(f"[cyan]Queueing {variant_count} variants for generation...[/cyan]")
-                            jobs = [(f"variant_{i+1}", 0) for i in range(variant_count)]
-                            queue_repo.enqueue_batch(bt.name, jobs)
-                            setup_repo.set_variants_queued(bt.name, variant_count)
-                            self.console.print(f"[green]Queued {variant_count} variants for background generation[/green]")
+                        self.console.print(f"[cyan]Queueing {variant_count} variants for generation...[/cyan]")
+                        jobs = [(f"variant_{i+1}", 0) for i in range(variant_count)]
+                        queue_repo.enqueue_batch(bt.name, jobs)
+                        setup_repo.set_variants_queued(bt.name, variant_count)
+                        self.console.print(f"[green]Queued {variant_count} variants for background generation[/green]")
 
-                            # Start variant workers now that jobs are queued
-                            if self._start_variant_workers_callback:
-                                self._start_variant_workers_callback()
+                        # Start variant workers now that jobs are queued
+                        if self._start_variant_workers_callback:
+                            self._start_variant_workers_callback()
                     elif pending_jobs > 0:
                         self.console.print(f"[dim]{pending_jobs} variant jobs already in queue[/dim]")
 
@@ -417,6 +515,8 @@ class MainMenu:
         pending = stats.get('pending', 0)
         in_progress = stats.get('in_progress', 0)
         variant_count = variant_repo.count_available()  # Count only available variants
+        variant_stats = variant_repo.count_by_status()
+        retired_count = variant_stats.get('retired', 0)
 
         # Check if workers are already running (via callback)
         workers_running = False
@@ -451,13 +551,15 @@ class MainMenu:
         self.console.print()
 
         # Show status and prompt based on state
+        retired_str = f", {retired_count} retired" if retired_count > 0 else ""
+
         if in_progress > 0 or workers_running:
-            self.console.print(f"[cyan]Generating variants... {in_progress} in progress, {pending} pending, {variant_count} complete[/cyan]")
+            self.console.print(f"[cyan]Generating variants... {in_progress} in progress, {pending} pending, {variant_count} complete{retired_str}[/cyan]")
             self.console.print()
             self.console.print("[dim]10 variants needed to begin selling[/dim]")
 
         elif pending > 0:
-            self.console.print(f"[yellow]{pending} variants pending, {variant_count} complete.[/yellow]")
+            self.console.print(f"[yellow]{pending} variants pending, {variant_count} complete{retired_str}.[/yellow]")
             self.console.print()
             self.console.print("[dim]10 variants needed to begin selling[/dim]")
             if Confirm.ask("Start generation?", default=True):
@@ -466,7 +568,7 @@ class MainMenu:
                     self.console.print("[cyan]Generating variants... 10 needed to begin selling[/cyan]")
 
         elif variant_count > 0:
-            self.console.print(f"[green]{variant_count} variants ready.[/green]")
+            self.console.print(f"[green]{variant_count} variants ready{retired_str}.[/green]")
             self.console.print()
             self.console.print("[dim]10 variants needed to begin selling[/dim]")
 

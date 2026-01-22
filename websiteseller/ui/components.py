@@ -108,6 +108,7 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
             ("I", "Ignored", "grey62"),
             ("L", "Later/Follow-up", "blue"),
             ("A", "Agent CLI", "purple"),
+            ("V", "Variant Regenerate", "yellow"),
         ]
         for i, (key, action, color) in enumerate(shortcuts):
             if i == selected:
@@ -170,6 +171,23 @@ def create_follow_up_table(leads: list) -> Table:
 
     for i, lead in enumerate(leads, 1):
         table.add_row(str(i), lead.business_name, lead.phone or "N/A", lead.city or "N/A")
+
+    return table
+
+
+def create_sold_table(leads: list) -> Table:
+    """Create a table showing sold leads."""
+    table = Table(title="Sold Websites", box=box.ROUNDED)
+    table.add_column("#", style="dim", width=4)
+    table.add_column("Business", style="green")
+    table.add_column("City")
+    table.add_column("Subscription", style="cyan")
+    table.add_column("Setup Fee")
+
+    for i, lead in enumerate(leads, 1):
+        sub_status = lead.subscription_status or "N/A"
+        setup_fee = "[green]Paid[/green]" if lead.setup_fee_paid else "[yellow]Pending[/yellow]"
+        table.add_row(str(i), lead.business_name, lead.city or "N/A", sub_status, setup_fee)
 
     return table
 

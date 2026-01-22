@@ -226,6 +226,8 @@ class SalesMode:
         """Ensure we have at least min_count available variants, queue generation if needed."""
         import re
 
+        queue_repo = VariantGenerationQueueRepository(self.db)
+
         # Count available variants
         available = self.db.fetchone(f"""
             SELECT COUNT(*) as count FROM template_variants_{self.business_type.name}
@@ -233,20 +235,33 @@ class SalesMode:
         """)
         available_count = available['count'] if available else 0
 
-        if available_count < min_count:
-            needed = min_count - available_count
-            self.console.print(f"[yellow]Only {available_count}/10 variants available. Queuing {needed} new variant(s)...[/yellow]")
+        # Early exit if we already have enough available
+        if available_count >= min_count:
+            return
 
-            queue_repo = VariantGenerationQueueRepository(self.db)
+        # Count pending/in_progress jobs already in queue for THIS business type
+        pending_count = queue_repo.get_pending_count(self.business_type.name)
+        in_progress_count = queue_repo.get_in_progress_count_for_type(self.business_type.name)
 
-            # Get next sequential variant numbers
+        # Total expected = available + pending + in_progress
+        total_expected = available_count + pending_count + in_progress_count
+
+        if total_expected < min_count:
+            needed = min_count - total_expected
+            self.console.print(f"[yellow]Only {available_count}/10 variants available ({pending_count + in_progress_count} in queue). Queuing {needed} new variant(s)...[/yellow]")
+
+            # Get max variant number from both DB and queue
             all_variants = self.db.fetchall(f"""
                 SELECT variant_name FROM template_variants_{self.business_type.name}
             """)
+            queued_variants = self.db.fetchall("""
+                SELECT variant_name FROM variant_generation_queue
+                WHERE business_type = ?
+            """, (self.business_type.name,))
 
             # Extract numbers and find max
             max_num = 0
-            for v in all_variants:
+            for v in list(all_variants) + list(queued_variants):
                 match = re.search(r'variant_(\d+)', v['variant_name'])
                 if match:
                     num = int(match.group(1))
@@ -363,6 +378,66 @@ class SalesMode:
         except Exception as e:
             self.console.print(f"[red]Failed to launch Codex: {e}[/red]")
 
+    def _handle_retire_variant(self):
+        """Retire the current variant and rotate all leads to next variant.
+
+        Uses the same rotation logic as selling, but:
+        - Does NOT mark the lead as sold
+        - Does NOT remove the lead from the sell list
+        - Includes this lead in the rotation (generates new backup for it too)
+        """
+        if not self.current_lead.demo_id:
+            self.console.print("[yellow]No demo available for this lead.[/yellow]")
+            return
+
+        # Get current primary demo to check variant
+        primary_demo = self.demo_repo.get_primary_for_lead(self.current_lead.id)
+        if not primary_demo:
+            self.console.print("[yellow]No primary demo found.[/yellow]")
+            return
+
+        # Get the variant being used
+        variant = self.variant_repo.get_by_id(primary_demo.template_variant_id)
+        if not variant:
+            self.console.print("[yellow]Variant not found.[/yellow]")
+            return
+
+        # Check if there's a backup to promote (required for rotation)
+        backup_demo = self.demo_repo.get_backup_for_lead(self.current_lead.id)
+        if not backup_demo:
+            self.console.print("[red]No backup demo available! Cannot retire variant.[/red]")
+            self.console.print("[dim]Wait for backup generation or try again later.[/dim]")
+            return
+
+        self.console.print(f"[yellow]Retiring {variant.variant_name}...[/yellow]")
+
+        # Use the same rotation logic as selling, but include all leads
+        if self.builder:
+            try:
+                self.console.print("[cyan]Processing variant rotation...[/cyan]")
+                on_sale(
+                    db=self.db,
+                    business_type=self.business_type.name,
+                    lead=self.current_lead,
+                    builder=self.builder,
+                    variant_repo=self.variant_repo,
+                    demo_repo=self.demo_repo,
+                    lead_repo=self.lead_repo,
+                    include_all_leads=True,  # Include this lead in rotation (don't skip it)
+                    customer_name="[RETIRED - Bad variant]"
+                )
+                self.console.print("[green]Variant rotation complete![/green]")
+
+                # Refresh lead to get updated demo info
+                self.current_lead = self.lead_repo.get_by_id(self.current_lead.id)
+
+                # Check if we need more variants
+                self._ensure_minimum_variants()
+            except Exception as e:
+                self.console.print(f"[red]Variant rotation failed: {e}[/red]")
+        else:
+            self.console.print("[red]Builder not available for rotation.[/red]")
+
     def _get_keypress(self) -> str:
         """Get a single keypress, handling arrow keys and escape on Windows."""
         try:
@@ -392,26 +467,36 @@ class SalesMode:
             return input().strip().lower()
 
     def _get_keypress_with_refresh(self) -> str:
-        """Get keypress while polling for demo URL updates."""
+        """Get keypress while polling for demo URL and payment status updates."""
         import time
         try:
             import msvcrt
             last_check = time.time()
             had_demo = bool(self.current_lead and self.current_lead.demo_url)
+            # Track payment status for live updates
+            old_subscription_status = self.current_lead.subscription_status if self.current_lead else None
+            old_setup_fee_paid = self.current_lead.setup_fee_paid if self.current_lead else None
 
             while True:
                 # Check if key is available
                 if msvcrt.kbhit():
                     return self._get_keypress()
 
-                # Every 2 seconds, check if demo URL appeared
+                # Every 2 seconds, check for updates
                 if time.time() - last_check >= 2.0:
                     last_check = time.time()
-                    if self.current_lead and not had_demo:
+                    if self.current_lead:
                         fresh = self.lead_repo.get_by_id(self.current_lead.id)
-                        if fresh and fresh.demo_url:
-                            self.current_lead = fresh
-                            return '_refresh'
+                        if fresh:
+                            # Check if demo URL appeared
+                            if not had_demo and fresh.demo_url:
+                                self.current_lead = fresh
+                                return '_refresh'
+                            # Check if payment status changed
+                            if (fresh.subscription_status != old_subscription_status or
+                                fresh.setup_fee_paid != old_setup_fee_paid):
+                                self.current_lead = fresh
+                                return '_refresh'
 
                 time.sleep(0.05)  # Small sleep to avoid busy-waiting
         except ImportError:
@@ -420,7 +505,7 @@ class SalesMode:
     def _get_action_count(self) -> int:
         """Get the number of available actions based on current state."""
         if self.current_lead and self.current_lead.demo_url:
-            return 6  # O, S, R, I, L, A
+            return 7  # O, S, R, I, L, A, V
         elif self.current_position > 10:
             return 1  # M only
         return 0
@@ -437,7 +522,7 @@ class SalesMode:
                 self.console.print("[green]Lead moved to queue position 1.[/green]")
             return
 
-        # Actions when demo exists: O, S, R, I, L, A (indices 0-5)
+        # Actions when demo exists: O, S, R, I, L, A, V (indices 0-6)
         actions = [
             self._handle_open_demo,
             self._handle_sold,
@@ -445,6 +530,7 @@ class SalesMode:
             self._handle_ignored,
             self._handle_later,
             self._handle_edit_with_codex,
+            self._handle_retire_variant,
         ]
         if 0 <= self.selected_action < len(actions):
             actions[self.selected_action]()
@@ -484,7 +570,7 @@ class SalesMode:
             return choice != 'escape'
 
         # Letter keys select the action (don't execute)
-        key_to_action = {'o': 0, 's': 1, 'r': 2, 'i': 3, 'l': 4, 'a': 5}
+        key_to_action = {'o': 0, 's': 1, 'r': 2, 'i': 3, 'l': 4, 'a': 5, 'v': 6}
         if self.current_lead.demo_url and choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True

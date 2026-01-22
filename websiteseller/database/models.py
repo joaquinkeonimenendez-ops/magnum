@@ -83,6 +83,8 @@ class Lead:
     subscription_start_date: Optional[datetime] = None
     last_payment_date: Optional[datetime] = None
     last_payment_failed: bool = False
+    deployed: bool = False
+    deployed_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
@@ -132,6 +134,8 @@ class Lead:
             subscription_start_date=row.get('subscription_start_date'),
             last_payment_date=row.get('last_payment_date'),
             last_payment_failed=bool(row.get('last_payment_failed', 0)),
+            deployed=bool(row.get('deployed', 0)),
+            deployed_at=row.get('deployed_at'),
             created_at=row.get('created_at'),
             updated_at=row.get('updated_at'),
         )

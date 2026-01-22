@@ -1,0 +1,32 @@
+PLUMBER WEBSITE VARIANT 3 - INDUSTRIAL MODERN DESIGN
+
+DESIGN DIRECTION: Bold Industrial-Modern
+- Created a strong, professional appearance perfect for the plumbing industry
+- Industrial aesthetic with clean geometric lines and bold typography
+
+COLOR SCHEME:
+- Primary: Deep Teal (#0d4d4d) - Industrial, trustworthy
+- Secondary: Teal Green (#1a6b6b) - Professional depth
+- Accent: Bright Orange (#ff6b35) - High visibility, energy
+- Dark: Charcoal (#2c2c2c) - Strong contrast base
+
+TYPOGRAPHY CHANGES:
+- Primary Font: 'Bebas Neue' - Bold, industrial headlines
+- Body Font: 'Open Sans' - Clean, readable text
+- All headings now use uppercase styling with increased letter spacing
+
+MAJOR VISUAL UPDATES:
+- Dark header with orange accent border for strong branding
+- Industrial hero gradient overlay with deep teal tones
+- Geometric clip-path styling on buttons and badges for angular industrial look
+- Enhanced shadow system for depth and professionalism
+- Updated hero background to more industrial plumbing imagery
+- Sharp, angular design elements throughout
+
+CONTENT UPDATES:
+- Hero badge: "Certified & Bonded Experts"
+- Hero description: "Industrial-grade plumbing solutions"
+- Button text: "Contact" and "Request Quote"
+- Features: "Round-the-Clock Response", "No-Cost Assessments", "Quality Workmanship Assured"
+
+All Jinja2 variables preserved exactly, all required section IDs maintained, hero background image kept as required.

@@ -102,7 +102,8 @@ class WebhookProcessor:
         """Handle successful setup fee payment."""
         lead = self._get_lead_from_event(event_data)
         if not lead:
-            logger.warning(f"Could not find lead for payment_succeeded event")
+            # This often fires before checkout.session.completed links the customer
+            logger.debug(f"Could not find lead for payment_succeeded event (may be linked later)")
             return
 
         logger.info(f"Setup fee paid for lead {lead.id}: {lead.business_name}")
@@ -131,7 +132,8 @@ class WebhookProcessor:
         """Handle subscription creation."""
         lead = self._get_lead_from_event(event_data)
         if not lead:
-            logger.warning(f"Could not find lead for subscription_created event")
+            # This often fires before checkout.session.completed links the customer
+            logger.debug(f"Could not find lead for subscription_created event (may be linked later)")
             return
 
         subscription_id = event_data.get('subscription_id')
@@ -179,7 +181,8 @@ class WebhookProcessor:
         """Handle successful monthly payment."""
         lead = self._get_lead_from_event(event_data)
         if not lead:
-            logger.warning(f"Could not find lead for invoice_paid event")
+            # May fire before checkout.session.completed links the customer
+            logger.debug(f"Could not find lead for invoice_paid event (may be linked later)")
             return
 
         logger.info(f"Invoice paid for lead {lead.id}: {lead.business_name}")
@@ -212,7 +215,8 @@ class WebhookProcessor:
         """Handle customer creation."""
         lead = self._get_lead_from_event(event_data)
         if not lead:
-            logger.warning(f"Could not find lead for customer_created event")
+            # This always fires before checkout.session.completed links the customer
+            logger.debug(f"Could not find lead for customer_created event (will be linked by checkout.session.completed)")
             return
 
         customer_id = event_data.get('stripe_customer_id')

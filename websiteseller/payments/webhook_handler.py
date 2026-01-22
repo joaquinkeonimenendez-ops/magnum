@@ -93,7 +93,15 @@ class StripeWebhookHandler:
         subscription_id = session.get('subscription')
         metadata = session.get('metadata', {})
 
-        logger.info(f"Checkout completed for customer {customer_id}")
+        # If no metadata, try to get it from the payment link
+        if not metadata.get('lead_id') and session.get('payment_link'):
+            try:
+                payment_link = stripe.PaymentLink.retrieve(session['payment_link'])
+                metadata = payment_link.get('metadata', {})
+            except Exception as e:
+                logger.error(f"Failed to fetch payment link metadata: {e}")
+
+        logger.info(f"Checkout completed for customer {customer_id}, lead_id: {metadata.get('lead_id')}")
 
         return {
             "status": "success",

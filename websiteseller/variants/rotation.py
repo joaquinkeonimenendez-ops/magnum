@@ -26,10 +26,12 @@ def on_sale(
     builder: DemoBuilder,
     variant_repo: TemplateVariantRepository,
     demo_repo: DemoRepository,
-    lead_repo: LeadRepository
+    lead_repo: LeadRepository,
+    include_all_leads: bool = False,
+    customer_name: str = None
 ):
     """
-    Handle variant rotation when a lead is sold.
+    Handle variant rotation when a lead is sold or a variant is retired.
 
     Steps:
     1. Get the sold variant from lead's primary demo
@@ -39,8 +41,20 @@ def on_sale(
     5. Shift queue positions (2→1, 3→2, etc.)
     6. Generate new backups for leads that need them
     7. Queue Claude job for replacement variant
+
+    Args:
+        include_all_leads: If True, include all leads in backup regeneration (for retirement).
+                           If False (default), skip the triggering lead (for sales).
+        customer_name: Name to record for the retired variant. Defaults to lead.business_name.
     """
-    logger.info(f"Processing sale for lead {lead.business_name} (ID: {lead.id})")
+    # Determine which lead to skip (None = don't skip any)
+    skip_lead_id = None if include_all_leads else lead.id
+
+    # Default customer_name to lead's business name
+    if customer_name is None:
+        customer_name = lead.business_name
+
+    logger.info(f"Processing rotation for lead {lead.business_name} (ID: {lead.id})")
 
     # 1. Get the sold variant from lead's primary demo
     primary_demo = demo_repo.get_primary_for_lead(lead.id)
@@ -58,8 +72,8 @@ def on_sale(
     logger.info(f"Sold variant ID: {variant_id}")
 
     # 2. Retire the variant in database (no need to rename folder - status is enough)
-    logger.info(f"Retiring variant {variant_id} for customer {lead.business_name}...")
-    variant_repo.retire_and_shift(variant_id, lead.business_name)
+    logger.info(f"Retiring variant {variant_id} for customer {customer_name}...")
+    variant_repo.retire_and_shift(variant_id, customer_name)
 
     # 3. Delete ALL primary demos (all leads rotate together - not just the retired variant)
     logger.info("Deleting ALL primary demos (all leads rotate together)...")
@@ -89,8 +103,8 @@ def on_sale(
 
     leads_needing_backups = []
     for lid in affected_lead_ids:
-        # Skip the sold lead itself
-        if lid == lead.id:
+        # Skip the specified lead (typically the sold lead, or None to include all)
+        if skip_lead_id is not None and lid == skip_lead_id:
             continue
 
         # Get backup demo to find its folder

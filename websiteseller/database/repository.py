@@ -310,6 +310,33 @@ class LeadRepository:
         """, (datetime.now().isoformat(), datetime.now().isoformat(), lead_id))
         self.db.commit()
 
+    def mark_deployed(self, lead_id: int) -> None:
+        """Mark a sold lead as deployed."""
+        self.db.execute(f"""
+            UPDATE {self.table}
+            SET deployed = 1, deployed_at = ?, updated_at = ?
+            WHERE id = ?
+        """, (datetime.now().isoformat(), datetime.now().isoformat(), lead_id))
+        self.db.commit()
+
+    def get_sold_action_required(self) -> List[Lead]:
+        """Get sold leads that need setup (not deployed yet)."""
+        rows = self.db.fetchall(f"""
+            SELECT * FROM {self.table}
+            WHERE status = 'sold' AND deployed = 0
+            ORDER BY updated_at DESC
+        """)
+        return [Lead.from_row(row) for row in rows]
+
+    def get_sold_completed(self) -> List[Lead]:
+        """Get sold leads that have been deployed."""
+        rows = self.db.fetchall(f"""
+            SELECT * FROM {self.table}
+            WHERE status = 'sold' AND deployed = 1
+            ORDER BY deployed_at DESC
+        """)
+        return [Lead.from_row(row) for row in rows]
+
     def get_leads_with_payments(self) -> List[Lead]:
         """Get all leads that have payment information."""
         rows = self.db.fetchall(f"""
@@ -568,17 +595,45 @@ class TemplateVariantRepository:
         row = self.db.fetchone(f"SELECT * FROM {self.table} WHERE id = ?", (variant_id,))
         return TemplateVariant.from_row(row) if row else None
 
+    def get_by_name(self, variant_name: str) -> Optional[TemplateVariant]:
+        """Get variant by name."""
+        row = self.db.fetchone(f"SELECT * FROM {self.table} WHERE variant_name = ?", (variant_name,))
+        return TemplateVariant.from_row(row) if row else None
+
     def create(self, variant: TemplateVariant) -> int:
-        """Create a new template variant."""
+        """
+        Create a new template variant, or return existing ID if already exists.
+
+        This is idempotent - safe to call multiple times for the same variant.
+        """
+        # Check if variant already exists
+        existing = self.db.fetchone(
+            f"SELECT id FROM {self.table} WHERE variant_name = ?",
+            (variant.variant_name,)
+        )
+        if existing:
+            return existing['id']
+
         color_scheme_json = json.dumps(variant.color_scheme) if variant.color_scheme else None
         status = variant.status.value if isinstance(variant.status, VariantStatus) else variant.status
-        cursor = self.db.execute(f"""
-            INSERT INTO {self.table}
-            (variant_name, folder_path, style_description, color_scheme, status)
-            VALUES (?, ?, ?, ?, ?)
-        """, (variant.variant_name, variant.folder_path, variant.style_description, color_scheme_json, status))
-        self.db.commit()
-        return cursor.lastrowid
+        try:
+            cursor = self.db.execute(f"""
+                INSERT INTO {self.table}
+                (variant_name, folder_path, style_description, color_scheme, status)
+                VALUES (?, ?, ?, ?, ?)
+            """, (variant.variant_name, variant.folder_path, variant.style_description, color_scheme_json, status))
+            self.db.commit()
+            return cursor.lastrowid
+        except Exception as e:
+            # Handle race condition - another thread may have inserted
+            if "UNIQUE constraint failed" in str(e):
+                existing = self.db.fetchone(
+                    f"SELECT id FROM {self.table} WHERE variant_name = ?",
+                    (variant.variant_name,)
+                )
+                if existing:
+                    return existing['id']
+            raise
 
     def mark_used(self, variant_id: int) -> None:
         """Mark a variant as used (increment counter, update timestamp)."""
@@ -746,6 +801,104 @@ class TemplateVariantRepository:
         self.db.commit()
         return min(len(variants_with_numbers), 10)
 
+    def sync_with_filesystem(self, templates_dir: "Path") -> dict:
+        """
+        Synchronize database with filesystem.
+
+        - Registers variant folders that exist but aren't in DB
+        - Removes DB entries for variants whose folders don't exist
+        - Cancels queue jobs for variants that already exist
+
+        Args:
+            templates_dir: Base templates directory (e.g., Path("templates"))
+
+        Returns:
+            Dict with counts: {'registered': n, 'removed': n, 'queue_cancelled': n}
+        """
+        from pathlib import Path
+        from ..agents.claude_runner import validate_template
+
+        business_dir = templates_dir / self.business_type
+        results = {'registered': 0, 'removed': 0, 'queue_cancelled': 0}
+
+        if not business_dir.exists():
+            return results
+
+        # Get all variant folders on disk - categorize as complete or incomplete
+        # A variant is complete only if it has both index.html AND completed.txt
+        disk_variants = set()  # Complete variants
+        incomplete_variants = set()  # Has index.html but no completed.txt
+        for folder in business_dir.iterdir():
+            if folder.is_dir() and folder.name.startswith('variant_'):
+                index_file = folder / "index.html"
+                completed_file = folder / "completed.txt"
+                if index_file.exists() and completed_file.exists():
+                    disk_variants.add(folder.name)
+                elif index_file.exists() and not completed_file.exists():
+                    incomplete_variants.add(folder.name)
+
+        # Get all variants in DB
+        db_variants = {v.variant_name: v for v in self.get_all()}
+
+        # Register folders that exist on disk but not in DB
+        for variant_name in disk_variants:
+            if variant_name not in db_variants:
+                # Validate the template first
+                folder_path = business_dir / variant_name
+                is_valid, errors = validate_template(folder_path)
+                if is_valid:
+                    from ..database.models import TemplateVariant, VariantStatus
+                    variant = TemplateVariant(
+                        variant_name=variant_name,
+                        folder_path=f"{self.business_type}/{variant_name}",
+                        status=VariantStatus.AVAILABLE,
+                    )
+                    self.create(variant)
+                    results['registered'] += 1
+
+        # Remove DB entries for variants that don't exist on disk
+        for variant_name, variant in db_variants.items():
+            if variant_name not in disk_variants:
+                # Only remove if not retired (retired variants may have been sold)
+                if variant.status != VariantStatus.RETIRED:
+                    self.db.execute(f"DELETE FROM {self.table} WHERE id = ?", (variant.id,))
+                    self.db.commit()
+                    results['removed'] += 1
+
+        # Cancel queue jobs for variants that already exist on disk
+        # (they're either already registered or we just registered them above)
+        pending_jobs = self.db.fetchall("""
+            SELECT id, variant_name FROM variant_generation_queue
+            WHERE business_type = ? AND status IN ('pending', 'in_progress')
+        """, (self.business_type,))
+
+        for job in pending_jobs:
+            if job['variant_name'] in disk_variants:
+                # Variant already exists and is registered - mark job as completed
+                self.db.execute("""
+                    UPDATE variant_generation_queue
+                    SET status = 'completed', completed_at = datetime('now')
+                    WHERE id = ?
+                """, (job['id'],))
+                self.db.commit()
+                results['queue_cancelled'] += 1
+
+        # Queue incomplete variants for regeneration (if not already queued)
+        results['incomplete_queued'] = 0
+        queued_variant_names = {job['variant_name'] for job in pending_jobs}
+        for variant_name in incomplete_variants:
+            if variant_name not in queued_variant_names:
+                # Queue for regeneration
+                self.db.execute("""
+                    INSERT INTO variant_generation_queue
+                    (business_type, variant_name, style_index, status)
+                    VALUES (?, ?, 0, 'pending')
+                """, (self.business_type, variant_name))
+                self.db.commit()
+                results['incomplete_queued'] += 1
+
+        return results
+
 
 class DemoRepository:
     """Repository for demo operations."""
@@ -873,6 +1026,12 @@ class DemoRepository:
 
     def promote_backup(self, lead_id: int) -> bool:
         """Promote backup demo to primary for a lead. Returns True if successful."""
+        # First delete any existing primary (to avoid UNIQUE constraint violation)
+        self.db.execute(f"""
+            DELETE FROM {self.table}
+            WHERE lead_id = ? AND demo_type = 'primary'
+        """, (lead_id,))
+
         # Update both demo_type and slug (remove "-backup" suffix)
         result = self.db.execute(f"""
             UPDATE {self.table}
@@ -1263,6 +1422,14 @@ class VariantGenerationQueueRepository:
             SELECT COUNT(*) as count FROM {self.table}
             WHERE status = 'in_progress'
         """)
+        return result['count'] if result else 0
+
+    def get_in_progress_count_for_type(self, business_type: str) -> int:
+        """Get count of in-progress jobs for a specific business type."""
+        result = self.db.fetchone(f"""
+            SELECT COUNT(*) as count FROM {self.table}
+            WHERE status = 'in_progress' AND business_type = ?
+        """, (business_type,))
         return result['count'] if result else 0
 
     def get_in_progress_jobs(self) -> List[VariantGenerationJob]:
