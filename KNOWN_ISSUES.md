@@ -20,24 +20,7 @@ subprocess.Popen(
 
 ---
 
-### 2. Race Condition in Variant Worker
-**File:** `websiteseller/workers/variant_generator.py:225`
-
-`_current_business_type` could be `None` or changed after thread starts but before it uses the variable.
-
-```python
-def _start_worker_delayed(self, worker_id: int, delay: float):
-    # ...
-    variant_generation_worker(
-        business_type=self._current_business_type,  # Could be None
-    )
-```
-
-**Fix:** Capture business_type as a parameter in the closure.
-
----
-
-### 3. Bare `except:` Clauses
+### 2. Bare `except:` Clauses
 **Files:**
 - `websiteseller/core/app.py:193-196`
 - `websiteseller/ui/main_menu.py:1086`
@@ -49,7 +32,7 @@ Bare `except:` catches `SystemExit`, `KeyboardInterrupt`, masking real errors an
 
 ---
 
-### 4. Orphaned Subprocesses
+### 3. Orphaned Subprocesses
 **Files:**
 - `websiteseller/ui/main_menu.py:509-512`
 - `websiteseller/ui/sales_mode.py:509-515`
@@ -62,7 +45,7 @@ Codex editor subprocesses are created with `subprocess.Popen` but never tracked 
 
 ## Medium Priority
 
-### 5. Off-by-One Error in Queue Positioning
+### 4. Off-by-One Error in Queue Positioning
 **File:** `websiteseller/database/repository.py:365-395`
 
 In `move_to_queue_position()`, if `target_position` exceeds row count, `rows[target_position - 1]` raises `IndexError`.
@@ -71,7 +54,7 @@ In `move_to_queue_position()`, if `target_position` exceeds row count, `rows[tar
 
 ---
 
-### 6. mark_deployed() Doesn't Update Status
+### 5. mark_deployed() Doesn't Update Status
 **File:** `websiteseller/database/repository.py:314-320`
 
 Only sets `deployed = 1` but doesn't change the `status` field, leaving state inconsistent.
@@ -80,7 +63,7 @@ Only sets `deployed = 1` but doesn't change the `status` field, leaving state in
 
 ---
 
-### 7. Hardcoded Nano Path
+### 6. Hardcoded Nano Path
 **File:** `websiteseller/ui/main_menu.py:522`
 
 ```python
@@ -93,7 +76,7 @@ Won't work on different Git installations or non-Windows systems.
 
 ---
 
-### 8. Silent Migration Errors
+### 7. Silent Migration Errors
 **File:** `websiteseller/database/repository.py:41-42, 566-567`
 
 ```python
@@ -109,32 +92,23 @@ Could hide permission issues, corrupted database, or schema problems.
 
 ---
 
-### 9. Threading Event Race Condition
-**File:** `websiteseller/workers/variant_generator.py:195`
-
-`_stop_event.clear()` in `start()` could race with worker threads checking the event.
-
-**Fix:** Use proper synchronization or restructure the start/stop logic.
-
----
-
 ## Low Priority
 
-### 10. TOCTOU Race in Demo URL Polling
+### 8. TOCTOU Race in Demo URL Polling
 **File:** `websiteseller/ui/sales_mode.py:110-137`
 
 Between checking if `demo_url` exists and using it, another thread could change it. Unlikely to cause issues in practice.
 
 ---
 
-### 11. No Backups if No Next Variant
+### 9. No Backups if No Next Variant
 **File:** `websiteseller/variants/rotation.py:143`
 
 If no next variant is available during rotation, backups won't be generated, leaving leads without backup demos.
 
 ---
 
-### 12. Duplicate Variant Numbering Regex
+### 10. Duplicate Variant Numbering Regex
 **Files:** `websiteseller/core/app.py:490-509`, `websiteseller/ui/sales_mode.py:253-278`
 
 Same regex pattern duplicated:
@@ -146,19 +120,25 @@ match = re.search(r'variant_(\d+)', v['variant_name'])
 
 ---
 
-### 13. Missing Type Hints
+### 11. Missing Type Hints
 **File:** `websiteseller/database/repository.py`
 
 Many methods lack proper return type hints (e.g., `count_by_status() -> dict` should be `dict[str, int]`).
 
 ---
 
-### 14. Silent Errors in Bulk Import
+### 12. Silent Errors in Bulk Import
 **File:** `websiteseller/database/repository.py:472-487`
 
 Non-duplicate exceptions are added to errors list but not logged, reducing visibility.
 
 ---
+
+## Summary
+
+- **3 Critical** - Shell injection, bare excepts, orphaned subprocesses
+- **4 Medium** - Off-by-one, hardcoded paths, silent errors
+- **5 Low** - Code quality, edge cases
 
 ## Notes
 
