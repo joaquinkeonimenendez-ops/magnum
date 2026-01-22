@@ -253,67 +253,143 @@ class MainMenu:
             Prompt.ask("Press Enter to continue")
 
     def _view_sold(self):
-        """View sold websites - Action Required or Completed."""
+        """View sold websites - Action Required or Deployed."""
         lead_repo = LeadRepository(self.db, self.current_business_type.name)
 
-        # Get counts for display
-        action_required = lead_repo.get_sold_action_required()
-        completed = lead_repo.get_sold_completed()
+        options = ["Action Required", "Deployed"]
+        selected = 0
 
-        clear_screen(self.console)
-        self._show_header()
+        while True:
+            # Get counts for display
+            action_required = lead_repo.get_sold_action_required()
+            deployed = lead_repo.get_sold_completed()
+            counts = [len(action_required), len(deployed)]
 
-        self.console.print(f"[cyan]Sold Websites[/cyan]")
-        self.console.print(f"  [1] [yellow]Action Required:[/yellow] {len(action_required)}")
-        self.console.print(f"  [2] [green]Completed:[/green] {len(completed)}")
-        self.console.print(f"  [b] Back")
-        self.console.print()
+            clear_screen(self.console)
+            self._show_header()
 
-        choice = Prompt.ask(
-            "Select",
-            choices=["1", "2", "b"],
-            default="1"
-        )
+            self.console.print(Panel("Sold Websites", box=box.ROUNDED))
+            self.console.print()
 
-        if choice == "b":
-            return
+            # Build menu table
+            table = Table(show_header=False, box=None, padding=(0, 1))
+            table.add_column("Key", width=5)
+            table.add_column("Category", width=20)
+            table.add_column("Count", width=10)
 
-        clear_screen(self.console)
-        self._show_header()
+            colors = ["yellow", "green"]
+            for i, (opt, count) in enumerate(zip(options, counts)):
+                if i == selected:
+                    table.add_row(
+                        f"[black on bright_cyan]\\[{i+1}][/black on bright_cyan]",
+                        f"[black on bright_cyan]{opt}[/black on bright_cyan]",
+                        f"[black on bright_cyan]{count}[/black on bright_cyan]"
+                    )
+                else:
+                    table.add_row(f"[{colors[i]}]\\[{i+1}][/{colors[i]}]", f"[{colors[i]}]{opt}[/{colors[i]}]", f"[dim]{count}[/dim]")
 
-        if choice == "1":
-            # Action Required
-            if not action_required:
-                self.console.print("[green]No sales pending setup![/green]")
+            self.console.print(table)
+            self.console.print()
+            self.console.print("[dim]↑/↓ to move, Enter to select, Esc to go back[/dim]")
+
+            key = self._get_keypress()
+
+            if key == 'escape':
+                return
+            elif key == 'up':
+                selected = (selected - 1) % 2
+            elif key == 'down':
+                selected = (selected + 1) % 2
+            elif key in ('1', '2'):
+                selected = int(key) - 1
+            elif key == 'enter':
+                self._show_sold_category(lead_repo, selected, action_required if selected == 0 else deployed)
+
+    def _show_sold_category(self, lead_repo, category: int, leads: list):
+        """Show a specific sold category (0=Action Required, 1=Deployed)."""
+        selected = 0
+
+        while True:
+            # Refresh leads list
+            if category == 0:
+                leads = lead_repo.get_sold_action_required()
             else:
-                from .components import create_sold_table
-                self.console.print("[yellow]Action Required - Needs Setup[/yellow]")
-                self.console.print()
-                self.console.print(create_sold_table(action_required))
-                self.console.print()
+                leads = lead_repo.get_sold_completed()
 
-                # Option to mark one as completed
-                mark = Prompt.ask(
-                    "Mark as completed (enter # or 'n' to skip)",
-                    default="n"
-                )
-                if mark.isdigit():
-                    idx = int(mark) - 1
-                    if 0 <= idx < len(action_required):
-                        lead = action_required[idx]
+            clear_screen(self.console)
+            self._show_header()
+
+            if category == 0:
+                self.console.print(Panel("[yellow]Action Required[/yellow]", box=box.ROUNDED))
+            else:
+                self.console.print(Panel("[green]Deployed[/green]", box=box.ROUNDED))
+            self.console.print()
+
+            if not leads:
+                if category == 0:
+                    self.console.print("[green]No sales pending setup![/green]")
+                else:
+                    self.console.print("[dim]No deployed sales yet.[/dim]")
+                self.console.print()
+                self.console.print("[dim]Press any key to go back[/dim]")
+                self._get_keypress()
+                return
+
+            # Clamp selected index
+            if selected >= len(leads):
+                selected = len(leads) - 1
+
+            # Build table with selection highlighting
+            table = Table(box=box.ROUNDED)
+            table.add_column("#", style="dim", width=4)
+            table.add_column("Business", width=30)
+            table.add_column("City", width=15)
+            table.add_column("Subscription", width=12)
+            table.add_column("Setup Fee", width=10)
+
+            for i, lead in enumerate(leads):
+                sub_status = lead.subscription_status or "N/A"
+                setup_fee = "[green]Paid[/green]" if lead.setup_fee_paid else "[yellow]Pending[/yellow]"
+
+                if i == selected and category == 0:
+                    table.add_row(
+                        f"[black on bright_cyan]{i+1}[/black on bright_cyan]",
+                        f"[black on bright_cyan]{lead.business_name}[/black on bright_cyan]",
+                        f"[black on bright_cyan]{lead.city or 'N/A'}[/black on bright_cyan]",
+                        f"[black on bright_cyan]{sub_status}[/black on bright_cyan]",
+                        f"[black on bright_cyan]{'Paid' if lead.setup_fee_paid else 'Pending'}[/black on bright_cyan]"
+                    )
+                else:
+                    table.add_row(str(i+1), f"[green]{lead.business_name}[/green]", lead.city or "N/A", sub_status, setup_fee)
+
+            self.console.print(table)
+            self.console.print()
+
+            if category == 0:
+                # Action Required - can deploy
+                self.console.print("[dim]↑/↓ to select, [green]\\[D][/green] Deploy, Esc to go back[/dim]")
+
+                key = self._get_keypress()
+
+                if key == 'escape':
+                    return
+                elif key == 'up':
+                    selected = (selected - 1) % len(leads)
+                elif key == 'down':
+                    selected = (selected + 1) % len(leads)
+                elif key == 'd' or key == 'enter':
+                    lead = leads[selected]
+                    confirm = Prompt.ask(f"\n[yellow]Deploy {lead.business_name}?[/yellow]", choices=["y", "n"], default="n")
+                    if confirm == 'y':
                         lead_repo.mark_deployed(lead.id)
-                        self.console.print(f"[green]Marked {lead.business_name} as deployed![/green]")
-        else:
-            # Completed
-            if not completed:
-                self.console.print("[yellow]No completed sales yet![/yellow]")
+                        self.console.print(f"[green]Deployed![/green]")
+                    else:
+                        self.console.print(f"[dim]Cancelled[/dim]")
             else:
-                from .components import create_sold_table
-                self.console.print("[green]Completed - Deployed[/green]")
-                self.console.print()
-                self.console.print(create_sold_table(completed))
-
-        Prompt.ask("\nPress Enter to continue")
+                # Deployed - just view
+                self.console.print("[dim]Press any key to go back[/dim]")
+                self._get_keypress()
+                return
 
     def _check_imports(self):
         """Check for new CSV files to import."""
@@ -1011,7 +1087,7 @@ class MainMenu:
                 return
 
         selected = 0
-        menu_size = 7
+        menu_size = 8
         esc_pressed = False
 
         while True:
@@ -1042,7 +1118,7 @@ class MainMenu:
                 selected = (selected + 1) % menu_size
             elif key == 'enter':
                 self.handle_input(str(selected + 1))
-            elif key in ('1', '2', '3', '4', '5', '6', '7'):
+            elif key in ('1', '2', '3', '4', '5', '6', '7', '8'):
                 selected = int(key) - 1  # Just highlight, don't execute
             # Other keys ignored
 

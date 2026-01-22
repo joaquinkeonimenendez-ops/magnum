@@ -4,6 +4,9 @@ from typing import Optional, List
 import logging
 import sys
 import subprocess
+import re
+import threading
+import time
 
 from rich.console import Console
 from rich.prompt import Prompt, Confirm
@@ -82,6 +85,7 @@ class Application:
         # Stripe payment integration (if configured)
         self.stripe_client = None
         self.webhook_server = None
+        self._stripe_listen_process = None
         self._init_stripe()
 
         # Main menu
@@ -118,12 +122,86 @@ class Application:
             # Reassign queue positions sorted by variant number
             variant_repo.reassign_queue_positions()
 
+    def _start_stripe_cli(self, webhook_port: int) -> Optional[str]:
+        """
+        Start stripe listen CLI and return the webhook secret.
+
+        Returns:
+            The webhook secret from stripe listen, or None if failed
+        """
+        try:
+            # Check if stripe CLI is available
+            result = subprocess.run(
+                ['stripe', '--version'],
+                capture_output=True,
+                text=True,
+                timeout=5
+            )
+            if result.returncode != 0:
+                logger.warning("Stripe CLI not found - webhook forwarding disabled")
+                return None
+        except (subprocess.TimeoutExpired, FileNotFoundError):
+            logger.warning("Stripe CLI not available")
+            return None
+
+        # Start stripe listen in background
+        forward_url = f"http://localhost:{webhook_port}/webhook"
+        self._stripe_listen_process = subprocess.Popen(
+            ['stripe', 'listen', '--forward-to', forward_url],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1
+        )
+
+        # Wait for webhook secret in output (with timeout)
+        webhook_secret = None
+        start_time = time.time()
+        timeout = 15  # seconds
+
+        def read_output():
+            nonlocal webhook_secret
+            for line in iter(self._stripe_listen_process.stdout.readline, ''):
+                # Look for the webhook secret line
+                match = re.search(r'whsec_[a-zA-Z0-9]+', line)
+                if match:
+                    webhook_secret = match.group(0)
+                    break
+                # Check for ready message
+                if 'Ready!' in line:
+                    break
+                if time.time() - start_time > timeout:
+                    break
+
+        reader_thread = threading.Thread(target=read_output, daemon=True)
+        reader_thread.start()
+        reader_thread.join(timeout=timeout)
+
+        if webhook_secret:
+            self.console.print(f"[green]Stripe CLI started[/green] [dim](webhook secret: {webhook_secret[:20]}...)[/dim]")
+            return webhook_secret
+        else:
+            self.console.print("[yellow]Stripe CLI started but couldn't get webhook secret[/yellow]")
+            return None
+
+    def _stop_stripe_cli(self):
+        """Stop the stripe listen process."""
+        if self._stripe_listen_process:
+            try:
+                self._stripe_listen_process.terminate()
+                self._stripe_listen_process.wait(timeout=3)
+            except:
+                try:
+                    self._stripe_listen_process.kill()
+                except:
+                    pass
+            self._stripe_listen_process = None
+
     def _init_stripe(self):
         """Initialize Stripe payment client and webhook server if configured."""
         try:
             stripe_config = self.config.get('stripe', {})
             api_key = stripe_config.get('api_key')
-            webhook_secret = stripe_config.get('webhook_secret')
             webhook_port = stripe_config.get('webhook_port', 5050)
 
             if not api_key or api_key == 'sk_test_your_stripe_api_key_here':
@@ -134,9 +212,15 @@ class Application:
             self.stripe_client = StripePaymentClient(api_key)
             logger.info("Stripe payment client initialized")
 
-            if not webhook_secret or webhook_secret == 'whsec_your_webhook_secret_here':
-                logger.warning("Stripe webhook secret not configured - real-time payment tracking disabled")
-                return
+            # Start Stripe CLI and get webhook secret automatically
+            webhook_secret = self._start_stripe_cli(webhook_port)
+
+            if not webhook_secret:
+                # Fall back to config if CLI didn't work
+                webhook_secret = stripe_config.get('webhook_secret')
+                if not webhook_secret or webhook_secret == 'whsec_your_webhook_secret_here':
+                    logger.warning("No webhook secret available - real-time payment tracking disabled")
+                    return
 
             # Initialize webhook server
             # We'll create processor callback that updates all business types
@@ -343,6 +427,36 @@ class Application:
         photo_repo.delete_all()
         enriched_repo.delete_all()
 
+    def _sync_variants_with_filesystem(self):
+        """
+        Sync variant database with filesystem for all business types.
+
+        This handles crash recovery by:
+        - Registering variant folders that exist but aren't in DB
+        - Removing DB entries for variants whose folders don't exist
+        - Cancelling queue jobs for variants that already exist
+        """
+        from .setup import BusinessTypeSetup
+
+        business_types = self.bt_repo.get_all()
+
+        for bt in business_types:
+            variant_repo = TemplateVariantRepository(self.db, bt.name)
+            results = variant_repo.sync_with_filesystem(self.config.templates_dir)
+
+            total_changes = results['registered'] + results['removed'] + results['queue_cancelled'] + results.get('incomplete_queued', 0)
+            if total_changes > 0:
+                parts = []
+                if results['registered'] > 0:
+                    parts.append(f"registered {results['registered']} orphaned")
+                if results['removed'] > 0:
+                    parts.append(f"removed {results['removed']} missing")
+                if results['queue_cancelled'] > 0:
+                    parts.append(f"cancelled {results['queue_cancelled']} duplicate jobs")
+                if results.get('incomplete_queued', 0) > 0:
+                    parts.append(f"queued {results['incomplete_queued']} incomplete for regen")
+                self.console.print(f"[dim]{bt.display_name}: {', '.join(parts)}[/dim]")
+
     def _ensure_minimum_variants_for_all_types(self, min_count: int = 10):
         """Ensure all business types have at least min_count available variants."""
         import re
@@ -358,18 +472,33 @@ class Application:
             """)
             available_count = available['count'] if available else 0
 
-            if available_count < min_count:
-                needed = min_count - available_count
-                self.console.print(f"[yellow]{bt.display_name}: Only {available_count}/10 variants. Queuing {needed} new variant(s)...[/yellow]")
+            # Early skip if we already have enough available
+            if available_count >= min_count:
+                continue
 
-                # Get next sequential variant numbers
+            # Count pending and in_progress jobs already in queue
+            pending_count = queue_repo.get_pending_count(bt.name)
+            in_progress_count = queue_repo.get_in_progress_count_for_type(bt.name)
+
+            # Total = available + pending + in_progress
+            total_expected = available_count + pending_count + in_progress_count
+
+            if total_expected < min_count:
+                needed = min_count - total_expected
+                self.console.print(f"[yellow]{bt.display_name}: Only {available_count}/10 variants ({pending_count} pending). Queuing {needed} new variant(s)...[/yellow]")
+
+                # Get max variant number from both DB and queue
                 all_variants = self.db.fetchall(f"""
                     SELECT variant_name FROM template_variants_{bt.name}
                 """)
+                queued_variants = self.db.fetchall("""
+                    SELECT variant_name FROM variant_generation_queue
+                    WHERE business_type = ?
+                """, (bt.name,))
 
                 # Extract numbers and find max
                 max_num = 0
-                for v in all_variants:
+                for v in list(all_variants) + list(queued_variants):
                     match = re.search(r'variant_(\d+)', v['variant_name'])
                     if match:
                         num = int(match.group(1))
@@ -429,6 +558,8 @@ class Application:
             if reset_count > 0:
                 self.console.print(f"[dim]Reset {reset_count} incomplete variant job(s) from previous session[/dim]")
 
+            # Sync database with filesystem for each business type
+            self._sync_variants_with_filesystem()
 
             # Ensure we have minimum 10 variants for each business type
             self._ensure_minimum_variants_for_all_types()
@@ -457,9 +588,10 @@ class Application:
         # Stop variant generator workers
         self.variant_generator.stop()
 
-        # Stop Stripe webhook server
+        # Stop Stripe webhook server and CLI
         if self.webhook_server:
             self.webhook_server.stop()
+        self._stop_stripe_cli()
 
         # Kill any tracked Claude processes (to save credits)
         process_manager = get_process_manager()

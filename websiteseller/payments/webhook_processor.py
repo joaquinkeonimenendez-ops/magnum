@@ -92,10 +92,13 @@ class WebhookProcessor:
 
         logger.info(f"Checkout completed for lead {lead.id}: {lead.business_name}")
 
+        # Set setup_fee_paid=True here because payment_intent.succeeded fires
+        # before the customer is linked, so it can't find the lead to update
         self.lead_repo.update_payment_status(
             lead_id=lead.id,
             customer_id=customer_id,
-            subscription_id=subscription_id
+            subscription_id=subscription_id,
+            setup_fee_paid=True
         )
 
     def _handle_payment_succeeded(self, event_data: Dict[str, Any]) -> None:
@@ -178,7 +181,7 @@ class WebhookProcessor:
         )
 
     def _handle_invoice_paid(self, event_data: Dict[str, Any]) -> None:
-        """Handle successful monthly payment."""
+        """Handle successful invoice payment (setup fee or monthly)."""
         lead = self._get_lead_from_event(event_data)
         if not lead:
             # May fire before checkout.session.completed links the customer
@@ -188,9 +191,10 @@ class WebhookProcessor:
         logger.info(f"Invoice paid for lead {lead.id}: {lead.business_name}")
 
         self.lead_repo.update_last_payment_date(lead.id)
+        # Don't override subscription_status here - let subscription_created/updated
+        # handle the actual status. invoice_paid fires for setup fee too while trialing.
         self.lead_repo.update_payment_status(
             lead_id=lead.id,
-            subscription_status='active',
             last_payment_failed=False
         )
 
