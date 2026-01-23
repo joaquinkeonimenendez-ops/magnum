@@ -22,12 +22,14 @@ class DemoBuilder:
         templates_dir: Path,
         output_dir: Path,
         demo_base_url: str,
-        business_type: str
+        business_type: str,
+        slug_repo=None
     ):
         self.templates_dir = templates_dir
         self.output_dir = output_dir
         self.demo_base_url = demo_base_url
         self.business_type = business_type
+        self.slug_repo = slug_repo  # DemoSlugRepository for flat URL structure
         self.renderer = TemplateRenderer(templates_dir)
 
         # Ensure output directory exists
@@ -40,8 +42,9 @@ class DemoBuilder:
         photos: Optional[List[Photo]] = None,
         enriched: Optional[EnrichedData] = None,
         existing_slugs: Optional[set] = None,
-        demo_type: str = 'primary'
-    ) -> Demo:
+        demo_type: str = 'primary',
+        primary_demo: Optional[Demo] = None
+    ) -> Optional[Demo]:
         """
         Build a demo website for a lead using the specified template variant.
 
@@ -49,13 +52,48 @@ class DemoBuilder:
         - Primary: index.html
         - Backup: backup.html
 
-        Returns a Demo object with the generated paths and URLs.
-        """
-        # Generate base slug (same for both primary and backup for folder path)
-        base_slug = generate_slug(lead.business_name, lead.city, existing_slugs)
+        Returns a Demo object with the generated paths and URLs, or None if
+        another worker is already handling this lead (race condition).
 
-        # Create output directory for this demo (shared by primary and backup)
-        demo_output_dir = self.output_dir / self.business_type / base_slug
+        Args:
+            primary_demo: For backup demos, pass the primary demo to reuse its folder.
+        """
+        if demo_type == 'backup':
+            # Backup demos reuse the primary's folder - no new slug needed
+            if not primary_demo:
+                raise ValueError("primary_demo required for backup demos")
+
+            base_slug = primary_demo.slug  # Primary's slug (no -backup suffix)
+            demo_output_dir = Path(primary_demo.output_folder)
+        else:
+            # Primary demo - generate slug and register as lock FIRST
+            if existing_slugs is None and self.slug_repo:
+                existing_slugs = self.slug_repo.get_all_slugs()
+
+            # Generate base slug with business_type for collision resolution
+            base_slug = generate_slug(
+                lead.business_name,
+                lead.city,
+                existing_slugs,
+                business_type=self.business_type
+            )
+
+            # Register slug FIRST as an atomic lock (before creating folder)
+            if self.slug_repo:
+                success = self.slug_repo.register_slug(base_slug, self.business_type, lead.id)
+                if not success:
+                    # Slug already registered - check if it's for this lead
+                    existing_info = self.slug_repo.get_slug_info(base_slug)
+                    if existing_info and existing_info.get('lead_id') == lead.id:
+                        # Another worker is already handling this lead - skip
+                        return None
+                    # Different lead has this slug - shouldn't happen with proper generation
+                    # but handle gracefully by returning None
+                    return None
+
+            # Create output directory for this demo (flat structure: output/{slug}/)
+            demo_output_dir = self.output_dir / base_slug
+
         demo_output_dir.mkdir(parents=True, exist_ok=True)
 
         # Render HTML
@@ -77,8 +115,8 @@ class DemoBuilder:
         if demo_type == 'primary' and photos:
             self._copy_photos(photos, demo_output_dir)
 
-        # Generate URLs (use base_slug for URL path)
-        local_url = generate_demo_url(self.demo_base_url, f"{self.business_type}/{base_slug}")
+        # Generate URLs (flat structure: /{slug}/)
+        local_url = generate_demo_url(self.demo_base_url, base_slug)
 
         # Create unique database slug (append "-backup" for backup demos to avoid UNIQUE constraint)
         db_slug = f"{base_slug}-backup" if demo_type == 'backup' else base_slug
@@ -127,10 +165,11 @@ class DemoBuilder:
                 review_count=100,
             )
 
-        # Generate a unique slug for buffer item
+        # Generate a unique slug for buffer item (flat structure)
         slug = f"buffer-{self.business_type}-{buffer_position}"
 
-        demo_output_dir = self.output_dir / self.business_type / slug
+        # Flat structure: output/{slug}/
+        demo_output_dir = self.output_dir / slug
         demo_output_dir.mkdir(parents=True, exist_ok=True)
 
         html_content = self.renderer.render_template(variant, placeholder_lead)
@@ -139,7 +178,12 @@ class DemoBuilder:
 
         self.renderer.copy_static_assets(variant, demo_output_dir)
 
-        local_url = generate_demo_url(self.demo_base_url, f"{self.business_type}/{slug}")
+        # Flat URL structure: /{slug}/
+        local_url = generate_demo_url(self.demo_base_url, slug)
+
+        # Register buffer slug in global registry
+        if self.slug_repo:
+            self.slug_repo.register_slug(slug, self.business_type, None)
 
         demo = Demo(
             lead_id=None,
@@ -177,11 +221,18 @@ class DemoBuilder:
         return demo
 
     def cleanup_demo(self, demo: Demo) -> bool:
-        """Remove a demo's files from disk."""
+        """Remove a demo's files from disk and unregister slug."""
         try:
             demo_dir = Path(demo.output_folder)
             if demo_dir.exists():
                 shutil.rmtree(demo_dir)
+
+            # Unregister slug from global registry
+            if self.slug_repo and demo.slug:
+                # Remove -backup suffix if present to get base slug
+                base_slug = demo.slug.replace('-backup', '')
+                self.slug_repo.unregister_slug(base_slug)
+
             return True
         except Exception:
             return False

@@ -26,6 +26,24 @@ class DemoHTTPHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Expires', '0')
         super().end_headers()
 
+    def send_error(self, code, message=None, explain=None):
+        """Serve custom 404 page instead of default error."""
+        if code == 404:
+            # Try to serve custom 404 page
+            error_page = Path(self.demos_directory) / "404.html"
+            if error_page.exists():
+                try:
+                    self.send_response(404)
+                    self.send_header("Content-type", "text/html; charset=utf-8")
+                    self.end_headers()
+                    with open(error_page, 'rb') as f:
+                        self.wfile.write(f.read())
+                    return
+                except Exception:
+                    pass  # Fall back to default error
+        # Default error handling for non-404 or if custom page fails
+        super().send_error(code, message, explain)
+
     def handle(self):
         """Handle requests with graceful error handling for connection issues."""
         try:
@@ -51,7 +69,7 @@ class DemoServer:
     @property
     def base_url(self) -> str:
         """Get the base URL for the server."""
-        return f"http://localhost:{self.port}/output"
+        return f"http://localhost:{self.port}"
 
     def start(self) -> bool:
         """Start the HTTP server in a background thread."""
@@ -59,9 +77,9 @@ class DemoServer:
             return True  # Already running
 
         try:
-            # Create handler with demos directory
+            # Create handler with demos directory (serve directly from output folder)
             handler = lambda *args, **kwargs: DemoHTTPHandler(
-                *args, directory=str(self.demos_dir.parent), **kwargs
+                *args, directory=str(self.demos_dir), **kwargs
             )
 
             self._server = socketserver.TCPServer(("", self.port), handler)
@@ -101,11 +119,11 @@ class DemoServer:
         import time
 
         # Extract file path from URL to verify it exists
-        # URL format: http://localhost:8000/output/plumber/business-name-city/
-        url_parts = demo_url.replace(f"http://localhost:{self.port}/output/", "").rstrip('/')
+        # URL format: http://localhost:8000/{slug}/ (flat structure)
+        url_parts = demo_url.replace(f"http://localhost:{self.port}/", "").rstrip('/')
         if url_parts:
-            # Construct file path: demos_dir / business_type / slug / index.html
-            file_path = self.demos_dir.parent / "output" / url_parts / "index.html"
+            # Construct file path: demos_dir / slug / index.html (flat structure)
+            file_path = self.demos_dir / url_parts / "index.html"
 
             # Wait up to 2 seconds for file to exist and have content
             max_wait = 2.0
@@ -121,9 +139,9 @@ class DemoServer:
 
         webbrowser.open(demo_url)
 
-    def get_demo_url(self, business_type: str, slug: str) -> str:
-        """Get the full URL for a demo."""
-        return f"http://localhost:{self.port}/output/{business_type}/{slug}/"
+    def get_demo_url(self, slug: str) -> str:
+        """Get the full URL for a demo (flat structure)."""
+        return f"http://localhost:{self.port}/{slug}/"
 
 
 class DemoHostingService:
@@ -139,10 +157,10 @@ class DemoHostingService:
             return self.server.start()
         return True
 
-    def get_demo_url(self, business_type: str, slug: str) -> str:
-        """Get URL for a specific demo."""
+    def get_demo_url(self, slug: str) -> str:
+        """Get URL for a specific demo (flat structure)."""
         self.ensure_running()
-        return self.server.get_demo_url(business_type, slug)
+        return self.server.get_demo_url(slug)
 
     def open_demo(self, demo_url: str) -> None:
         """Open a demo in the browser."""

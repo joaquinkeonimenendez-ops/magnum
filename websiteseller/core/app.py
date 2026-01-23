@@ -1,6 +1,7 @@
 """Main application controller for WebsiteSeller."""
 
 from typing import Optional, List
+from pathlib import Path
 import logging
 import sys
 import subprocess
@@ -20,7 +21,7 @@ from ..database.schema import SchemaManager
 from ..database.repository import (
     BusinessTypeRepository, LeadRepository, DemoRepository,
     TemplateVariantRepository, PhotoRepository, EnrichedDataRepository,
-    VariantGenerationQueueRepository, SetupStatusRepository
+    VariantGenerationQueueRepository, SetupStatusRepository, DemoSlugRepository
 )
 from ..database.models import BusinessType
 from ..ui.main_menu import MainMenu
@@ -252,11 +253,13 @@ class Application:
     def _get_buffer_manager(self, business_type: str) -> DemoBufferManager:
         """Get or create buffer manager for a business type."""
         if business_type not in self._buffer_managers:
+            slug_repo = DemoSlugRepository(self.db)
             builder = DemoBuilder(
                 templates_dir=self.config.templates_dir,
                 output_dir=self.config.demos_dir,
                 demo_base_url=self.config.demo_base_url,
-                business_type=business_type
+                business_type=business_type,
+                slug_repo=slug_repo
             )
             self._buffer_managers[business_type] = DemoBufferManager(
                 db=self.db,
@@ -264,22 +267,20 @@ class Application:
                 builder=builder,
                 target_size=self.config.demo_buffer_size,
                 photos_dir=self.config.photos_dir,
-                stripe_client=self.stripe_client,
-                on_demo_created=self._create_auto_deploy_callback()
+                stripe_client=self.stripe_client
             )
         return self._buffer_managers[business_type]
 
     def _get_demo_service(self, business_type: str) -> DemoService:
         """Get demo service for a business type."""
+        slug_repo = DemoSlugRepository(self.db)
         builder = DemoBuilder(
             templates_dir=self.config.templates_dir,
             output_dir=self.config.demos_dir,
             demo_base_url=self.config.demo_base_url,
-            business_type=business_type
+            business_type=business_type,
+            slug_repo=slug_repo
         )
-
-        # Always create the auto-deploy callback - it checks config dynamically
-        on_demo_created = self._create_auto_deploy_callback()
 
         return DemoService(
             demo_repo=DemoRepository(self.db, business_type),
@@ -289,79 +290,8 @@ class Application:
             builder=builder,
             enriched_repo=EnrichedDataRepository(self.db, business_type),
             photos_dir=self.config.photos_dir,
-            business_type=business_type,
-            on_demo_created=on_demo_created
+            business_type=business_type
         )
-
-    def _create_auto_deploy_callback(self):
-        """Create a callback function for auto-deploying to Cloudflare.
-
-        Uses trailing-edge debounce: waits for 5 seconds of inactivity before deploying.
-        This ensures all rapid changes (like during rotation) are captured in one deploy.
-        """
-        import threading
-        import time
-        from ..deploy.cloudflare import CloudflareDeployer, mark_deploy_complete
-
-        # Shared state for debouncing
-        state_lock = threading.Lock()
-        last_trigger_time = [0]  # When the last trigger occurred
-        deploy_scheduled = [False]  # Whether a deploy is already scheduled
-        DEBOUNCE_SECONDS = 5  # Wait for 5 seconds of quiet before deploying
-
-        def auto_deploy_callback(demo):
-            # Check config dynamically each time - allows toggling without restart
-            if not self.config.cloudflare_auto_deploy:
-                return
-            if not self.config.cloudflare_project:
-                return
-
-            current_time = time.time()
-
-            with state_lock:
-                last_trigger_time[0] = current_time
-
-                # If a deploy is already scheduled, just update the trigger time
-                if deploy_scheduled[0]:
-                    logger.debug("Auto-deploy: activity detected, resetting timer")
-                    return
-
-                deploy_scheduled[0] = True
-
-            # Start a background thread that waits for quiet period then deploys
-            def wait_and_deploy():
-                while True:
-                    time.sleep(DEBOUNCE_SECONDS)
-
-                    with state_lock:
-                        # Check if there's been new activity
-                        time_since_last = time.time() - last_trigger_time[0]
-                        if time_since_last < DEBOUNCE_SECONDS:
-                            # More activity happened, keep waiting
-                            continue
-
-                        # Quiet period reached, clear the flag and proceed
-                        deploy_scheduled[0] = False
-
-                    # Do the actual deploy
-                    logger.info("Auto-deploy: quiet period reached, deploying...")
-                    deployer = CloudflareDeployer(
-                        project_name=self.config.cloudflare_project,
-                        output_dir=self.config.demos_dir
-                    )
-                    result = deployer.deploy()
-                    if result.success:
-                        logger.info(f"Auto-deployed to Cloudflare: {result.url}")
-                        # Mark deploy complete so UI knows URLs are now live
-                        mark_deploy_complete()
-                    else:
-                        logger.warning(f"Auto-deploy failed: {result.message}")
-                    break
-
-            thread = threading.Thread(target=wait_and_deploy, daemon=True)
-            thread.start()
-
-        return auto_deploy_callback
 
     def _check_for_new_imports(self) -> List[PendingImport]:
         """Check for new CSV files in leads folder."""
@@ -440,11 +370,13 @@ class Application:
         buffer_manager.start()
 
         # Get builder for rotation system
+        slug_repo = DemoSlugRepository(self.db)
         builder = DemoBuilder(
             templates_dir=self.config.templates_dir,
             output_dir=self.config.demos_dir,
             demo_base_url=self.config.demo_base_url,
-            business_type=bt.name
+            business_type=bt.name,
+            slug_repo=slug_repo
         )
 
         # Launch sales mode
@@ -489,22 +421,31 @@ class Application:
         demo_repo = DemoRepository(self.db, business_type)
         photo_repo = PhotoRepository(self.db, business_type)
         enriched_repo = EnrichedDataRepository(self.db, business_type)
+        slug_repo = DemoSlugRepository(self.db)
 
         # Get all demos to find their output folders
         demos = demo_repo.get_all()
         for demo in demos:
             if demo.output_folder:
-                demo_path = self.config.demos_dir / demo.output_folder
+                demo_path = Path(demo.output_folder)  # output_folder is already full path
                 if demo_path.exists():
                     try:
                         shutil.rmtree(demo_path)
                     except Exception:
                         pass  # Ignore errors deleting files
 
+        # Clear demo references and enrichment flag from leads (so they know demos are gone and can be re-enriched)
+        leads_table = f"leads_{business_type}"
+        self.db.execute(f"UPDATE {leads_table} SET demo_id = NULL, demo_url = NULL, is_enriched = 0")
+        self.db.commit()
+
         # Delete all related records from database (order matters for foreign keys)
         demo_repo.delete_all()
         photo_repo.delete_all()
         enriched_repo.delete_all()
+
+        # Clear slugs for this business type
+        slug_repo.clear_for_business_type(business_type)
 
     def _sync_variants_with_filesystem(self):
         """
@@ -523,7 +464,7 @@ class Application:
             variant_repo = TemplateVariantRepository(self.db, bt.name)
             results = variant_repo.sync_with_filesystem(self.config.templates_dir)
 
-            total_changes = results['registered'] + results['removed'] + results['queue_cancelled'] + results.get('incomplete_queued', 0)
+            total_changes = results['registered'] + results['removed'] + results['queue_cancelled'] + results.get('incomplete_queued', 0) + results.get('in_use_reset', 0)
             if total_changes > 0:
                 parts = []
                 if results['registered'] > 0:
@@ -534,6 +475,8 @@ class Application:
                     parts.append(f"cancelled {results['queue_cancelled']} duplicate jobs")
                 if results.get('incomplete_queued', 0) > 0:
                     parts.append(f"queued {results['incomplete_queued']} incomplete for regen")
+                if results.get('in_use_reset', 0) > 0:
+                    parts.append(f"reset {results['in_use_reset']} stuck variants to available")
                 self.console.print(f"[dim]{bt.display_name}: {', '.join(parts)}[/dim]")
 
     def _ensure_minimum_variants_for_all_types(self, min_count: int = 10):
@@ -544,23 +487,25 @@ class Application:
         business_types = self.bt_repo.get_all()
 
         for bt in business_types:
-            # Count available variants
-            available = self.db.fetchone(f"""
+            # Count all non-retired variants (available + in_use)
+            total = self.db.fetchone(f"""
                 SELECT COUNT(*) as count FROM template_variants_{bt.name}
-                WHERE status = 'available'
+                WHERE status != 'retired'
             """)
-            available_count = available['count'] if available else 0
+            total_count = total['count'] if total else 0
 
-            # Early skip if we already have enough available
-            if available_count >= min_count:
+            # Early skip if we already have enough variants
+            if total_count >= min_count:
                 continue
+
+            available_count = total_count  # For display purposes
 
             # Count pending and in_progress jobs already in queue
             pending_count = queue_repo.get_pending_count(bt.name)
             in_progress_count = queue_repo.get_in_progress_count_for_type(bt.name)
 
-            # Total = available + pending + in_progress
-            total_expected = available_count + pending_count + in_progress_count
+            # Total = existing + pending + in_progress
+            total_expected = total_count + pending_count + in_progress_count
 
             if total_expected < min_count:
                 needed = min_count - total_expected

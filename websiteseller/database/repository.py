@@ -808,18 +808,31 @@ class TemplateVariantRepository:
         - Registers variant folders that exist but aren't in DB
         - Removes DB entries for variants whose folders don't exist
         - Cancels queue jobs for variants that already exist
+        - Resets any 'in_use' variants to 'available' (in_use is unused in current code)
 
         Args:
             templates_dir: Base templates directory (e.g., Path("templates"))
 
         Returns:
-            Dict with counts: {'registered': n, 'removed': n, 'queue_cancelled': n}
+            Dict with counts: {'registered': n, 'removed': n, 'queue_cancelled': n, 'in_use_reset': n}
         """
         from pathlib import Path
         from ..agents.claude_runner import validate_template
 
         business_dir = templates_dir / self.business_type
-        results = {'registered': 0, 'removed': 0, 'queue_cancelled': 0}
+        results = {'registered': 0, 'removed': 0, 'queue_cancelled': 0, 'in_use_reset': 0}
+
+        # Reset any 'in_use' variants to 'available'
+        # The 'in_use' status is a legacy artifact from old migration and is never
+        # actually set by current code (demo buffer worker uses mark_used() which
+        # only updates times_used/last_used_at, not status)
+        reset_result = self.db.execute(f"""
+            UPDATE {self.table}
+            SET status = 'available'
+            WHERE status = 'in_use'
+        """)
+        self.db.commit()
+        results['in_use_reset'] = reset_result.rowcount if reset_result else 0
 
         if not business_dir.exists():
             return results
@@ -829,7 +842,8 @@ class TemplateVariantRepository:
         disk_variants = set()  # Complete variants
         incomplete_variants = set()  # Has index.html but no completed.txt
         for folder in business_dir.iterdir():
-            if folder.is_dir() and folder.name.startswith('variant_'):
+            # Skip _retired variants (they're preserved but not active)
+            if folder.is_dir() and folder.name.startswith('variant_') and not folder.name.endswith('_retired'):
                 index_file = folder / "index.html"
                 completed_file = folder / "completed.txt"
                 if index_file.exists() and completed_file.exists():
@@ -847,7 +861,6 @@ class TemplateVariantRepository:
                 folder_path = business_dir / variant_name
                 is_valid, errors = validate_template(folder_path)
                 if is_valid:
-                    from ..database.models import TemplateVariant, VariantStatus
                     variant = TemplateVariant(
                         variant_name=variant_name,
                         folder_path=f"{self.business_type}/{variant_name}",
@@ -859,11 +872,21 @@ class TemplateVariantRepository:
         # Remove DB entries for variants that don't exist on disk
         for variant_name, variant in db_variants.items():
             if variant_name not in disk_variants:
-                # Only remove if not retired (retired variants may have been sold)
-                if variant.status != VariantStatus.RETIRED:
+                # Skip retired variants (they may have been sold)
+                if variant.status == VariantStatus.RETIRED:
+                    continue
+                # Skip _retired variants (legacy bad data from before the fix)
+                if variant_name.endswith('_retired'):
+                    continue
+                try:
+                    # Clear demo references first to avoid foreign key constraint
+                    demos_table = f"demos_{self.business_type}"
+                    self.db.execute(f"UPDATE {demos_table} SET template_variant_id = NULL WHERE template_variant_id = ?", (variant.id,))
                     self.db.execute(f"DELETE FROM {self.table} WHERE id = ?", (variant.id,))
                     self.db.commit()
                     results['removed'] += 1
+                except Exception:
+                    pass  # Skip if deletion fails
 
         # Cancel queue jobs for variants that already exist on disk
         # (they're either already registered or we just registered them above)
@@ -1097,6 +1120,57 @@ class DemoRepository:
               )
         """)
         return [row['lead_id'] for row in rows]
+
+
+class DemoSlugRepository:
+    """Repository for global demo slug operations (flat URL structure)."""
+
+    def __init__(self, db: DatabaseConnection):
+        self.db = db
+        self.table = "demo_slugs"
+
+    def get_all_slugs(self) -> set:
+        """Get all registered slugs as a set."""
+        rows = self.db.fetchall(f"SELECT slug FROM {self.table}")
+        return {row['slug'] for row in rows}
+
+    def register_slug(self, slug: str, business_type: str, lead_id: Optional[int] = None) -> bool:
+        """Register a new slug. Returns True if successful, False if slug already exists."""
+        try:
+            self.db.execute(f"""
+                INSERT INTO {self.table} (slug, business_type, lead_id)
+                VALUES (?, ?, ?)
+            """, (slug, business_type, lead_id))
+            self.db.commit()
+            return True
+        except Exception as e:
+            if "UNIQUE constraint failed" in str(e):
+                return False
+            raise
+
+    def unregister_slug(self, slug: str) -> bool:
+        """Remove a slug registration. Returns True if removed."""
+        result = self.db.execute(f"DELETE FROM {self.table} WHERE slug = ?", (slug,))
+        self.db.commit()
+        return result.rowcount > 0
+
+    def get_business_type(self, slug: str) -> Optional[str]:
+        """Get the business type that owns a slug."""
+        row = self.db.fetchone(f"SELECT business_type FROM {self.table} WHERE slug = ?", (slug,))
+        return row['business_type'] if row else None
+
+    def clear_for_business_type(self, business_type: str) -> int:
+        """Clear all slugs for a business type. Returns count deleted."""
+        result = self.db.fetchone(f"SELECT COUNT(*) as count FROM {self.table} WHERE business_type = ?", (business_type,))
+        count = result['count'] if result else 0
+        self.db.execute(f"DELETE FROM {self.table} WHERE business_type = ?", (business_type,))
+        self.db.commit()
+        return count
+
+    def get_slug_info(self, slug: str) -> Optional[dict]:
+        """Get full info for a slug (business_type, lead_id)."""
+        row = self.db.fetchone(f"SELECT * FROM {self.table} WHERE slug = ?", (slug,))
+        return dict(row) if row else None
 
 
 class PhotoRepository:

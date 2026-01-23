@@ -11,8 +11,21 @@ except ImportError:
     HAS_SLUGIFY = False
 
 
-def generate_slug(business_name: str, city: str, existing_slugs: Optional[set] = None) -> str:
-    """Generate a URL-friendly slug from business name and city."""
+def generate_slug(
+    business_name: str,
+    city: str,
+    existing_slugs: Optional[set] = None,
+    business_type: Optional[str] = None
+) -> str:
+    """
+    Generate a URL-friendly slug from business name and city.
+
+    Args:
+        business_name: The business name
+        city: The city name
+        existing_slugs: Set of already-used slugs to avoid collisions
+        business_type: If provided, used as suffix for collision resolution before UUID
+    """
     existing_slugs = existing_slugs or set()
     if HAS_SLUGIFY:
         base = slugify(f"{business_name} {city}", separator='-', lowercase=True)
@@ -23,7 +36,13 @@ def generate_slug(business_name: str, city: str, existing_slugs: Optional[set] =
     if base not in existing_slugs:
         return base
 
-    # Only add unique suffix if base slug already exists
+    # If collision and business_type provided, try {base}-{business_type}
+    if business_type:
+        typed_slug = f"{base}-{business_type}"
+        if typed_slug not in existing_slugs:
+            return typed_slug
+
+    # Fall back to UUID suffix
     while True:
         unique_id = uuid.uuid4().hex[:6]
         slug = f"{base}-{unique_id}"

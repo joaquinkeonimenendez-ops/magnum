@@ -108,6 +108,9 @@ def demo_buffer_worker(
 
                                     try:
                                         primary_demo = builder.build_demo(lead, active_variant, photos, enriched, demo_type='primary')
+                                        if primary_demo is None:
+                                            # Another worker is handling this lead - skip
+                                            continue
                                         demo_id = demo_repo.create(primary_demo)
                                         lead_repo.update_demo(lead.id, demo_id, primary_demo.local_url)
                                         variant_repo.mark_used(active_variant.id)
@@ -124,27 +127,33 @@ def demo_buffer_worker(
                                             logging.error(f"Failed to create primary demo for lead {lead.id}: {e}")
                                             primary_failed = True
 
-                                # Build backup demo if needed (only if primary didn't fail and backup variant exists)
-                                if not backup_demo and not primary_failed and backup_variant:
-                                    # Re-validate backup variant is still in queue
-                                    current_backup = variant_repo.get_next()
-                                    if not current_backup or current_backup.id != backup_variant.id:
-                                        # Backup variant changed, skip backup creation
-                                        logger.info(f"Backup variant rotated for lead {lead.id}, skipping backup")
-                                        continue
+                                # Build backup demo if needed (only if primary exists and backup variant exists)
+                                # Re-fetch primary_demo to get the one from DB if we just created it or another worker did
+                                if not primary_failed and backup_variant:
+                                    primary_demo = demo_repo.get_primary_for_lead(lead.id)
+                                    backup_demo = demo_repo.get_backup_for_lead(lead.id)
 
-                                    try:
-                                        backup_demo = builder.build_demo(lead, backup_variant, photos, enriched, demo_type='backup')
-                                        demo_repo.create(backup_demo)
-                                        variant_repo.mark_used(backup_variant.id)
-                                    except Exception as e:
-                                        # Handle duplicate key error gracefully (race condition between workers)
-                                        if "UNIQUE constraint" in str(e):
-                                            pass  # Another worker already created this demo
-                                        else:
-                                            # Log other errors
-                                            import logging
-                                            logging.error(f"Failed to create backup demo for lead {lead.id}: {e}")
+                                    if primary_demo and not backup_demo:
+                                        # Re-validate backup variant is still in queue
+                                        current_backup = variant_repo.get_next()
+                                        if not current_backup or current_backup.id != backup_variant.id:
+                                            # Backup variant changed, skip backup creation
+                                            logger.info(f"Backup variant rotated for lead {lead.id}, skipping backup")
+                                            continue
+
+                                        try:
+                                            backup_demo = builder.build_demo(lead, backup_variant, photos, enriched, demo_type='backup', primary_demo=primary_demo)
+                                            if backup_demo:
+                                                demo_repo.create(backup_demo)
+                                                variant_repo.mark_used(backup_variant.id)
+                                        except Exception as e:
+                                            # Handle duplicate key error gracefully (race condition between workers)
+                                            if "UNIQUE constraint" in str(e):
+                                                pass  # Another worker already created this demo
+                                            else:
+                                                # Log other errors
+                                                import logging
+                                                logging.error(f"Failed to create backup demo for lead {lead.id}: {e}")
                     else:
                         # Lead doesn't need enrichment, just build demos
                         photos = photo_repo.get_by_lead(lead.id)
@@ -161,6 +170,9 @@ def demo_buffer_worker(
 
                             try:
                                 primary_demo = builder.build_demo(lead, active_variant, photos, None, demo_type='primary')
+                                if primary_demo is None:
+                                    # Another worker is handling this lead - skip
+                                    continue
                                 demo_id = demo_repo.create(primary_demo)
                                 lead_repo.update_demo(lead.id, demo_id, primary_demo.local_url)
                                 variant_repo.mark_used(active_variant.id)
@@ -177,27 +189,33 @@ def demo_buffer_worker(
                                     logging.error(f"Failed to create primary demo for lead {lead.id}: {e}")
                                     primary_failed = True
 
-                        # Build backup demo if needed (only if primary didn't fail and backup variant exists)
-                        if not backup_demo and not primary_failed and backup_variant:
-                            # Re-validate backup variant is still in queue
-                            current_backup = variant_repo.get_next()
-                            if not current_backup or current_backup.id != backup_variant.id:
-                                # Backup variant changed, skip backup creation
-                                logger.info(f"Backup variant rotated for lead {lead.id}, skipping backup")
-                                continue
+                        # Build backup demo if needed (only if primary exists and backup variant exists)
+                        # Re-fetch primary_demo to get the one from DB if we just created it or another worker did
+                        if not primary_failed and backup_variant:
+                            primary_demo = demo_repo.get_primary_for_lead(lead.id)
+                            backup_demo = demo_repo.get_backup_for_lead(lead.id)
 
-                            try:
-                                backup_demo = builder.build_demo(lead, backup_variant, photos, None, demo_type='backup')
-                                demo_repo.create(backup_demo)
-                                variant_repo.mark_used(backup_variant.id)
-                            except Exception as e:
-                                # Handle duplicate key error gracefully (race condition between workers)
-                                if "UNIQUE constraint" in str(e):
-                                    pass  # Another worker already created this demo
-                                else:
-                                    # Log other errors
-                                    import logging
-                                    logging.error(f"Failed to create backup demo for lead {lead.id}: {e}")
+                            if primary_demo and not backup_demo:
+                                # Re-validate backup variant is still in queue
+                                current_backup = variant_repo.get_next()
+                                if not current_backup or current_backup.id != backup_variant.id:
+                                    # Backup variant changed, skip backup creation
+                                    logger.info(f"Backup variant rotated for lead {lead.id}, skipping backup")
+                                    continue
+
+                                try:
+                                    backup_demo = builder.build_demo(lead, backup_variant, photos, None, demo_type='backup', primary_demo=primary_demo)
+                                    if backup_demo:
+                                        demo_repo.create(backup_demo)
+                                        variant_repo.mark_used(backup_variant.id)
+                                except Exception as e:
+                                    # Handle duplicate key error gracefully (race condition between workers)
+                                    if "UNIQUE constraint" in str(e):
+                                        pass  # Another worker already created this demo
+                                    else:
+                                        # Log other errors
+                                        import logging
+                                        logging.error(f"Failed to create backup demo for lead {lead.id}: {e}")
 
         except:
             pass

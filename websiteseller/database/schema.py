@@ -108,6 +108,17 @@ class SchemaManager:
                 )
             """)
 
+            # Demo slugs - global slug registry for flat URL structure
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS demo_slugs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    slug TEXT UNIQUE NOT NULL,
+                    business_type TEXT NOT NULL,
+                    lead_id INTEGER,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
     def _create_default_business_types(self) -> None:
         """Create default business types if they don't exist."""
         for name, display_name in self.DEFAULT_BUSINESS_TYPES:

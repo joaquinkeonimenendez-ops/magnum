@@ -71,9 +71,24 @@ def on_sale(
     variant_id = primary_demo.template_variant_id
     logger.info(f"Sold variant ID: {variant_id}")
 
-    # 2. Retire the variant in database (no need to rename folder - status is enough)
+    # 2. Retire the variant in database and rename folder
     logger.info(f"Retiring variant {variant_id} for customer {customer_name}...")
+
+    # Get variant info before retiring (for folder rename)
+    variant = variant_repo.get_by_id(variant_id)
+
     variant_repo.retire_and_shift(variant_id, customer_name)
+
+    # Rename folder to add _retired suffix (don't touch database)
+    if variant and builder.templates_dir:
+        old_folder = builder.templates_dir / business_type / variant.variant_name
+        new_folder = builder.templates_dir / business_type / f"{variant.variant_name}_retired"
+        if old_folder.exists() and not new_folder.exists():
+            try:
+                old_folder.rename(new_folder)
+                logger.info(f"Renamed folder: {variant.variant_name} -> {variant.variant_name}_retired")
+            except Exception as e:
+                logger.warning(f"Failed to rename folder {variant.variant_name}: {e}")
 
     # 3. Delete primary demos for NON-SOLD leads (all unsold leads rotate together)
     # IMPORTANT: Exclude sold leads - their demos should be preserved
@@ -161,20 +176,28 @@ def on_sale(
                 if not target_lead:
                     continue
 
+                # Get the primary demo to reuse its folder
+                primary_demo = demo_repo.get_primary_for_lead(lid)
+                if not primary_demo:
+                    logger.warning(f"Lead {lid} has no primary demo, cannot create backup")
+                    continue
+
                 photos = photo_repo.get_by_lead(lid)
                 enriched = enriched_repo.get_by_lead(lid)
 
-                # Generate new backup demo
+                # Generate new backup demo (reuses primary's folder)
                 demo = builder.build_demo(
                     target_lead,
                     next_variant,
                     photos,
                     enriched,
-                    demo_type='backup'
+                    demo_type='backup',
+                    primary_demo=primary_demo
                 )
-                demo_repo.create(demo)
-                variant_repo.mark_used(next_variant.id)
-                logger.info(f"Generated new backup for {target_lead.business_name}")
+                if demo:
+                    demo_repo.create(demo)
+                    variant_repo.mark_used(next_variant.id)
+                    logger.info(f"Generated new backup for {target_lead.business_name}")
 
             except Exception as e:
                 logger.error(f"Failed to generate backup for lead {lid}: {e}")

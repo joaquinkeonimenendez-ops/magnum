@@ -15,7 +15,7 @@ import questionary
 from ..core.config import Config
 from ..database.connection import DatabaseConnection
 from ..database.schema import SchemaManager
-from ..database.repository import LeadRepository, BusinessTypeRepository, DemoRepository, PhotoRepository
+from ..database.repository import LeadRepository, BusinessTypeRepository, DemoRepository, PhotoRepository, DemoSlugRepository
 from ..database.models import BusinessType, LeadStatus
 from .components import create_header, clear_screen, create_stats_table
 
@@ -124,6 +124,14 @@ class MainMenu:
         else:
             cf_option = "Deploy to Cloudflare (not configured)"
 
+        # Check if we have a current variant
+        variant_option = "Edit variants"
+        if bt:
+            from .components import get_current_variant_name
+            current_variant_name = get_current_variant_name(self.db, bt.name)
+            if current_variant_name:
+                variant_option = f"Edit variants (current: {current_variant_name})"
+
         options = [
             "Start selling",
             "View follow-ups",
@@ -131,7 +139,8 @@ class MainMenu:
             "Switch business type",
             "Check for new leads",
             template_option,
-            "Manage variants",
+            variant_option,
+            "Manage variant generation",
             url_option,
             cf_option,
             "Clear data from business type",
@@ -176,12 +185,14 @@ class MainMenu:
         elif choice == '6':
             self._edit_master_template()
         elif choice == '7':
-            self._manage_variants()
+            self._edit_current_variant_menu()
         elif choice == '8':
-            self._update_demo_url()
+            self._manage_variants()
         elif choice == '9':
-            self._deploy_cloudflare()
+            self._update_demo_url()
         elif choice == '10':
+            self._deploy_cloudflare()
+        elif choice == '11':
             self._clear_data()
 
     def _start_selling(self):
@@ -410,7 +421,8 @@ class MainMenu:
                         if demo and demo.output_folder:
                             import subprocess
                             import os
-                            demo_path = self.config.demos_dir / demo.output_folder
+                            from pathlib import Path
+                            demo_path = Path(demo.output_folder)  # output_folder is already full path
                             if demo_path.exists():
                                 if os.name == 'nt':
                                     subprocess.Popen(['explorer', str(demo_path)])
@@ -463,11 +475,12 @@ class MainMenu:
             "View template in browser",
             "Regenerate - create a new template",
             "Edit with Codex - make changes to template",
+            "Edit with Claude - make changes to template",
             "Edit prompt - modify the generation prompt",
             "Delete template",
             "Confirm - save and continue",
         ]
-        selected = 5  # Default to Confirm
+        selected = 6  # Default to Confirm
         menu_size = len(options)
 
         while True:
@@ -503,7 +516,7 @@ class MainMenu:
                 selected = (selected - 1) % menu_size
             elif key == 'down':
                 selected = (selected + 1) % menu_size
-            elif key in ('1', '2', '3', '4', '5', '6'):
+            elif key in ('1', '2', '3', '4', '5', '6', '7'):
                 selected = int(key) - 1
             elif key == 'enter':
                 if selected == 0:
@@ -558,6 +571,25 @@ class MainMenu:
                     Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
                     continue
                 elif selected == 3:
+                    # Edit with Claude
+                    if os.name == 'nt':
+                        proc = subprocess.Popen(
+                            ["cmd", "/k", "claude", "--dangerously-skip-permissions"],
+                            cwd=str(master_dir),
+                            creationflags=subprocess.CREATE_NEW_CONSOLE
+                        )
+                    else:
+                        proc = subprocess.Popen(
+                            ["claude", "--dangerously-skip-permissions"],
+                            cwd=str(master_dir),
+                            start_new_session=True
+                        )
+                    self._spawned_processes.append(proc)
+                    self.console.print("[green]Opened Claude editor in new window[/green]")
+                    self.console.print()
+                    Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
+                    continue
+                elif selected == 4:
                     # Edit prompt - open PROMPT.txt in nano (new window)
                     from ..agents.claude_runner import ensure_prompt_file, get_prompt_file_path
                     ensure_prompt_file(bt.name, master_dir)
@@ -573,7 +605,7 @@ class MainMenu:
                     self.console.print()
                     self.console.print("[dim]Use Regenerate to apply the new prompt.[/dim]")
                     continue
-                elif selected == 4:
+                elif selected == 5:
                     # Delete template
                     if Confirm.ask("Delete the master template?", default=False):
                         for f in master_dir.iterdir():
@@ -591,7 +623,7 @@ class MainMenu:
                         Prompt.ask("Press Enter to continue")
                         return
                     continue
-                elif selected == 5:
+                elif selected == 6:
                     # Confirm - save template
                     from ..database.repository import SetupStatusRepository, VariantGenerationQueueRepository, TemplateVariantRepository
 
@@ -603,7 +635,9 @@ class MainMenu:
                     queue_repo = VariantGenerationQueueRepository(self.db)
                     variant_repo = TemplateVariantRepository(self.db, bt.name)
                     pending_jobs = queue_repo.get_pending_count(bt.name)
-                    existing_variants = variant_repo.count_available()
+                    # Count all non-retired variants (available + in_use)
+                    variant_stats = variant_repo.count_by_status()
+                    existing_variants = variant_stats.get('available', 0) + variant_stats.get('in_use', 0)
                     variant_count = 10
 
                     if existing_variants < variant_count and pending_jobs == 0:
@@ -636,9 +670,10 @@ class MainMenu:
         stats = queue_repo.get_stats(bt.name)
         pending = stats.get('pending', 0)
         in_progress = stats.get('in_progress', 0)
-        variant_count = variant_repo.count_available()  # Count only available variants
         variant_stats = variant_repo.count_by_status()
         retired_count = variant_stats.get('retired', 0)
+        # Count all non-retired variants (available + in_use)
+        variant_count = variant_stats.get('available', 0) + variant_stats.get('in_use', 0)
 
         # Check if workers are already running (via callback)
         workers_running = False
@@ -723,6 +758,372 @@ class MainMenu:
                     self._start_variant_workers_callback()
 
         Prompt.ask("\nPress Enter to continue")
+
+    def _edit_current_variant_menu(self):
+        """Browse and edit active variants (not retired)."""
+        from ..database.repository import TemplateVariantRepository
+        import re
+
+        bt = self.current_business_type
+        if not bt:
+            self.console.print("[red]No business type selected.[/red]")
+            Prompt.ask("Press Enter to continue")
+            return
+
+        variant_repo = TemplateVariantRepository(self.db, bt.name)
+
+        # Get all non-retired variants, sorted by variant number
+        all_variants = variant_repo.db.fetchall(f"""
+            SELECT * FROM template_variants_{bt.name}
+            WHERE status != 'retired'
+            ORDER BY variant_name
+        """)
+
+        if not all_variants:
+            self.console.print("[yellow]No variants available.[/yellow]")
+            self.console.print("[dim]Generate variants first using 'Manage variant generation'.[/dim]")
+            Prompt.ask("Press Enter to continue")
+            return
+
+        # Sort by variant number
+        def get_variant_num(row):
+            match = re.search(r'variant_(\d+)', row['variant_name'])
+            return int(match.group(1)) if match else 999
+        all_variants = sorted(all_variants, key=get_variant_num)
+
+        # Convert to TemplateVariant objects
+        from ..database.models import TemplateVariant
+        variants = [TemplateVariant.from_row(row) for row in all_variants]
+
+        # Get current and backup variant IDs
+        current_variant = variant_repo.get_active()
+        backup_variant = variant_repo.get_next()
+        current_id = current_variant.id if current_variant else None
+        backup_id = backup_variant.id if backup_variant else None
+
+        selected = 0
+        for i, v in enumerate(variants):
+            if v.id == current_id:
+                selected = i
+                break
+
+        while True:
+            clear_screen(self.console)
+            self._show_header()
+
+            self.console.print("[green]Edit Variants[/green]")
+            self.console.print("[dim]Select a variant to edit (↑/↓ to navigate, Enter to select, Esc to go back)[/dim]")
+            self.console.print()
+
+            # Build variant list
+            table = Table(show_header=False, box=None, padding=(0, 1))
+            table.add_column("", width=3)
+            table.add_column("Variant")
+            table.add_column("Status")
+
+            for i, v in enumerate(variants):
+                prefix = "→ " if i == selected else "  "
+                name = v.variant_name
+
+                # Add (current) or (backup) label
+                label = ""
+                if v.id == current_id:
+                    label = " [cyan](current)[/cyan]"
+                elif v.id == backup_id:
+                    label = " [yellow](backup)[/yellow]"
+
+                status = f"[dim]{v.status}[/dim]"
+
+                if i == selected:
+                    table.add_row(f"[black on bright_cyan]{prefix}[/black on bright_cyan]",
+                                  f"[black on bright_cyan]{name}[/black on bright_cyan]{label}",
+                                  status)
+                else:
+                    table.add_row(prefix, f"{name}{label}", status)
+
+            self.console.print(table)
+            self.console.print()
+
+            key = self._get_keypress()
+
+            if key == 'escape':
+                return
+            elif key == 'up':
+                selected = (selected - 1) % len(variants)
+            elif key == 'down':
+                selected = (selected + 1) % len(variants)
+            elif key == 'enter':
+                self._edit_current_variant(bt.name, variants[selected])
+
+    def _edit_current_variant(self, business_type: str, variant):
+        """Edit the current variant - view, edit, or refresh demos."""
+        import webbrowser
+        from ..database.repository import DemoRepository, TemplateVariantRepository
+        from ..database.models import LeadStatus
+
+        variant_dir = self.config.templates_dir / business_type / variant.variant_name
+
+        if not variant_dir.exists():
+            self.console.print(f"[red]Variant folder not found: {variant_dir}[/red]")
+            Prompt.ask("Press Enter to continue")
+            return
+
+        options = [
+            "View variant in browser",
+            "Edit with Codex",
+            "Edit with Claude",
+            "Refresh demo sites",
+            "Deploy to webserver",
+            "Back",
+        ]
+        selected = 0
+        menu_size = len(options)
+
+        while True:
+            clear_screen(self.console)
+            self._show_header()
+
+            self.console.print(f"[green]Editing variant:[/green] {variant.variant_name}")
+            self.console.print(f"[dim]Path: {variant_dir}[/dim]")
+            self.console.print()
+
+            # Build menu table
+            table = Table(show_header=False, box=None, padding=(0, 1))
+            table.add_column("Key", width=5)
+            table.add_column("Action")
+
+            for i, opt in enumerate(options):
+                num = i + 1
+                if i == selected:
+                    table.add_row(f"[black on bright_cyan]\\[{num}][/black on bright_cyan]", f"[black on bright_cyan]{opt}[/black on bright_cyan]")
+                else:
+                    table.add_row(f"[cyan]\\[{num}][/cyan]", f"{opt}")
+
+            self.console.print(table)
+            self.console.print()
+            self.console.print("[dim]↑/↓ to move, Enter to select, Esc to go back[/dim]")
+
+            key = self._get_keypress()
+
+            if key == 'escape':
+                return
+            elif key == 'up':
+                selected = (selected - 1) % menu_size
+            elif key == 'down':
+                selected = (selected + 1) % menu_size
+            elif key in ('1', '2', '3', '4', '5', '6'):
+                selected = int(key) - 1
+            elif key == 'enter':
+                if selected == 0:
+                    # View variant in browser
+                    index_path = variant_dir / "index.html"
+                    if index_path.exists():
+                        webbrowser.open(f"file://{index_path}")
+                        self.console.print("[dim]Opened variant in browser.[/dim]")
+                    else:
+                        self.console.print("[red]index.html not found[/red]")
+                    continue
+                elif selected == 1:
+                    # Edit with Codex (--yolo flag)
+                    if os.name == 'nt':
+                        proc = subprocess.Popen(
+                            ["cmd", "/k", "codex", "--yolo"],
+                            cwd=str(variant_dir),
+                            creationflags=subprocess.CREATE_NEW_CONSOLE
+                        )
+                    else:
+                        proc = subprocess.Popen(
+                            ["codex", "--yolo"],
+                            cwd=str(variant_dir),
+                            start_new_session=True
+                        )
+                    self._spawned_processes.append(proc)
+                    self.console.print("[green]Opened Codex editor in new window (yolo mode)[/green]")
+                    self.console.print()
+                    Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
+                    continue
+                elif selected == 2:
+                    # Edit with Claude (--dangerously-skip-permissions flag)
+                    if os.name == 'nt':
+                        proc = subprocess.Popen(
+                            ["cmd", "/k", "claude", "--dangerously-skip-permissions"],
+                            cwd=str(variant_dir),
+                            creationflags=subprocess.CREATE_NEW_CONSOLE
+                        )
+                    else:
+                        proc = subprocess.Popen(
+                            ["claude", "--dangerously-skip-permissions"],
+                            cwd=str(variant_dir),
+                            start_new_session=True
+                        )
+                    self._spawned_processes.append(proc)
+                    self.console.print("[green]Opened Claude editor in new window[/green]")
+                    self.console.print()
+                    Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
+                    continue
+                elif selected == 3:
+                    # Refresh demo sites - recreate all non-sold demo index.html files
+                    self._refresh_demo_sites(business_type, variant)
+                    continue
+                elif selected == 4:
+                    # Deploy to webserver (Cloudflare) - quick deploy
+                    self._quick_deploy_cloudflare()
+                    continue
+                elif selected == 5:
+                    # Back
+                    return
+
+    def _refresh_demo_sites(self, business_type: str, variant):
+        """Delete non-sold demos so they get regenerated. Preserves sold demos."""
+        import shutil
+        from ..database.repository import DemoRepository
+
+        self.console.print()
+        self.console.print("[cyan]Deleting non-sold demos...[/cyan]")
+
+        demo_repo = DemoRepository(self.db, business_type)
+        slug_repo = DemoSlugRepository(self.db)
+        leads_table = f"leads_{business_type}"
+        demos_table = f"demos_{business_type}"
+        variants_table = f"template_variants_{business_type}"
+
+        # Get demos for non-sold leads only
+        non_sold_demos = self.db.fetchall(f"""
+            SELECT d.* FROM {demos_table} d
+            LEFT JOIN {leads_table} l ON d.lead_id = l.id
+            WHERE l.status != 'sold' OR l.id IS NULL
+        """)
+
+        deleted = 0
+        variant_ids_to_return = set()
+
+        for row in non_sold_demos:
+            demo_id = row['id']
+            output_folder = row['output_folder']
+            lead_id = row['lead_id']
+            variant_id = row['template_variant_id']
+            slug = row['slug']
+
+            try:
+                # Track variant to return to pool
+                if variant_id:
+                    variant_ids_to_return.add(variant_id)
+
+                # Delete demo folder (output_folder is already full path)
+                demo_path = Path(output_folder)
+                if demo_path.exists():
+                    shutil.rmtree(demo_path)
+
+                # Unregister slug from registry
+                if slug:
+                    base_slug = slug.replace('-backup', '')
+                    slug_repo.unregister_slug(base_slug)
+
+                # Delete demo from DB
+                self.db.execute(f"DELETE FROM {demos_table} WHERE id = ?", (demo_id,))
+
+                # Clear demo reference from lead
+                if lead_id:
+                    self.db.execute(f"UPDATE {leads_table} SET demo_id = NULL, demo_url = NULL WHERE id = ?", (lead_id,))
+
+                deleted += 1
+            except Exception as e:
+                self.console.print(f"[red]Error deleting {output_folder}: {e}[/red]")
+
+        # Return variants to available pool (only if they're in_use and no longer assigned to any demo)
+        for variant_id in variant_ids_to_return:
+            # Check if this variant is still used by any remaining demo
+            still_used = self.db.fetchone(f"""
+                SELECT id FROM {demos_table} WHERE template_variant_id = ?
+            """, (variant_id,))
+            if not still_used:
+                self.db.execute(f"""
+                    UPDATE {variants_table}
+                    SET status = 'available', assigned_demo_id = NULL
+                    WHERE id = ? AND status = 'in_use'
+                """, (variant_id,))
+
+        self.db.commit()
+
+        # Count sold demos that were preserved
+        sold_demos = self.db.fetchone(f"""
+            SELECT COUNT(*) as count FROM {demos_table} d
+            JOIN {leads_table} l ON d.lead_id = l.id
+            WHERE l.status = 'sold'
+        """)
+        skipped = sold_demos['count'] if sold_demos else 0
+
+        self.console.print()
+        self.console.print(f"[green]Deleted {deleted} demo(s)[/green]")
+        if skipped > 0:
+            self.console.print(f"[yellow]Preserved {skipped} sold demo(s)[/yellow]")
+        self.console.print("[cyan]Demos will regenerate if daemons are active[/cyan]")
+
+        Prompt.ask("\nPress Enter to continue")
+
+    def _quick_deploy_cloudflare(self):
+        """Quick deploy to Cloudflare without menu."""
+        from ..deploy.cloudflare import CloudflareDeployer
+
+        self.console.print()
+
+        # Check if project is configured
+        if not self.config.cloudflare_project:
+            self.console.print("[red]Cloudflare not configured. Use main menu Deploy option first.[/red]")
+            Prompt.ask("\nPress Enter to continue")
+            return
+
+        self.console.print("[cyan]Deploying to Cloudflare Pages...[/cyan]")
+        self.console.print("[dim]This may take a minute...[/dim]")
+
+        deployer = CloudflareDeployer(
+            project_name=self.config.cloudflare_project,
+            output_dir=self.config.demos_dir
+        )
+        result = deployer.deploy()
+
+        self.console.print()
+        if result.success:
+            self.console.print(f"[green]Deployed successfully![/green]")
+            self.console.print(f"[cyan]URL:[/cyan] {result.url}")
+        else:
+            self.console.print(f"[red]Deploy failed:[/red] {result.message}")
+
+        Prompt.ask("\nPress Enter to continue")
+
+    def _reset_cloudflare_project(self):
+        """Reset Cloudflare project and redeploy landing pages."""
+        from ..deploy.cloudflare import CloudflareDeployer
+
+        self.console.print()
+        self.console.print("[cyan]Resetting Cloudflare project...[/cyan]")
+        self.console.print("[dim]This will delete all deployed content and redeploy the landing pages.[/dim]")
+
+        deployer = CloudflareDeployer(
+            project_name=self.config.cloudflare_project,
+            output_dir=self.config.demos_dir
+        )
+
+        # Step 1: Reset the project
+        self.console.print("[dim]Deleting and recreating project...[/dim]")
+        result = deployer.reset_project()
+
+        if not result.success:
+            self.console.print(f"[red]Reset failed:[/red] {result.message}")
+            return
+
+        self.console.print("[green]Project reset.[/green]")
+
+        # Step 2: Redeploy to restore index.html and 404.html
+        self.console.print("[dim]Redeploying landing pages...[/dim]")
+        result = deployer.deploy()
+
+        if result.success:
+            self.console.print(f"[green]Landing pages restored![/green]")
+            self.console.print(f"[cyan]URL:[/cyan] {result.url}")
+        else:
+            self.console.print(f"[yellow]Warning: Landing pages not deployed:[/yellow] {result.message}")
+            self.console.print("[dim]Use 'Deploy to Cloudflare' from the main menu to deploy manually.[/dim]")
 
     def _update_demo_url(self):
         """Update the demo URL override."""
@@ -913,10 +1314,40 @@ class MainMenu:
         master_dir = self.config.templates_dir / bt.name / "_master"
 
         # Check for orphaned demo folders on disk (not tracked in database)
-        output_dir = self.config.demos_dir / bt.name
+        # With flat URL structure, scan entire output/ and filter by business_type via slug registry
+        slug_repo = DemoSlugRepository(self.db)
+        output_dir = self.config.demos_dir
         orphan_demo_folders = []
         if output_dir.exists():
-            orphan_demo_folders = [d for d in output_dir.iterdir() if d.is_dir()]
+            # Get all demo slugs currently in the database for this business type
+            demos_table = f"demos_{bt.name}"
+            known_slugs = set()
+            try:
+                rows = self.db.fetchall(f"SELECT slug FROM {demos_table}")
+                known_slugs = {row['slug'] for row in rows}
+            except:
+                pass
+
+            for d in output_dir.iterdir():
+                if d.is_dir():
+                    # Skip special files like index.html, 404.html at root
+                    folder_name = d.name
+                    # Check if this folder belongs to current business type via slug registry
+                    owner_type = slug_repo.get_business_type(folder_name)
+                    if owner_type == bt.name:
+                        # This folder belongs to current business type
+                        # Check if it's tracked in demos table (remove -backup suffix for comparison)
+                        base_slug = folder_name.replace('-backup', '')
+                        if base_slug not in known_slugs and folder_name not in known_slugs:
+                            orphan_demo_folders.append(d)
+                    elif owner_type is None:
+                        # Not in slug registry - could be legacy folder from old structure
+                        # Check if it looks like a demo folder (has index.html)
+                        if (d / "index.html").exists():
+                            # Legacy orphan - not in registry, so we don't know who owns it
+                            # Only add if it starts with buffer-{bt.name} (buffer demos)
+                            if folder_name.startswith(f"buffer-{bt.name}"):
+                                orphan_demo_folders.append(d)
 
         # Check if there's anything to clear
         if total == 0 and not has_variants and not master_dir.exists() and len(orphan_demo_folders) == 0:
@@ -926,12 +1357,12 @@ class MainMenu:
 
         # --- LEADS ---
         demos_were_deleted = False
-        if total > 0:
-            demo_repo = DemoRepository(self.db, bt.name)
-            photo_repo = PhotoRepository(self.db, bt.name)
-            demo_count = demo_repo.count_all()
-            photo_count = photo_repo.count_all()
+        demo_repo = DemoRepository(self.db, bt.name)
+        photo_repo = PhotoRepository(self.db, bt.name)
+        demo_count = demo_repo.count_all()
+        photo_count = photo_repo.count_all()
 
+        if total > 0:
             self.console.print(f"\n[cyan]Leads:[/cyan] {total} leads, {demo_count} demos, {photo_count} photos")
             if Confirm.ask("Delete all leads and websites?", default=False):
                 if self._clear_demos_callback:
@@ -942,35 +1373,46 @@ class MainMenu:
                 lead_repo.delete_all()
                 self.console.print(f"[green]Cleared leads and websites.[/green]")
                 demos_were_deleted = True
+                # Update counts after deletion
+                demo_count = 0
+                photo_count = 0
+                orphan_demo_folders = []
         elif len(orphan_demo_folders) > 0:
             # Orphaned demo folders exist on disk but not in database
             self.console.print(f"\n[cyan]Orphaned demo folders:[/cyan] {len(orphan_demo_folders)} folders on disk (not in database)")
             if Confirm.ask("Delete orphaned demo folders?", default=False):
                 for folder in orphan_demo_folders:
-                    try:
-                        shutil.rmtree(folder)
-                    except Exception as e:
-                        self.console.print(f"[red]Failed to delete {folder.name}: {e}[/red]")
+                    if folder.exists():
+                        try:
+                            shutil.rmtree(folder)
+                            # Also unregister from slug registry
+                            slug_repo.unregister_slug(folder.name)
+                        except Exception as e:
+                            self.console.print(f"[red]Failed to delete {folder.name}: {e}[/red]")
                 self.console.print(f"[green]Cleared orphaned demo folders.[/green]")
                 demos_were_deleted = True
+                orphan_demo_folders = []
         else:
             self.console.print(f"\n[yellow]No lead data to clear for {bt.display_name}.[/yellow]")
 
-        # --- CLOUDFLARE CLEANUP ---
-        if demos_were_deleted and self.config.cloudflare_project:
-            self.console.print(f"\n[cyan]Cloudflare:[/cyan] Project '{self.config.cloudflare_project}' may still have old demo sites")
-            if Confirm.ask("Also clear demos from Cloudflare?", default=True):
-                from ..deploy.cloudflare import CloudflareDeployer
-                self.console.print("[dim]Resetting Cloudflare project (this deletes and recreates it)...[/dim]")
-                deployer = CloudflareDeployer(
-                    project_name=self.config.cloudflare_project,
-                    output_dir=self.config.demos_dir
-                )
-                result = deployer.reset_project()
-                if result.success:
-                    self.console.print(f"[green]Cloudflare project reset successfully.[/green]")
-                else:
-                    self.console.print(f"[red]Cloudflare reset failed: {result.message}[/red]")
+        # --- DEMO SITES ONLY (keep leads) ---
+        if not demos_were_deleted and (demo_count > 0 or len(orphan_demo_folders) > 0):
+            self.console.print(f"\n[cyan]Demo sites:[/cyan] {demo_count} demos, {photo_count} photos, {len(orphan_demo_folders)} orphan folders")
+            if Confirm.ask("Clear demo sites only (keeps leads)?", default=False):
+                if self._clear_demos_callback:
+                    self._clear_demos_callback(bt.name)
+                # Also delete orphan folders (check exists - some may have been deleted by _clear_demos_callback)
+                for folder in orphan_demo_folders:
+                    if folder.exists():
+                        try:
+                            shutil.rmtree(folder)
+                            # Also unregister from slug registry
+                            slug_repo.unregister_slug(folder.name)
+                        except Exception as e:
+                            self.console.print(f"[red]Failed to delete {folder.name}: {e}[/red]")
+                self.console.print(f"[green]Cleared demo sites (leads preserved).[/green]")
+                self.console.print("[cyan]Remember to reset the Cloudflare project to see changes live.[/cyan]")
+                demos_were_deleted = True
 
         # --- RETIRED VARIANTS (ask before delete) ---
         retired_count = variant_repo.db.fetchone(f"""
@@ -1001,10 +1443,16 @@ class MainMenu:
                 setup_repo.db.commit()
                 self.console.print(f"[green]Deleted master template.[/green]")
 
+        # --- CLOUDFLARE PROJECT ---
+        if self.config.cloudflare_project:
+            self.console.print(f"\n[cyan]Cloudflare project:[/cyan] {self.config.cloudflare_project}")
+            if Confirm.ask("Reset Cloudflare project (deletes all deployed content)?", default=False):
+                self._reset_cloudflare_project()
+
         Prompt.ask("\nPress Enter to continue")
 
     def _delete_variants(self, business_type: str, variant_folders: list, variant_repo, queue_repo):
-        """Delete all variants - folders, database records, and queue jobs."""
+        """Delete all variants - folders, database records, queue jobs, and demo sites."""
         import shutil
         import time
         from ..database.repository import SetupStatusRepository
@@ -1051,13 +1499,38 @@ class MainMenu:
         )
         setup_repo.db.commit()
 
+        # Also clear demo sites when variants are deleted
+        if self._clear_demos_callback:
+            self._clear_demos_callback(business_type)
+            self.console.print(f"[green]Cleared demo sites[/green]")
+
         self.console.print(f"[green]Deleted {deleted_folders} variant folders[/green]")
         self.console.print(f"[green]Deleted {deleted_db} variants from database[/green]")
         self.console.print(f"[green]Deleted {deleted_queue} queued jobs[/green]")
 
     def _unretire_variants(self, business_type: str, variant_repo):
-        """Unretire all variants - just update status in database."""
-        # Update database - just change status back to available
+        """Unretire all variants - update database and rename folders back."""
+        # Get retired variants before updating (for folder rename)
+        retired_variants = variant_repo.db.fetchall(f"""
+            SELECT variant_name FROM template_variants_{business_type}
+            WHERE status = 'retired'
+        """)
+
+        # Rename folders back (remove _retired suffix)
+        templates_dir = self.config.templates_dir / business_type
+        renamed_count = 0
+        for row in retired_variants:
+            variant_name = row['variant_name']
+            retired_folder = templates_dir / f"{variant_name}_retired"
+            original_folder = templates_dir / variant_name
+            if retired_folder.exists() and not original_folder.exists():
+                try:
+                    retired_folder.rename(original_folder)
+                    renamed_count += 1
+                except Exception as e:
+                    self.console.print(f"[yellow]Failed to rename {variant_name}_retired: {e}[/yellow]")
+
+        # Update database - change status back to available
         variant_repo.db.execute(f"""
             UPDATE template_variants_{business_type}
             SET status = 'available',
@@ -1072,7 +1545,9 @@ class MainMenu:
         assigned_count = variant_repo.reassign_queue_positions()
 
         self.console.print(f"[green]Unretired all variants in database[/green]")
-        self.console.print(f"[green]Assigned {assigned_count} variants to queue positions 1-5[/green]")
+        if renamed_count > 0:
+            self.console.print(f"[green]Renamed {renamed_count} folder(s) back to original names[/green]")
+        self.console.print(f"[green]Assigned {assigned_count} variants to queue positions 1-10[/green]")
 
     def _switch_business_type(self):
         """Switch to a different business type or create a new one."""
@@ -1409,7 +1884,7 @@ class MainMenu:
         self._check_payment_mismatches()
 
         selected = 0
-        menu_size = 10
+        menu_size = 11
         esc_pressed = False
 
         while True:
