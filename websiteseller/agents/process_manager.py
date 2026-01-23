@@ -156,6 +156,7 @@ def run_claude_with_tracking(
     manager = get_process_manager()
 
     # Use Popen for tracking
+    # Use UTF-8 encoding explicitly to handle Claude's output on Windows
     proc = subprocess.Popen(
         cmd,
         shell=True,
@@ -163,6 +164,8 @@ def run_claude_with_tracking(
         stderr=subprocess.PIPE,
         stdin=subprocess.PIPE if input_text else None,
         text=True,
+        encoding='utf-8',
+        errors='replace',
         cwd=cwd,
     )
 

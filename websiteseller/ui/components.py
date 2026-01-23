@@ -1,5 +1,7 @@
 """Reusable UI components for terminal interface."""
 
+from typing import Optional
+
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
@@ -7,6 +9,14 @@ from rich.text import Text
 from rich import box
 
 from ..database.models import Lead, LeadStatus
+
+
+def get_current_variant_name(db, business_type: str) -> Optional[str]:
+    """Get the name of the current variant (queue_position=1)."""
+    from ..database.repository import TemplateVariantRepository
+    variant_repo = TemplateVariantRepository(db, business_type)
+    current = variant_repo.get_active()
+    return current.variant_name if current else None
 
 
 def create_header(business_type: str) -> Panel:
@@ -106,14 +116,14 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
     if has_demo:
         shortcuts = [
             ("O", "Open Demo", "white"),
-            ("V", "View Google Maps", "bright_yellow"),
+            ("G", "Google Maps Listing", "bright_yellow"),
             ("S", "Sold", "green"),
             ("R", "Rejected", "red"),
             ("I", "Ignored", "grey62"),
             ("L", "Later/Follow-up", "blue"),
             ("P", "Push lead info", "cyan"),
             ("A", "Agent CLI", "purple"),
-            ("G", "reGenerate Variant", "yellow"),
+            ("V", "Variant Regeneration", "yellow"),
             ("D", "Deploy to webserver", "bright_blue"),
         ]
         for i, (key, action, color) in enumerate(shortcuts):
@@ -124,7 +134,7 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
     elif position <= 10:
         # Generating (buffer positions 1-10) - can still view Google Maps
         shortcuts = [
-            ("V", "View Google Maps", "bright_yellow"),
+            ("G", "Google Maps Listing", "bright_yellow"),
         ]
         for i, (key, action, color) in enumerate(shortcuts):
             if i == selected:
@@ -135,7 +145,7 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
     else:
         # Queued (positions 11+) - can move to top or view Google Maps
         shortcuts = [
-            ("V", "View Google Maps", "bright_yellow"),
+            ("G", "Google Maps Listing", "bright_yellow"),
             ("M", "Move to Queue #1", "yellow"),
         ]
         for i, (key, action, color) in enumerate(shortcuts):

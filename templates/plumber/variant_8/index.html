@@ -3,28 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="{{ business_name }} - Professional plumbing services in {{ city }}. 24/7 emergency repairs, drain cleaning, water heaters & more. Call {{ phone }} today!">
+    <meta name="description" content="{{ business_name }} - Professional plumbing services in {{ city }}. 24/7 emergency repairs, drain cleaning, pipe repair & more. Call {{ phone }} today!">
     <title>{{ business_name }} | Professional Plumber in {{ city }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Crimson+Text:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary-color: #1b4332;
-            --secondary-color: #2d6a4f;
-            --accent-color: #ffd60a;
-            --dark-color: #081c15;
-            --light-color: #f7fdf9;
-            --gray-100: #f8f9f5;
-            --gray-200: #e8f5e8;
-            --gray-300: #c3d9c3;
-            --gray-400: #95bc95;
-            --gray-500: #6a9f6a;
-            --gray-600: #52734d;
-            --gray-700: #3a5d35;
-            --success-color: #40916c;
-            --gradient-primary: linear-gradient(135deg, var(--primary-color) 0%, #2d6a4f 100%);
-            --gradient-accent: linear-gradient(135deg, var(--accent-color) 0%, #ffb700 100%);
+            --primary-color: #1e3a5f;
+            --secondary-color: #0ea5e9;
+            --accent-color: #f97316;
+            --dark-color: #0f172a;
+            --light-color: #f8fafc;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-300: #cbd5e1;
+            --gray-400: #94a3b8;
+            --gray-500: #64748b;
+            --gray-600: #475569;
+            --gray-700: #334155;
+            --success-color: #22c55e;
+            --gradient-primary: linear-gradient(135deg, var(--primary-color) 0%, #2d5a8a 100%);
+            --gradient-accent: linear-gradient(135deg, var(--accent-color) 0%, #fb923c 100%);
             --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
             --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
             --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
@@ -47,8 +47,8 @@
         }
 
         body {
-            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            line-height: 1.65;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
             color: var(--gray-700);
             background-color: var(--light-color);
         }
@@ -172,30 +172,25 @@
             align-items: center;
             justify-content: center;
             gap: 0.5rem;
-            padding: 1rem 2rem;
-            font-size: 1rem;
-            font-weight: 700;
-            border-radius: var(--radius-lg);
+            padding: 0.75rem 1.5rem;
+            font-size: 0.938rem;
+            font-weight: 600;
+            border-radius: var(--radius-md);
             border: none;
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: all 0.2s ease;
             text-decoration: none;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            position: relative;
-            overflow: hidden;
         }
 
         .btn-primary {
             background: var(--gradient-accent);
-            color: var(--dark-color);
-            box-shadow: 0 6px 20px rgba(255, 214, 10, 0.4);
+            color: white;
+            box-shadow: 0 4px 14px rgba(249, 115, 22, 0.35);
         }
 
         .btn-primary:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 25px rgba(255, 214, 10, 0.6);
-            background: linear-gradient(135deg, #ffb700, var(--accent-color));
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(249, 115, 22, 0.45);
         }
 
         .btn-secondary {
@@ -267,7 +262,7 @@
         .hero-overlay {
             position: absolute;
             inset: 0;
-            background: linear-gradient(135deg, rgba(8, 28, 21, 0.95) 0%, rgba(27, 67, 50, 0.88) 50%, rgba(45, 106, 79, 0.75) 100%);
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 58, 95, 0.85) 50%, rgba(14, 165, 233, 0.75) 100%);
         }
 
         .hero-content {
@@ -280,18 +275,15 @@
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
-            padding: 0.75rem 1.25rem;
-            background: linear-gradient(135deg, var(--accent-color), #ffb700);
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.15);
             backdrop-filter: blur(10px);
-            border-radius: 12px;
-            color: var(--dark-color);
+            border-radius: 50px;
+            color: white;
             font-size: 0.875rem;
-            font-weight: 600;
+            font-weight: 500;
             margin-bottom: 1.5rem;
-            border: none;
-            box-shadow: 0 4px 20px rgba(255, 214, 10, 0.3);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
         }
 
         .hero-badge svg {
@@ -301,18 +293,17 @@
         }
 
         .hero-title {
-            font-family: 'Crimson Text', serif;
-            font-size: clamp(2.8rem, 6.5vw, 5rem);
-            font-weight: 900;
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 700;
             color: white;
-            line-height: 1.05;
+            line-height: 1.1;
             margin-bottom: 1.5rem;
-            letter-spacing: -0.03em;
-            text-shadow: 2px 4px 12px rgba(0, 0, 0, 0.4);
+            letter-spacing: -0.02em;
         }
 
         .hero-title span {
-            color: var(--accent-color);
+            color: var(--secondary-color);
         }
 
         .hero-subtitle {
@@ -480,7 +471,7 @@
         }
 
         .section-title {
-            font-family: 'Crimson Text', serif;
+            font-family: 'Playfair Display', serif;
             font-size: clamp(2rem, 4vw, 2.75rem);
             font-weight: 700;
             color: var(--dark-color);
@@ -633,7 +624,7 @@
         }
 
         .about-content h2 {
-            font-family: 'Crimson Text', serif;
+            font-family: 'Playfair Display', serif;
             font-size: clamp(2rem, 4vw, 2.75rem);
             font-weight: 700;
             color: var(--dark-color);
@@ -869,7 +860,7 @@
         }
 
         .areas-text h2 {
-            font-family: 'Crimson Text', serif;
+            font-family: 'Playfair Display', serif;
             font-size: clamp(2rem, 4vw, 2.5rem);
             color: var(--dark-color);
             margin-bottom: 1rem;
@@ -958,7 +949,7 @@
         }
 
         .contact-info h2 {
-            font-family: 'Crimson Text', serif;
+            font-family: 'Playfair Display', serif;
             font-size: clamp(2rem, 4vw, 2.5rem);
             color: var(--dark-color);
             margin-bottom: 1rem;
@@ -1102,7 +1093,7 @@
         }
 
         .cta-content h2 {
-            font-family: 'Crimson Text', serif;
+            font-family: 'Playfair Display', serif;
             font-size: clamp(2rem, 4vw, 3rem);
             color: white;
             margin-bottom: 1rem;
@@ -1380,6 +1371,7 @@
     </style>
 </head>
 <body>
+    <div style="background: red; color: white; font-size: 48px; font-weight: bold; text-align: center; padding: 20px;">DEBUG: VARIANT_8</div>
     <!-- Header -->
     <header class="header" id="header">
         <div class="header-container">
@@ -1425,7 +1417,7 @@
     <!-- Hero Section -->
     <section id="hero">
         <div class="hero-bg">
-            <img src="https://images.unsplash.com/photo-1562330265-87c52b4afdd8?w=1920&q=80" alt="Professional plumbing services">
+            <img src="https://images.unsplash.com/photo-1581244277943-fe4a9c777189?w=1920&q=80" alt="Professional plumbing services">
             <div class="hero-overlay"></div>
         </div>
         <div class="container">
@@ -1434,10 +1426,10 @@
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    Certified & Bonded Experts
+                    Licensed & Insured Professionals
                 </div>
                 <h1 class="hero-title">{{ business_name }}</h1>
-                <p class="hero-subtitle">{% if description %}{{ description }}{% else %}Premier plumbing solutions in {{ city }}. Professional, dependable service for homes and businesses. Round-the-clock emergency assistance available.{% endif %}</p>
+                <p class="hero-subtitle">{% if description %}{{ description }}{% else %}Your trusted plumbing experts in {{ city }}. Fast, reliable service for all your residential and commercial plumbing needs. Available 24/7 for emergencies.{% endif %}</p>
                 <div class="hero-cta">
                     <a href="tel:{{ phone_formatted }}" class="btn btn-primary btn-lg">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="20" height="20">
@@ -1446,7 +1438,7 @@
                         Call {{ phone }}
                     </a>
                     <a href="#contact" class="btn btn-outline" style="border-color: white; color: white;">
-                        Request Quote
+                        Get Free Estimate
                     </a>
                 </div>
                 <div class="hero-features">
@@ -1454,13 +1446,13 @@
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
-                        <span>Round-the-Clock Service</span>
+                        <span>24/7 Emergency Service</span>
                     </div>
                     <div class="hero-feature">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
-                        <span>Complimentary Quotes</span>
+                        <span>Free Estimates</span>
                     </div>
                     <div class="hero-feature">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1517,13 +1509,13 @@
         <div class="container">
             <div class="section-header">
                 <span class="section-label">Our Services</span>
-                <h2 class="section-title">Expert Plumbing Excellence</h2>
-                <p class="section-description">Comprehensive plumbing solutions from quick fixes to complete system installations. Quality craftsmanship delivered with precision.</p>
+                <h2 class="section-title">Professional Plumbing Solutions</h2>
+                <p class="section-description">From minor repairs to major installations, we handle all your plumbing needs with expertise and care.</p>
             </div>
             <div class="services-grid">
                 <div class="service-card">
                     <div class="service-image">
-                        <img src="https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=600&q=80" alt="Emergency plumbing repair">
+                        <img src="https://images.unsplash.com/photo-1585704032915-c3400ca199e7?w=600&q=80" alt="Emergency plumbing repair">
                         <div class="service-icon">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -1531,13 +1523,13 @@
                         </div>
                     </div>
                     <div class="service-content">
-                        <h3 class="service-title">Crisis Response</h3>
-                        <p class="service-description">Round-the-clock emergency plumbing for burst pipes, severe leaks, and critical failures. Immediate response when disaster strikes.</p>
+                        <h3 class="service-title">Emergency Repairs</h3>
+                        <p class="service-description">24/7 emergency plumbing services for burst pipes, major leaks, and urgent repairs. We're always ready when you need us most.</p>
                     </div>
                 </div>
                 <div class="service-card">
                     <div class="service-image">
-                        <img src="https://images.unsplash.com/photo-1585704032915-c3400ca199e7?w=600&q=80" alt="Drain cleaning service">
+                        <img src="https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=600&q=80" alt="Drain cleaning service">
                         <div class="service-icon">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
@@ -1545,51 +1537,8 @@
                         </div>
                     </div>
                     <div class="service-content">
-                        <h3 class="service-title">Flow Restoration</h3>
-                        <p class="service-description">Expert drain clearing and blockage elimination using cutting-edge equipment. Restore proper flow and prevent recurring issues.</p>
-                    </div>
-                </div>
-                <div class="service-card">
-                    <div class="service-image">
-                        <img src="https://images.unsplash.com/photo-1562438668-bcf0ca6578f0?w=600&q=80" alt="Water heater installation">
-                        <div class="service-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
-                            </svg>
-                        </div>
-                    </div>
-                    <div class="service-content">
-                        <h3 class="service-title">Water Heaters</h3>
-                        <p class="service-description">Installation, repair, and maintenance of traditional and tankless water heaters. Get reliable hot water year-round.</p>
-                    </div>
-                </div>
-                <div class="service-card">
-                    <div class="service-image">
-                        <img src="https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=600&q=80" alt="Bathroom plumbing">
-                        <div class="service-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                            </svg>
-                        </div>
-                    </div>
-                    <div class="service-content">
-                        <h3 class="service-title">Bathroom Plumbing</h3>
-                        <p class="service-description">Complete bathroom plumbing services including fixture installation, toilet repairs, and shower/tub maintenance.</p>
-                    </div>
-                </div>
-                <div class="service-card">
-                    <div class="service-image">
-                        <img src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=600&q=80" alt="Kitchen plumbing">
-                        <div class="service-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                            </svg>
-                        </div>
-                    </div>
-                    <div class="service-content">
-                        <h3 class="service-title">Kitchen Plumbing</h3>
-                        <p class="service-description">Expert kitchen plumbing for sinks, garbage disposals, dishwasher connections, and faucet installations.</p>
+                        <h3 class="service-title">Drain Cleaning</h3>
+                        <p class="service-description">Professional drain cleaning and clog removal. We use advanced equipment to clear stubborn blockages and prevent future problems.</p>
                     </div>
                 </div>
                 <div class="service-card">
@@ -1746,7 +1695,7 @@
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
                     </div>
-                    <p class="testimonial-text">They replaced our old water heater with a new tankless system. The installer explained everything clearly and the work was done perfectly. Highly recommend!</p>
+                    <p class="testimonial-text">They replaced our old pipes with a new PEX system. The installer explained everything clearly and the work was done perfectly. Highly recommend!</p>
                     <div class="testimonial-author">
                         <div class="testimonial-avatar">SR</div>
                         <div>
@@ -1972,9 +1921,6 @@
                                 <option value="">Select a service...</option>
                                 <option value="emergency">Emergency Repair</option>
                                 <option value="drain">Drain Cleaning</option>
-                                <option value="water-heater">Water Heater</option>
-                                <option value="bathroom">Bathroom Plumbing</option>
-                                <option value="kitchen">Kitchen Plumbing</option>
                                 <option value="pipe">Pipe Repair</option>
                                 <option value="other">Other</option>
                             </select>

@@ -59,6 +59,50 @@ def variant_generation_worker(
                     queue_repo.fail_job(job.id, f"Master template directory does not exist: {master_dir}")
                     continue
 
+                # Check if variant already exists and is valid
+                variant_dir = templates_dir / job.business_type / job.variant_name
+                variant_repo = TemplateVariantRepository(db, job.business_type)
+                existing_variant = variant_repo.get_by_name(job.variant_name)
+
+                if existing_variant:
+                    # Already registered in DB - just complete the job
+                    logger.info(f"Variant {job.variant_name} already registered, skipping generation")
+                    queue_repo.complete_job(job.id)
+                    continue
+
+                # Check if variant folder exists
+                if variant_dir.exists():
+                    completed_file = variant_dir / "completed.txt"
+                    index_file = variant_dir / "index.html"
+
+                    if index_file.exists() and completed_file.exists():
+                        # Folder is complete - validate and register it
+                        from ..agents.claude_runner import validate_template
+                        is_valid, errors = validate_template(variant_dir)
+                        if is_valid:
+                            logger.info(f"Variant {job.variant_name} exists on disk, registering without regenerating")
+                            relative_path = f"{job.business_type}/{job.variant_name}"
+                            variant = TemplateVariant(
+                                variant_name=job.variant_name,
+                                folder_path=relative_path,
+                                status=VariantStatus.AVAILABLE,
+                            )
+                            variant_repo.create(variant)
+                            variant_repo.reassign_queue_positions()
+                            setup_repo.increment_variants_completed(job.business_type)
+                            queue_repo.complete_job(job.id)
+                            continue
+                        else:
+                            # Invalid template on disk - delete and regenerate
+                            logger.warning(f"Variant {job.variant_name} on disk is invalid ({errors}), regenerating")
+                            import shutil
+                            shutil.rmtree(variant_dir)
+                    else:
+                        # Incomplete variant (no completed.txt) - delete and regenerate
+                        logger.warning(f"Variant {job.variant_name} incomplete (missing completed.txt), regenerating")
+                        import shutil
+                        shutil.rmtree(variant_dir)
+
                 # Generate the variant
                 success, variant_path, message = generate_variant(
                     business_type=job.business_type,
@@ -120,8 +164,8 @@ def variant_generation_worker(
 class VariantGeneratorManager:
     """Manages multiple variant generation worker threads."""
 
-    DEFAULT_WORKER_COUNT = 5
-    STAGGER_DELAY = 5.0  # Seconds between worker startups
+    DEFAULT_WORKER_COUNT = 10
+    STAGGER_DELAY = 2.0  # Seconds between worker startups
 
     def __init__(
         self,

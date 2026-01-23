@@ -171,7 +171,7 @@ class SalesMode:
         # Get available variants count (all non-retired variants)
         available_variants = self.variant_repo.db.fetchone(f"""
             SELECT COUNT(*) as count FROM template_variants_{self.business_type.name}
-            WHERE status = 'available'
+            WHERE status != 'retired'
         """)
         variant_count = available_variants['count'] if available_variants else 0
 
@@ -241,23 +241,25 @@ class SalesMode:
 
         queue_repo = VariantGenerationQueueRepository(self.db)
 
-        # Count available variants
-        available = self.db.fetchone(f"""
+        # Count all non-retired variants (available + in_use)
+        total = self.db.fetchone(f"""
             SELECT COUNT(*) as count FROM template_variants_{self.business_type.name}
-            WHERE status = 'available'
+            WHERE status != 'retired'
         """)
-        available_count = available['count'] if available else 0
+        total_count = total['count'] if total else 0
 
-        # Early exit if we already have enough available
-        if available_count >= min_count:
+        # Early exit if we already have enough variants
+        if total_count >= min_count:
             return
+
+        available_count = total_count  # For display purposes
 
         # Count pending/in_progress jobs already in queue for THIS business type
         pending_count = queue_repo.get_pending_count(self.business_type.name)
         in_progress_count = queue_repo.get_in_progress_count_for_type(self.business_type.name)
 
-        # Total expected = available + pending + in_progress
-        total_expected = available_count + pending_count + in_progress_count
+        # Total expected = existing + pending + in_progress
+        total_expected = total_count + pending_count + in_progress_count
 
         if total_expected < min_count:
             needed = min_count - total_expected
@@ -670,14 +672,14 @@ class SalesMode:
             return choice != 'escape'
 
         # Letter keys select the action (don't execute)
-        key_to_action = {'o': 0, 'v': 1, 's': 2, 'r': 3, 'i': 4, 'l': 5, 'p': 6, 'a': 7, 'g': 8, 'd': 9}
+        key_to_action = {'o': 0, 'g': 1, 's': 2, 'r': 3, 'i': 4, 'l': 5, 'p': 6, 'a': 7, 'v': 8, 'd': 9}
         if self.current_lead.demo_url and choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True
         elif not self.current_lead.demo_url:
-            # No demo yet - V for Google Maps, M for move to queue (if queued)
-            if choice == 'v':
-                self.selected_action = 0  # V is first option when no demo
+            # No demo yet - G for Google Maps, M for move to queue (if queued)
+            if choice == 'g':
+                self.selected_action = 0  # G is first option when no demo
                 return True
             elif self.current_position > 10 and choice == 'm':
                 self.selected_action = 1  # M is second option when queued
@@ -826,10 +828,10 @@ class FollowUpMode:
         if current_variant:
             table.add_row("Using variant:", f"[yellow]{current_variant['variant_name']}[/yellow]")
 
-        # Show available variants count
+        # Show available variants count (all non-retired)
         available_variants = self.variant_repo.db.fetchone(f"""
             SELECT COUNT(*) as count FROM template_variants_{self.business_type.name}
-            WHERE status = 'available'
+            WHERE status != 'retired'
         """)
         variant_count = available_variants['count'] if available_variants else 0
 
@@ -856,7 +858,7 @@ class FollowUpMode:
 
         shortcuts = [
             ("O", "Open Demo", "white"),
-            ("V", "View Google Maps", "bright_yellow"),
+            ("G", "Google Maps Listing", "bright_yellow"),
             ("S", "Sold", "green"),
             ("R", "Rejected", "red"),
             ("I", "Ignored", "grey62"),
@@ -1075,7 +1077,7 @@ class FollowUpMode:
             return choice != 'escape'
 
         # Letter keys select the action (don't execute)
-        key_to_action = {'o': 0, 'v': 1, 's': 2, 'r': 3, 'i': 4, 'a': 5, 'd': 6}
+        key_to_action = {'o': 0, 'g': 1, 's': 2, 'r': 3, 'i': 4, 'a': 5, 'd': 6}
         if choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True

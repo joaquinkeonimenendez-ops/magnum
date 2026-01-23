@@ -102,8 +102,8 @@ class VariantManager:
         if not self.variants_path.exists():
             return variants
         for item in self.variants_path.iterdir():
-            # Skip _master directory
-            if item.is_dir() and item.name != "_master":
+            # Skip _master directory and _retired variants
+            if item.is_dir() and item.name != "_master" and not item.name.endswith("_retired"):
                 template_file = item / "index.html"
                 completed_file = item / "completed.txt"
                 # Only include variants that have both index.html AND completed.txt
