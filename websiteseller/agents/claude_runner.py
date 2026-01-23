@@ -257,8 +257,17 @@ Always do BOTH steps if possible. Use insights from design articles AND real bus
 
 VISUAL DESIGN PRIORITY:
 - Make this template VISUALLY APPEALING - it needs to impress business owners at first glance
-- Use a LARGE hero image or background that fills the viewport (use placeholder from unsplash or picsum)
+- Use a LARGE hero image or background that fills the viewport
 - Include high-quality placeholder images throughout (services, about section, gallery)
+
+PLACEHOLDER IMAGES - CRITICAL:
+- DO NOT guess or make up image URLs - they will 404
+- For EVERY image you add, use WebFetch to verify the URL actually returns an image (HTTP 200)
+- If WebFetch fails, TRY A DIFFERENT IMAGE URL and verify again - keep trying until you find one that works
+- If you cannot find a working image for a non-hero section after 3 attempts, DELETE THAT SECTION entirely
+- EXCEPTION: The hero background image is REQUIRED - keep trying until you find a working hero image
+- Common sources: Unsplash (https://images.unsplash.com/photo-[ID]?w=1200), Picsum (https://picsum.photos/1200/800)
+- DO NOT include any image URL unless verified with WebFetch
 - Modern, clean aesthetic with plenty of whitespace
 - Eye-catching call-to-action buttons
 - Professional color scheme that conveys trust and expertise
@@ -545,6 +554,31 @@ CRITICAL REQUIREMENTS - DO NOT SKIP:
 1. Keep ALL existing Jinja2 placeholders with their EXACT variable names unchanged. You can move them around, but don't remove or rename any variables. For example, if the template uses {{ hours }}, keep it as {{ hours }} - do NOT rename it to {{ schedule }} or any other name.
 2. Keep these required section IDs: id="hero", id="services", id="contact" - these MUST exist in the HTML.
 3. DO NOT use any Jinja2 filters that are not standard built-ins. NEVER use filters like |split, |regex_replace, or any custom filters - they DO NOT EXIST and will crash the template. Only use basic filters like |default, |length, |lower, |upper, |title, |trim, |safe, |int, |float, |round, |join, |first, |last.
+4. KEEP THE HERO BACKGROUND IMAGE - The hero section MUST have a large, full-width background image. You can swap the image URL for a different one (use Unsplash/Picsum), but DO NOT remove the background image altogether.
+
+⚠️ CRITICAL - READ THIS CAREFULLY ⚠️
+The #hero CSS selector must have NO background property at all - no background-color, no background gradient, NOTHING. The background image comes from .hero-bg img, and .hero-overlay provides a semi-transparent overlay. If you add ANY background to #hero itself, it will completely hide the image. DO NOT DO THIS:
+   #hero {{ background: linear-gradient(...); }}  ← WRONG! This hides the image!
+   #hero {{ background: var(--color); }}  ← WRONG! This hides the image!
+   #hero {{ background-color: anything; }}  ← WRONG! This hides the image!
+The #hero section should only have: position, min-height, display, padding, etc. NO BACKGROUND.
+
+⚠️ SWAP OUT ALL PLACEHOLDER IMAGES ⚠️
+You MUST change every placeholder image URL (Unsplash, Picsum, etc.) to different ones. No two variants should share the same stock images. This is essential for making variants look distinct.
+
+⚠️ IMAGE VERIFICATION IS MANDATORY - DO NOT SKIP ⚠️
+1. DO NOT guess or make up image URLs - they will 404
+2. For EVERY image you add, use WebFetch to verify the URL actually returns an image (HTTP 200)
+3. If WebFetch fails or returns an error, TRY A DIFFERENT IMAGE URL and verify again
+4. Keep trying different images until you find one that works
+5. If you absolutely cannot find a working image for a section after 3 attempts, DELETE THAT ENTIRE SECTION from the HTML (remove the whole <section> block)
+6. EXCEPTION: The hero background image is REQUIRED and cannot be deleted - keep trying until you find a working hero image
+
+Common working image sources:
+- https://images.unsplash.com/photo-[ID]?w=1200 (search Unsplash for relevant photos)
+- https://picsum.photos/1200/800 (random placeholder)
+
+DO NOT include any image URL in the final HTML unless you have verified it loads successfully with WebFetch.
 
 MAKE IT UNIQUE - change:
 - Colors, fonts, typography
@@ -554,9 +588,8 @@ MAKE IT UNIQUE - change:
 - Content arrangement (move elements around)
 - CSS styling and animations
 - Rephrase text chunks (headings, descriptions, calls-to-action) to sound different while keeping the same meaning
-- Swap out placeholder images (use different Unsplash/Picsum URLs or different search terms)
 
-IMPORTANT: Make sure no elements overlap or cover each other. If using a fixed/sticky navbar, add appropriate padding-top to the body or main content so the navbar doesn't cover the hero section or other elements.
+IMPORTANT: Make sure no elements overlap or cover each other. If using a fixed/sticky navbar, calculate the exact height of the navbar and set padding-top to EXACTLY that value - no more, no less. Too little padding causes overlap, too much creates ugly blank space. Match the padding precisely to the navbar height.
 
 The goal is that no two variants look like the same website, but they ARE the same in terms of function.
 
