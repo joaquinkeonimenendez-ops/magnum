@@ -187,10 +187,11 @@ class BusinessTypeSetup:
                     console.print("[yellow]Please fix the issues and try again, or regenerate.[/yellow]")
                     return False
 
-                # Template generated and validated - create AGENTS.md for future editing
-                agents_md_path = master_dir / "AGENTS.md"
-                agents_md_content = get_agents_md_content(business_type)
-                agents_md_path.write_text(agents_md_content, encoding='utf-8')
+                # Template generated and validated - create guidance files for future editing
+                # AGENTS.md for Codex, CLAUDE.md for Claude
+                guidance_content = get_agents_md_content(business_type)
+                (master_dir / "AGENTS.md").write_text(guidance_content, encoding='utf-8')
+                (master_dir / "CLAUDE.md").write_text(guidance_content, encoding='utf-8')
 
                 # Template generated - ask user what to do next
                 console.print(f"[green]✓ Master template validated successfully![/green]")
