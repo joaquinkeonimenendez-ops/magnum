@@ -106,14 +106,14 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
     if has_demo:
         shortcuts = [
             ("O", "Open Demo", "white"),
-            ("G", "View Google Maps", "bright_yellow"),
+            ("V", "View Google Maps", "bright_yellow"),
             ("S", "Sold", "green"),
             ("R", "Rejected", "red"),
             ("I", "Ignored", "grey62"),
             ("L", "Later/Follow-up", "blue"),
             ("P", "Push lead info", "cyan"),
             ("A", "Agent CLI", "purple"),
-            ("V", "Variant Regenerate", "yellow"),
+            ("G", "reGenerate Variant", "yellow"),
             ("D", "Deploy to webserver", "bright_blue"),
         ]
         for i, (key, action, color) in enumerate(shortcuts):

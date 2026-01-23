@@ -656,7 +656,7 @@ class SalesMode:
             return choice != 'escape'
 
         # Letter keys select the action (don't execute)
-        key_to_action = {'o': 0, 'g': 1, 's': 2, 'r': 3, 'i': 4, 'l': 5, 'p': 6, 'a': 7, 'v': 8, 'd': 9}
+        key_to_action = {'o': 0, 'v': 1, 's': 2, 'r': 3, 'i': 4, 'l': 5, 'p': 6, 'a': 7, 'g': 8, 'd': 9}
         if self.current_lead.demo_url and choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True
@@ -837,7 +837,7 @@ class FollowUpMode:
 
         shortcuts = [
             ("O", "Open Demo", "white"),
-            ("G", "View Google Maps", "bright_yellow"),
+            ("V", "View Google Maps", "bright_yellow"),
             ("S", "Sold", "green"),
             ("R", "Rejected", "red"),
             ("I", "Ignored", "grey62"),
@@ -1047,7 +1047,7 @@ class FollowUpMode:
             return choice != 'escape'
 
         # Letter keys select the action (don't execute)
-        key_to_action = {'o': 0, 'g': 1, 's': 2, 'r': 3, 'i': 4, 'a': 5, 'd': 6}
+        key_to_action = {'o': 0, 'v': 1, 's': 2, 'r': 3, 'i': 4, 'a': 5, 'd': 6}
         if choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True
