@@ -597,9 +597,12 @@ class SalesMode:
     def _get_action_count(self) -> int:
         """Get the number of available actions based on current state."""
         if self.current_lead and self.current_lead.demo_url:
-            return 9  # O, S, R, I, L, P, A, V, D
-        elif self.current_position > 10:
-            return 1  # M only
+            return 10  # O, V, S, R, I, L, P, A, G, D
+        elif self.current_lead and not self.current_lead.demo_url:
+            if self.current_position > 10:
+                return 2  # V, M (queued)
+            else:
+                return 1  # V only (generating)
         return 0
 
     def _execute_selected_action(self):
@@ -607,9 +610,11 @@ class SalesMode:
         if not self.current_lead:
             return
 
-        # If no demo yet, only M action available for queued positions
+        # If no demo yet: V (Google Maps) always available, M (move) for queued
         if not self.current_lead.demo_url:
-            if self.current_position > 10 and self.selected_action == 0:
+            if self.selected_action == 0:
+                self._handle_view_google_maps()
+            elif self.current_position > 10 and self.selected_action == 1:
                 self._boost_lead_priority()
                 self.console.print("[green]Lead moved to queue position 1.[/green]")
             return
@@ -669,9 +674,14 @@ class SalesMode:
         if self.current_lead.demo_url and choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True
-        elif not self.current_lead.demo_url and self.current_position > 10 and choice == 'm':
-            self.selected_action = 0
-            return True
+        elif not self.current_lead.demo_url:
+            # No demo yet - V for Google Maps, M for move to queue (if queued)
+            if choice == 'v':
+                self.selected_action = 0  # V is first option when no demo
+                return True
+            elif self.current_position > 10 and choice == 'm':
+                self.selected_action = 1  # M is second option when queued
+                return True
 
         # Enter executes selected action
         if choice == 'enter':

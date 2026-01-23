@@ -122,14 +122,27 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
             else:
                 table.add_row(f"[{color}]\\[{key}][/{color}]", f"[{color}]{action}[/{color}]")
     elif position <= 10:
-        # Generating (buffer positions 1-10)
+        # Generating (buffer positions 1-10) - can still view Google Maps
+        shortcuts = [
+            ("V", "View Google Maps", "bright_yellow"),
+        ]
+        for i, (key, action, color) in enumerate(shortcuts):
+            if i == selected:
+                table.add_row(f"[black on bright_cyan]\\[{key}][/black on bright_cyan]", f"[black on bright_cyan]{action}[/black on bright_cyan]")
+            else:
+                table.add_row(f"[{color}]\\[{key}][/{color}]", f"[{color}]{action}[/{color}]")
         table.add_row("", "[dim]Wait for demosite to finish generating[/dim]")
     else:
-        # Queued (positions 11+)
-        if selected == 0:
-            table.add_row("[black on bright_cyan]\\[M][/black on bright_cyan]", "[black on bright_cyan] Move to Queue #1 [/black on bright_cyan]")
-        else:
-            table.add_row("[yellow]\\[M][/yellow]", "[yellow]Move to Queue #1[/yellow]")
+        # Queued (positions 11+) - can move to top or view Google Maps
+        shortcuts = [
+            ("V", "View Google Maps", "bright_yellow"),
+            ("M", "Move to Queue #1", "yellow"),
+        ]
+        for i, (key, action, color) in enumerate(shortcuts):
+            if i == selected:
+                table.add_row(f"[black on bright_cyan]\\[{key}][/black on bright_cyan]", f"[black on bright_cyan]{action}[/black on bright_cyan]")
+            else:
+                table.add_row(f"[{color}]\\[{key}][/{color}]", f"[{color}]{action}[/{color}]")
 
     return Panel(table, title="Actions (↑/↓ select, Enter confirm)", box=box.ROUNDED, padding=(0, 1))
 
