@@ -357,8 +357,17 @@ class SalesMode:
     def _handle_view_google_maps(self):
         """Open Google Maps listing in browser."""
         if self.current_lead.google_maps_url:
+            import re
+            url = self.current_lead.google_maps_url
+            # Force English language by replacing hl= parameter
+            if 'hl=' in url:
+                url = re.sub(r'hl=[a-z]{2}(-[A-Z]{2})?', 'hl=en', url)
+            elif '?' in url:
+                url += '&hl=en'
+            else:
+                url += '?hl=en'
             self.console.print(f"[cyan]Opening Google Maps listing[/cyan]")
-            webbrowser.open(self.current_lead.google_maps_url)
+            webbrowser.open(url)
         else:
             self.console.print("[yellow]No Google Maps URL available for this lead.[/yellow]")
 
@@ -915,8 +924,17 @@ class FollowUpMode:
     def _handle_view_google_maps(self):
         """Open Google Maps listing in browser."""
         if self.current_lead.google_maps_url:
+            import re
+            url = self.current_lead.google_maps_url
+            # Force English language by replacing hl= parameter
+            if 'hl=' in url:
+                url = re.sub(r'hl=[a-z]{2}(-[A-Z]{2})?', 'hl=en', url)
+            elif '?' in url:
+                url += '&hl=en'
+            else:
+                url += '?hl=en'
             self.console.print(f"[cyan]Opening Google Maps listing[/cyan]")
-            webbrowser.open(self.current_lead.google_maps_url)
+            webbrowser.open(url)
         else:
             self.console.print("[yellow]No Google Maps URL available for this lead.[/yellow]")
 
