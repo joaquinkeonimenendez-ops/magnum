@@ -465,8 +465,16 @@ Create a unique visual redesign of index.html. Be creative with:
 
 HERO SECTION REQUIREMENTS:
 - You MUST replace the current hero background image with a DIFFERENT relevant placeholder image
-- Do NOT obstruct or cover the hero background image with other elements
-- The hero should remain visually impactful with the background image clearly visible
+- The hero background image MUST be clearly visible - this is critical for visual impact
+- DO NOT hallucinate or guess image URLs - use WebFetch to verify the image actually loads (HTTP 200)
+- If the image fails to load, try a different URL until you find one that works
+- Common sources: Unsplash (https://images.unsplash.com/photo-[ID]?w=1920), Picsum (https://picsum.photos/1920/1080)
+
+DO NOT OBSTRUCT THE HERO BACKGROUND IMAGE:
+- NEVER add a solid background or background-color to #hero - this completely blocks the image
+- NEVER add opacity to .hero-bg img - the image must remain at full opacity
+- Keep .hero-overlay opacity reasonable (max 0.7-0.8) so the background image shows through
+- The overlay is for text readability, not for hiding the image
 
 REQUIRED - DO NOT REMOVE:
 These Jinja2 variables MUST remain in the template:
