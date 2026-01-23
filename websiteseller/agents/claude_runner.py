@@ -5,107 +5,10 @@ import logging
 import re
 from pathlib import Path
 from typing import Optional, List, Tuple
-from dataclasses import dataclass
 
 from .process_manager import run_claude_with_tracking
 
 logger = logging.getLogger(__name__)
-
-
-@dataclass
-class VariantStyle:
-    """Defines a visual style for template variants."""
-    name: str
-    description: str
-    primary_color: str
-    secondary_color: str
-    accent_color: str
-    style_keywords: List[str]
-
-
-# 10 predefined style variations
-VARIANT_STYLES: List[VariantStyle] = [
-    VariantStyle(
-        name="modern_blue",
-        description="Clean modern design with professional blue tones",
-        primary_color="#1e40af",
-        secondary_color="#3b82f6",
-        accent_color="#60a5fa",
-        style_keywords=["modern", "clean", "professional", "minimalist"],
-    ),
-    VariantStyle(
-        name="warm_earth",
-        description="Warm earthy tones with rustic appeal",
-        primary_color="#92400e",
-        secondary_color="#d97706",
-        accent_color="#fbbf24",
-        style_keywords=["warm", "earthy", "rustic", "traditional"],
-    ),
-    VariantStyle(
-        name="fresh_green",
-        description="Fresh green color scheme suggesting growth and trust",
-        primary_color="#166534",
-        secondary_color="#22c55e",
-        accent_color="#86efac",
-        style_keywords=["fresh", "natural", "trustworthy", "eco-friendly"],
-    ),
-    VariantStyle(
-        name="bold_red",
-        description="Bold red design conveying energy and urgency",
-        primary_color="#991b1b",
-        secondary_color="#dc2626",
-        accent_color="#f87171",
-        style_keywords=["bold", "energetic", "urgent", "powerful"],
-    ),
-    VariantStyle(
-        name="elegant_purple",
-        description="Elegant purple tones suggesting quality and expertise",
-        primary_color="#581c87",
-        secondary_color="#9333ea",
-        accent_color="#c084fc",
-        style_keywords=["elegant", "premium", "expert", "sophisticated"],
-    ),
-    VariantStyle(
-        name="industrial_gray",
-        description="Industrial gray scheme for a solid, reliable feel",
-        primary_color="#374151",
-        secondary_color="#6b7280",
-        accent_color="#9ca3af",
-        style_keywords=["industrial", "solid", "reliable", "professional"],
-    ),
-    VariantStyle(
-        name="ocean_teal",
-        description="Calming ocean teal colors for a refreshing look",
-        primary_color="#0d9488",
-        secondary_color="#14b8a6",
-        accent_color="#5eead4",
-        style_keywords=["calming", "refreshing", "modern", "tech"],
-    ),
-    VariantStyle(
-        name="sunset_orange",
-        description="Vibrant sunset orange for an energetic presence",
-        primary_color="#c2410c",
-        secondary_color="#ea580c",
-        accent_color="#fb923c",
-        style_keywords=["vibrant", "energetic", "warm", "inviting"],
-    ),
-    VariantStyle(
-        name="midnight_dark",
-        description="Dark mode design with deep blues and contrast",
-        primary_color="#1e293b",
-        secondary_color="#334155",
-        accent_color="#64748b",
-        style_keywords=["dark", "modern", "sleek", "contrast"],
-    ),
-    VariantStyle(
-        name="classic_navy",
-        description="Classic navy blue for timeless professionalism",
-        primary_color="#1e3a5f",
-        secondary_color="#2563eb",
-        accent_color="#93c5fd",
-        style_keywords=["classic", "timeless", "professional", "trusted"],
-    ),
-]
 
 
 # Required Jinja2 variables that must be present in templates
@@ -543,67 +446,67 @@ def generate_variant(
     if master_css.exists():
         shutil.copy2(master_css, variant_dir / "style.css")
 
-    prompt = f"""Edit the index.html file to create a visually unique variant based on the master template.
+    display_name = business_type.replace("_", " ").title()
 
-CREATE YOUR OWN UNIQUE STYLE:
-- This template is for a {business_type} business - keep your design choices appropriate for that industry and its customers
-- Pick your own color scheme (primary, secondary, accent colors)
-- Choose a design direction (modern, classic, bold, minimal, playful, professional, etc.)
+    prompt = f"""Transform this {display_name} website template into a visually distinct variant.
 
-CRITICAL REQUIREMENTS - DO NOT SKIP:
-1. Keep ALL existing Jinja2 placeholders with their EXACT variable names unchanged. You can move them around, but don't remove or rename any variables. For example, if the template uses {{ hours }}, keep it as {{ hours }} - do NOT rename it to {{ schedule }} or any other name.
-2. Keep these required section IDs: id="hero", id="services", id="contact" - these MUST exist in the HTML.
-3. DO NOT use any Jinja2 filters that are not standard built-ins. NEVER use filters like |split, |regex_replace, or any custom filters - they DO NOT EXIST and will crash the template. Only use basic filters like |default, |length, |lower, |upper, |title, |trim, |safe, |int, |float, |round, |join, |first, |last.
-4. KEEP THE HERO BACKGROUND IMAGE - The hero section MUST have a large, full-width background image. You can swap the image URL for a different one (use Unsplash/Picsum), but DO NOT remove the background image altogether.
+BUSINESS CONTEXT:
+This is a template for {display_name} businesses. Your design choices (colors, typography, imagery) should match the vibe and professionalism expected in this industry.
 
-⚠️ CRITICAL - READ THIS CAREFULLY ⚠️
-The #hero CSS selector must have NO background property at all - no background-color, no background gradient, NOTHING. The background image comes from .hero-bg img, and .hero-overlay provides a semi-transparent overlay. If you add ANY background to #hero itself, it will completely hide the image. DO NOT DO THIS:
-   #hero {{ background: linear-gradient(...); }}  ← WRONG! This hides the image!
-   #hero {{ background: var(--color); }}  ← WRONG! This hides the image!
-   #hero {{ background-color: anything; }}  ← WRONG! This hides the image!
-The #hero section should only have: position, min-height, display, padding, etc. NO BACKGROUND.
+YOUR TASK:
+Create a unique visual redesign of index.html. Be creative with:
+- Color scheme (pick colors that fit the {display_name} industry vibe)
+- Typography (fonts, sizes, weights)
+- Spacing, shadows, gradients, borders
+- Button styles and hover effects
+- Layout tweaks (text alignment, element positioning, card styles)
+- You may add new sections using the optional Jinja2 variables listed below
 
-⚠️ SWAP OUT ALL PLACEHOLDER IMAGES ⚠️
-You MUST change every placeholder image URL (Unsplash, Picsum, etc.) to different ones. No two variants should share the same stock images. This is essential for making variants look distinct.
+HERO SECTION REQUIREMENTS:
+- You MUST replace the current hero background image with a DIFFERENT relevant placeholder image
+- Do NOT obstruct or cover the hero background image with other elements
+- The hero should remain visually impactful with the background image clearly visible
 
-⚠️ IMAGE VERIFICATION IS MANDATORY - DO NOT SKIP ⚠️
-1. DO NOT guess or make up image URLs - they will 404
-2. For EVERY image you add, use WebFetch to verify the URL actually returns an image (HTTP 200)
-3. If WebFetch fails or returns an error, TRY A DIFFERENT IMAGE URL and verify again
-4. Keep trying different images until you find one that works
-5. If you absolutely cannot find a working image for a section after 3 attempts, DELETE THAT ENTIRE SECTION from the HTML (remove the whole <section> block)
-6. EXCEPTION: The hero background image is REQUIRED and cannot be deleted - keep trying until you find a working hero image
+REQUIRED - DO NOT REMOVE:
+These Jinja2 variables MUST remain in the template:
+- {{{{ business_name }}}}
+- {{{{ city }}}}
+- {{{{ phone }}}}
 
-Common working image sources:
-- https://images.unsplash.com/photo-[ID]?w=1200 (search Unsplash for relevant photos)
-- https://picsum.photos/1200/800 (random placeholder)
+These section IDs MUST remain:
+- id="hero"
+- id="services"
+- id="contact"
 
-DO NOT include any image URL in the final HTML unless you have verified it loads successfully with WebFetch.
+OPTIONAL JINJA2 VARIABLES YOU MAY USE:
+These are available if you want to add sections or enhance existing ones:
+- {{{{ phone_formatted }}}} - Phone for tel: links (digits only)
+- {{{{ address }}}} - Street address
+- {{{{ rating }}}} - Star rating (1-5)
+- {{{{ review_count }}}} - Number of reviews
+- {{{{ google_maps_url }}}} - Link to Google Maps
+- {{{{ website }}}} - Business website URL
+- {{{{ description }}}} - Business description
+- {{{{ categories }}}} - List of business categories
+- {{{{ hours }}}} - Business hours dict (e.g., {{"Monday": "8AM-5PM"}})
+- {{{{ photos }}}} - List of photo objects with 'local_path' attribute
+- {{{{ has_photos }}}} - Boolean, true if photos available
 
-MAKE IT UNIQUE - change:
-- Colors, fonts, typography
-- Layout and structure (rearrange sections, change grid layouts)
-- Spacing, sizing, proportions
-- Visual design (shadows, borders, backgrounds, gradients)
-- Content arrangement (move elements around)
-- CSS styling and animations
-- Rephrase text chunks (headings, descriptions, calls-to-action) to sound different while keeping the same meaning
+Use Jinja2 conditionals for optional variables:
+{{% if rating %}}{{{{ rating }}}}{{% endif %}}
+{{% if has_photos %}}{{% for photo in photos %}}<img src="{{{{ photo.local_path }}}}">{{% endfor %}}{{% endif %}}
 
-IMPORTANT: Make sure no elements overlap or cover each other. If using a fixed/sticky navbar, calculate the exact height of the navbar and set padding-top to EXACTLY that value - no more, no less. Too little padding causes overlap, too much creates ugly blank space. Match the padding precisely to the navbar height.
+CRITICAL: Do NOT invent new Jinja2 variables. Only use the ones listed above.
 
-The goal is that no two variants look like the same website, but they ARE the same in terms of function.
-
-TIME IS CRITICAL: Work quickly and efficiently. You have a 5-minute timeout - focus on making impactful visual changes and get the job done fast. Don't overthink it, just create a solid unique variant.
-
-COMPLETION SIGNAL (REQUIRED):
-After you have finished ALL modifications to the template, you MUST create a file called `completed.txt` containing a brief summary of the changes you made (colors chosen, layout changes, etc.). This file signals that you finished the task successfully. Do NOT create this file until you are completely done with all changes.
+WHEN FINISHED:
+Create a file called completed.txt with a brief description of the style changes you made.
 """
 
     # Run Claude headlessly - use cwd parameter instead of os.chdir() for thread safety
     result = run_claude_with_tracking(
         cmd='claude --dangerously-skip-permissions --print --model claude-sonnet-4-20250514 -p -',
         cwd=str(variant_dir),
-        timeout=900,  # 15 minutes
+        timeout=1200,  # 20 minutes
         input_text=prompt,
     )
 
@@ -626,8 +529,3 @@ After you have finished ALL modifications to the template, you MUST create a fil
         error_detail = result.stderr or result.stdout or f"(no output, exit code {result.returncode})"
         logger.error(f"Variant generation failed for {variant_name}: returncode={result.returncode}, stderr={result.stderr!r}, stdout_len={len(result.stdout) if result.stdout else 0}")
         return False, variant_dir, f"Generation failed: {error_detail}"
-
-
-def get_style_for_index(index: int) -> VariantStyle:
-    """Get a style by index, cycling through available styles."""
-    return VARIANT_STYLES[index % len(VARIANT_STYLES)]
