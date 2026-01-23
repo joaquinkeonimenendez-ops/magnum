@@ -75,13 +75,15 @@ def on_sale(
     logger.info(f"Retiring variant {variant_id} for customer {customer_name}...")
     variant_repo.retire_and_shift(variant_id, customer_name)
 
-    # 3. Delete ALL primary demos (all leads rotate together - not just the retired variant)
-    logger.info("Deleting ALL primary demos (all leads rotate together)...")
+    # 3. Delete primary demos for NON-SOLD leads (all unsold leads rotate together)
+    # IMPORTANT: Exclude sold leads - their demos should be preserved
+    logger.info("Deleting primary demos for non-sold leads (preserving sold demos)...")
 
-    # Get ALL demos with primary type (not filtered by variant)
+    # Get demos for non-sold leads only (join with leads table to check status)
     demos_to_cleanup = db.fetchall(f"""
-        SELECT * FROM demos_{business_type}
-        WHERE demo_type = 'primary'
+        SELECT d.* FROM demos_{business_type} d
+        JOIN leads_{business_type} l ON d.lead_id = l.id
+        WHERE d.demo_type = 'primary' AND l.status != 'sold'
     """)
 
     # Delete index.html files (keep folders and backup.html)
@@ -95,11 +97,18 @@ def on_sale(
         except Exception as e:
             logger.error(f"Failed to delete index.html from {demo.output_folder}: {e}")
 
-    # Now delete ALL primaries from database (not just by variant)
-    affected_lead_ids = demo_repo.delete_all_primaries()
+    # Delete primaries for non-sold leads only (not the ones belonging to sold customers)
+    affected_lead_ids = [row['lead_id'] for row in demos_to_cleanup if row['lead_id']]
+    if affected_lead_ids:
+        placeholders = ','.join('?' * len(affected_lead_ids))
+        db.execute(f"""
+            DELETE FROM demos_{business_type}
+            WHERE demo_type = 'primary' AND lead_id IN ({placeholders})
+        """, tuple(affected_lead_ids))
+        db.commit()
 
-    # 4. Promote backups to primaries for ALL leads
-    logger.info(f"Promoting backups for {len(affected_lead_ids)} leads (ALL leads rotate together)...")
+    # 4. Promote backups to primaries for non-sold leads
+    logger.info(f"Promoting backups for {len(affected_lead_ids)} non-sold leads...")
 
     leads_needing_backups = []
     for lid in affected_lead_ids:
@@ -174,3 +183,24 @@ def on_sale(
 
     # 6. Variant generation will be handled by sales_mode._ensure_minimum_variants()
     logger.info(f"Rotation complete.")
+
+    # 7. Trigger auto-deploy to Cloudflare if configured
+    try:
+        from ..core.config import Config
+        from ..deploy.cloudflare import CloudflareDeployer, mark_deploy_complete
+
+        config = Config()
+        if config.cloudflare_auto_deploy and config.cloudflare_project:
+            logger.info("Triggering auto-deploy after sale rotation...")
+            deployer = CloudflareDeployer(
+                project_name=config.cloudflare_project,
+                output_dir=config.demos_dir
+            )
+            result = deployer.deploy()
+            if result.success:
+                logger.info(f"Auto-deployed to Cloudflare: {result.url}")
+                mark_deploy_complete()  # Update timestamp so UI knows URLs are live
+            else:
+                logger.warning(f"Auto-deploy failed: {result.message}")
+    except Exception as e:
+        logger.warning(f"Auto-deploy after sale failed: {e}")

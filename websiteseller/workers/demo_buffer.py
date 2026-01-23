@@ -24,7 +24,8 @@ def demo_buffer_worker(
     check_interval: float = 5.0,
     worker_id: int = 0,
     num_workers: int = 1,
-    stripe_client=None
+    stripe_client=None,
+    on_demo_created: callable = None
 ) -> None:
     """
     Background worker that pre-generates demos for upcoming leads.
@@ -38,6 +39,7 @@ def demo_buffer_worker(
         photos_dir: Directory for storing scraped photos
         check_interval: Seconds between checks
         stripe_client: Optional StripePaymentClient for generating payment links
+        on_demo_created: Optional callback to trigger after demo creation (for auto-deploy)
     """
     demo_repo = DemoRepository(db, business_type)
     lead_repo = LeadRepository(db, business_type)
@@ -99,6 +101,13 @@ def demo_buffer_worker(
                                 # Build primary demo if needed
                                 primary_failed = False
                                 if not primary_demo:
+                                    # Re-validate variant is still active (prevents race condition with sales)
+                                    current_active = variant_repo.get_active()
+                                    if not current_active or current_active.id != active_variant.id:
+                                        # Variant was rotated during enrichment, skip this iteration
+                                        logger.info(f"Variant rotated during processing for lead {lead.id}, skipping")
+                                        continue
+
                                     try:
                                         primary_demo = builder.build_demo(lead, active_variant, photos, enriched, demo_type='primary')
                                         demo_id = demo_repo.create(primary_demo)
@@ -107,6 +116,10 @@ def demo_buffer_worker(
 
                                         # Generate Stripe payment link if client is available
                                         _generate_payment_link(lead, primary_demo, stripe_client, lead_repo, business_type)
+
+                                        # Trigger auto-deploy callback
+                                        if on_demo_created:
+                                            on_demo_created(primary_demo)
                                     except Exception as e:
                                         # Handle duplicate key error gracefully (race condition between workers)
                                         if "UNIQUE constraint" in str(e):
@@ -119,10 +132,21 @@ def demo_buffer_worker(
 
                                 # Build backup demo if needed (only if primary didn't fail and backup variant exists)
                                 if not backup_demo and not primary_failed and backup_variant:
+                                    # Re-validate backup variant is still in queue
+                                    current_backup = variant_repo.get_next()
+                                    if not current_backup or current_backup.id != backup_variant.id:
+                                        # Backup variant changed, skip backup creation
+                                        logger.info(f"Backup variant rotated for lead {lead.id}, skipping backup")
+                                        continue
+
                                     try:
                                         backup_demo = builder.build_demo(lead, backup_variant, photos, enriched, demo_type='backup')
                                         demo_repo.create(backup_demo)
                                         variant_repo.mark_used(backup_variant.id)
+
+                                        # Trigger auto-deploy callback
+                                        if on_demo_created:
+                                            on_demo_created(backup_demo)
                                     except Exception as e:
                                         # Handle duplicate key error gracefully (race condition between workers)
                                         if "UNIQUE constraint" in str(e):
@@ -138,6 +162,13 @@ def demo_buffer_worker(
                         # Build primary demo if needed
                         primary_failed = False
                         if not primary_demo:
+                            # Re-validate variant is still active (prevents race condition with sales)
+                            current_active = variant_repo.get_active()
+                            if not current_active or current_active.id != active_variant.id:
+                                # Variant was rotated, skip this iteration
+                                logger.info(f"Variant rotated for lead {lead.id}, skipping")
+                                continue
+
                             try:
                                 primary_demo = builder.build_demo(lead, active_variant, photos, None, demo_type='primary')
                                 demo_id = demo_repo.create(primary_demo)
@@ -146,6 +177,10 @@ def demo_buffer_worker(
 
                                 # Generate Stripe payment link if client is available
                                 _generate_payment_link(lead, primary_demo, stripe_client, lead_repo, business_type)
+
+                                # Trigger auto-deploy callback
+                                if on_demo_created:
+                                    on_demo_created(primary_demo)
                             except Exception as e:
                                 # Handle duplicate key error gracefully (race condition between workers)
                                 if "UNIQUE constraint" in str(e):
@@ -158,10 +193,21 @@ def demo_buffer_worker(
 
                         # Build backup demo if needed (only if primary didn't fail and backup variant exists)
                         if not backup_demo and not primary_failed and backup_variant:
+                            # Re-validate backup variant is still in queue
+                            current_backup = variant_repo.get_next()
+                            if not current_backup or current_backup.id != backup_variant.id:
+                                # Backup variant changed, skip backup creation
+                                logger.info(f"Backup variant rotated for lead {lead.id}, skipping backup")
+                                continue
+
                             try:
                                 backup_demo = builder.build_demo(lead, backup_variant, photos, None, demo_type='backup')
                                 demo_repo.create(backup_demo)
                                 variant_repo.mark_used(backup_variant.id)
+
+                                # Trigger auto-deploy callback
+                                if on_demo_created:
+                                    on_demo_created(backup_demo)
                             except Exception as e:
                                 # Handle duplicate key error gracefully (race condition between workers)
                                 if "UNIQUE constraint" in str(e):
@@ -273,7 +319,8 @@ class DemoBufferManager:
         target_size: int = 10,
         photos_dir: Path = None,
         num_workers: int = 5,
-        stripe_client=None
+        stripe_client=None,
+        on_demo_created: callable = None
     ):
         self.db = db
         self.business_type = business_type
@@ -282,6 +329,7 @@ class DemoBufferManager:
         self.photos_dir = photos_dir
         self.num_workers = num_workers
         self.stripe_client = stripe_client
+        self.on_demo_created = on_demo_created
 
         self._worker_threads: list[threading.Thread] = []
         self._stop_event: Optional[threading.Event] = None
@@ -307,6 +355,7 @@ class DemoBufferManager:
                     'worker_id': i,
                     'num_workers': self.num_workers,
                     'stripe_client': self.stripe_client,
+                    'on_demo_created': self.on_demo_created,
                 },
                 daemon=True,
                 name=f"demo-pregen-{self.business_type}-{i}"

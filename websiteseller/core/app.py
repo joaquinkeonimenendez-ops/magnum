@@ -264,7 +264,8 @@ class Application:
                 builder=builder,
                 target_size=self.config.demo_buffer_size,
                 photos_dir=self.config.photos_dir,
-                stripe_client=self.stripe_client
+                stripe_client=self.stripe_client,
+                on_demo_created=self._create_auto_deploy_callback()
             )
         return self._buffer_managers[business_type]
 
@@ -276,6 +277,10 @@ class Application:
             demo_base_url=self.config.demo_base_url,
             business_type=business_type
         )
+
+        # Always create the auto-deploy callback - it checks config dynamically
+        on_demo_created = self._create_auto_deploy_callback()
+
         return DemoService(
             demo_repo=DemoRepository(self.db, business_type),
             lead_repo=LeadRepository(self.db, business_type),
@@ -284,8 +289,79 @@ class Application:
             builder=builder,
             enriched_repo=EnrichedDataRepository(self.db, business_type),
             photos_dir=self.config.photos_dir,
-            business_type=business_type
+            business_type=business_type,
+            on_demo_created=on_demo_created
         )
+
+    def _create_auto_deploy_callback(self):
+        """Create a callback function for auto-deploying to Cloudflare.
+
+        Uses trailing-edge debounce: waits for 5 seconds of inactivity before deploying.
+        This ensures all rapid changes (like during rotation) are captured in one deploy.
+        """
+        import threading
+        import time
+        from ..deploy.cloudflare import CloudflareDeployer, mark_deploy_complete
+
+        # Shared state for debouncing
+        state_lock = threading.Lock()
+        last_trigger_time = [0]  # When the last trigger occurred
+        deploy_scheduled = [False]  # Whether a deploy is already scheduled
+        DEBOUNCE_SECONDS = 5  # Wait for 5 seconds of quiet before deploying
+
+        def auto_deploy_callback(demo):
+            # Check config dynamically each time - allows toggling without restart
+            if not self.config.cloudflare_auto_deploy:
+                return
+            if not self.config.cloudflare_project:
+                return
+
+            current_time = time.time()
+
+            with state_lock:
+                last_trigger_time[0] = current_time
+
+                # If a deploy is already scheduled, just update the trigger time
+                if deploy_scheduled[0]:
+                    logger.debug("Auto-deploy: activity detected, resetting timer")
+                    return
+
+                deploy_scheduled[0] = True
+
+            # Start a background thread that waits for quiet period then deploys
+            def wait_and_deploy():
+                while True:
+                    time.sleep(DEBOUNCE_SECONDS)
+
+                    with state_lock:
+                        # Check if there's been new activity
+                        time_since_last = time.time() - last_trigger_time[0]
+                        if time_since_last < DEBOUNCE_SECONDS:
+                            # More activity happened, keep waiting
+                            continue
+
+                        # Quiet period reached, clear the flag and proceed
+                        deploy_scheduled[0] = False
+
+                    # Do the actual deploy
+                    logger.info("Auto-deploy: quiet period reached, deploying...")
+                    deployer = CloudflareDeployer(
+                        project_name=self.config.cloudflare_project,
+                        output_dir=self.config.demos_dir
+                    )
+                    result = deployer.deploy()
+                    if result.success:
+                        logger.info(f"Auto-deployed to Cloudflare: {result.url}")
+                        # Mark deploy complete so UI knows URLs are now live
+                        mark_deploy_complete()
+                    else:
+                        logger.warning(f"Auto-deploy failed: {result.message}")
+                    break
+
+            thread = threading.Thread(target=wait_and_deploy, daemon=True)
+            thread.start()
+
+        return auto_deploy_callback
 
     def _check_for_new_imports(self) -> List[PendingImport]:
         """Check for new CSV files in leads folder."""
@@ -372,6 +448,7 @@ class Application:
         )
 
         # Launch sales mode
+        discord_config = self.config.get('discord') or {}
         sales_mode = SalesMode(
             self.db,
             bt,
@@ -379,7 +456,9 @@ class Application:
             demo_service=demo_service,
             hosting_service=self.hosting_service,
             builder=builder,
-            variant_generator=self.variant_generator
+            variant_generator=self.variant_generator,
+            discord_webhook_url=discord_config.get('webhook_url'),
+            config=self.config
         )
         sales_mode.run()
 

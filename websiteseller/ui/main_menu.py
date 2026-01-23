@@ -1,7 +1,9 @@
 """Main menu interface for WebsiteSeller."""
 
 from pathlib import Path
-from typing import Optional, Callable, TYPE_CHECKING
+from typing import Optional, Callable, List, TYPE_CHECKING
+import subprocess
+import os
 
 from rich.console import Console
 from rich.prompt import Prompt, Confirm
@@ -37,6 +39,7 @@ class MainMenu:
         self.bt_repo = BusinessTypeRepository(db)
         self.setup_manager = setup_manager
         self._current_business_type: Optional[BusinessType] = None
+        self._spawned_processes: List[subprocess.Popen] = []
 
         # Callbacks for menu actions
         self._start_selling_callback: Optional[Callable] = None
@@ -110,6 +113,17 @@ class MainMenu:
 
         template_option = "Edit master template" if master_exists else "Create master template"
 
+        # Show current URL override if set
+        url_override = self.config.demo_url_override
+        url_option = f"Update demo URL ({url_override})" if url_override else "Update demo URL (localhost)"
+
+        # Cloudflare deploy option
+        cf_project = self.config.cloudflare_project
+        if cf_project:
+            cf_option = f"Deploy to Cloudflare ({cf_project})"
+        else:
+            cf_option = "Deploy to Cloudflare (not configured)"
+
         options = [
             "Start selling",
             "View follow-ups",
@@ -118,6 +132,8 @@ class MainMenu:
             "Check for new leads",
             template_option,
             "Manage variants",
+            url_option,
+            cf_option,
             "Clear data from business type",
         ]
         for i, opt in enumerate(options):
@@ -162,6 +178,10 @@ class MainMenu:
         elif choice == '7':
             self._manage_variants()
         elif choice == '8':
+            self._update_demo_url()
+        elif choice == '9':
+            self._deploy_cloudflare()
+        elif choice == '10':
             self._clear_data()
 
     def _start_selling(self):
@@ -506,10 +526,19 @@ class MainMenu:
                     continue
                 elif selected == 2:
                     # Edit with Codex
-                    subprocess.Popen(
-                        f'start cmd /k "cd /d {master_dir} && codex"',
-                        shell=True
-                    )
+                    if os.name == 'nt':
+                        proc = subprocess.Popen(
+                            ["cmd", "/k", "codex"],
+                            cwd=str(master_dir),
+                            creationflags=subprocess.CREATE_NEW_CONSOLE
+                        )
+                    else:
+                        proc = subprocess.Popen(
+                            ["codex"],
+                            cwd=str(master_dir),
+                            start_new_session=True
+                        )
+                    self._spawned_processes.append(proc)
                     self.console.print("[green]Opened Codex editor in new window[/green]")
                     self.console.print()
                     Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
@@ -520,7 +549,10 @@ class MainMenu:
                     ensure_prompt_file(bt.name, master_dir)
                     prompt_path = get_prompt_file_path(master_dir)
                     nano_path = r"C:\Program Files\Git\usr\bin\nano.exe"
-                    subprocess.Popen(f'start "" cmd /k ""{nano_path}" "{prompt_path}""', shell=True)
+                    subprocess.Popen(
+                        ["cmd", "/k", nano_path, str(prompt_path)],
+                        creationflags=subprocess.CREATE_NEW_CONSOLE
+                    )
                     self.console.print(f"[green]Opened prompt file in new window[/green]")
                     self.console.print()
                     Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
@@ -677,6 +709,179 @@ class MainMenu:
                     self._start_variant_workers_callback()
 
         Prompt.ask("\nPress Enter to continue")
+
+    def _update_demo_url(self):
+        """Update the demo URL override."""
+        current = self.config.demo_url_override
+        self.console.print()
+        if current:
+            self.console.print(f"[cyan]Current URL:[/cyan] {current}")
+        else:
+            self.console.print(f"[cyan]Current URL:[/cyan] {self.config.demo_base_url} (localhost)")
+        self.console.print()
+        self.console.print("[dim]Enter a domain (e.g., https://example.com/demos) or leave blank for localhost[/dim]")
+
+        new_url = Prompt.ask("New URL", default="")
+
+        if new_url.strip():
+            self.config.demo_url_override = new_url.strip()
+            self.console.print(f"[green]URL updated to: {new_url.strip()}[/green]")
+        else:
+            self.config.demo_url_override = None
+            self.console.print(f"[green]URL reset to localhost ({self.config.demo_base_url})[/green]")
+
+        Prompt.ask("\nPress Enter to continue")
+
+    def _deploy_cloudflare(self):
+        """Deploy demos to Cloudflare Pages."""
+        from ..deploy.cloudflare import CloudflareDeployer
+
+        clear_screen(self.console)
+        self._show_header()
+
+        self.console.print(Panel("Deploy to Cloudflare Pages", box=box.ROUNDED))
+        self.console.print()
+
+        # Check if wrangler is installed
+        installed, version = CloudflareDeployer.check_wrangler_installed()
+        if not installed:
+            self.console.print(f"[red]{version}[/red]")
+            self.console.print()
+            self.console.print("[cyan]To install wrangler:[/cyan]")
+            self.console.print("  npm install -g wrangler")
+            self.console.print()
+            self.console.print("[cyan]Then login:[/cyan]")
+            self.console.print("  wrangler login")
+            Prompt.ask("\nPress Enter to continue")
+            return
+
+        self.console.print(f"[green]Wrangler installed:[/green] {version}")
+
+        # Check if logged in
+        logged_in, msg = CloudflareDeployer.check_logged_in()
+        if not logged_in:
+            self.console.print(f"[red]{msg}[/red]")
+            self.console.print()
+            self.console.print("[cyan]Run this command to login:[/cyan]")
+            self.console.print("  wrangler login")
+            Prompt.ask("\nPress Enter to continue")
+            return
+
+        self.console.print(f"[green]Logged in to Cloudflare[/green]")
+        self.console.print()
+
+        # Get or set project name
+        project_name = self.config.cloudflare_project
+        if not project_name:
+            self.console.print("[yellow]No Cloudflare project configured.[/yellow]")
+            self.console.print()
+            self.console.print("[dim]Enter a project name (e.g., 'my-demos' or 'websiteseller-demos')[/dim]")
+            self.console.print("[dim]This will be your URL: https://[project-name].pages.dev[/dim]")
+            self.console.print()
+            project_name = Prompt.ask("Project name")
+            if not project_name:
+                return
+            self.config.cloudflare_project = project_name
+            self.console.print(f"[green]Project name saved: {project_name}[/green]")
+            self.console.print()
+
+            # Also set the demo URL override to point to Cloudflare
+            cf_url = f"https://{project_name}.pages.dev"
+            if Confirm.ask(f"Set demo URL to {cf_url}?", default=True):
+                self.config.demo_url_override = cf_url
+                self.console.print(f"[green]Demo URL updated to: {cf_url}[/green]")
+            self.console.print()
+
+        # Show deploy options
+        options = [
+            "Deploy now",
+            "Change project name",
+            "Toggle auto-deploy",
+            "Cancel",
+        ]
+        selected = 0
+
+        while True:
+            clear_screen(self.console)
+            self._show_header()
+
+            self.console.print(Panel("Deploy to Cloudflare Pages", box=box.ROUNDED))
+            self.console.print()
+            self.console.print(f"[cyan]Project:[/cyan] {self.config.cloudflare_project}")
+            self.console.print(f"[cyan]URL:[/cyan] https://{self.config.cloudflare_project}.pages.dev")
+            self.console.print(f"[cyan]Auto-deploy:[/cyan] {'Enabled' if self.config.cloudflare_auto_deploy else 'Disabled'}")
+            self.console.print(f"[cyan]Output dir:[/cyan] {self.config.demos_dir}")
+            self.console.print()
+
+            table = Table(show_header=False, box=None, padding=(0, 1))
+            table.add_column("Key", width=5)
+            table.add_column("Action")
+
+            for i, opt in enumerate(options):
+                if i == selected:
+                    table.add_row(f"[black on bright_cyan]\\[{i+1}][/black on bright_cyan]", f"[black on bright_cyan]{opt}[/black on bright_cyan]")
+                else:
+                    table.add_row(f"[cyan]\\[{i+1}][/cyan]", opt)
+
+            self.console.print(table)
+            self.console.print()
+            self.console.print("[dim]↑/↓ to move, Enter to select, Esc to go back[/dim]")
+
+            key = self._get_keypress()
+
+            if key == 'escape':
+                return
+            elif key == 'up':
+                selected = (selected - 1) % len(options)
+            elif key == 'down':
+                selected = (selected + 1) % len(options)
+            elif key in ('1', '2', '3', '4'):
+                selected = int(key) - 1
+            elif key == 'enter':
+                if selected == 0:
+                    # Deploy now
+                    self.console.print()
+                    self.console.print("[cyan]Deploying to Cloudflare Pages...[/cyan]")
+                    self.console.print("[dim]This may take a minute...[/dim]")
+                    self.console.print()
+
+                    deployer = CloudflareDeployer(
+                        project_name=self.config.cloudflare_project,
+                        output_dir=self.config.demos_dir
+                    )
+                    result = deployer.deploy()
+
+                    if result.success:
+                        self.console.print(f"[green]Deployed successfully![/green]")
+                        self.console.print(f"[cyan]URL:[/cyan] {result.url}")
+                    else:
+                        self.console.print(f"[red]Deploy failed:[/red] {result.message}")
+
+                    Prompt.ask("\nPress Enter to continue")
+                    return
+
+                elif selected == 1:
+                    # Change project name
+                    self.console.print()
+                    new_name = Prompt.ask("New project name", default=self.config.cloudflare_project)
+                    if new_name:
+                        self.config.cloudflare_project = new_name
+                        self.console.print(f"[green]Project name updated to: {new_name}[/green]")
+                        # Update URL override too
+                        cf_url = f"https://{new_name}.pages.dev"
+                        if Confirm.ask(f"Update demo URL to {cf_url}?", default=True):
+                            self.config.demo_url_override = cf_url
+
+                elif selected == 2:
+                    # Toggle auto-deploy
+                    current = self.config.cloudflare_auto_deploy
+                    self.config.cloudflare_auto_deploy = not current
+                    status = "enabled" if not current else "disabled"
+                    self.console.print(f"[green]Auto-deploy {status}[/green]")
+
+                elif selected == 3:
+                    # Cancel
+                    return
 
     def _clear_data(self):
         """Clear all leads for the current business type."""
@@ -1164,7 +1369,7 @@ class MainMenu:
         self._check_payment_mismatches()
 
         selected = 0
-        menu_size = 8
+        menu_size = 10
         esc_pressed = False
 
         while True:
@@ -1195,8 +1400,25 @@ class MainMenu:
                 selected = (selected + 1) % menu_size
             elif key == 'enter':
                 self.handle_input(str(selected + 1))
-            elif key in ('1', '2', '3', '4', '5', '6', '7', '8'):
+            elif key in ('1', '2', '3', '4', '5', '6', '7', '8', '9'):
                 selected = int(key) - 1  # Just highlight, don't execute
+            elif key == '0':
+                selected = 9  # Option 10 (0-indexed as 9)
             # Other keys ignored
 
+        self._cleanup_spawned_processes()
         self.console.print("\n[cyan]Goodbye![/cyan]\n")
+
+    def _cleanup_spawned_processes(self):
+        """Terminate any spawned editor processes."""
+        for proc in self._spawned_processes:
+            try:
+                if proc.poll() is None:  # Still running
+                    proc.terminate()
+                    proc.wait(timeout=2)
+            except (OSError, subprocess.TimeoutExpired):
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+        self._spawned_processes.clear()

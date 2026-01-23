@@ -18,7 +18,7 @@ class Config:
         'templates_dir': 'templates',
         'leads_dir': 'leads',
         'demo_buffer_size': 10,
-        'demo_base_url': 'http://localhost:8000/output',
+        'demo_base_url': 'http://localhost:8000',
         'demo_expiry_days': 30,
         'template_buffer_size': 5,
         'default_sort': 'priority_score',
@@ -113,6 +113,60 @@ class Config:
     @current_business_type.setter
     def current_business_type(self, value: str) -> None:
         self._config['current_business_type'] = value
+        self.save()
+
+    @property
+    def demo_url_override(self) -> Optional[str]:
+        """Get the demo URL override (custom domain)."""
+        return self._config.get('demo_url_override')
+
+    @demo_url_override.setter
+    def demo_url_override(self, value: Optional[str]) -> None:
+        """Set or clear the demo URL override."""
+        if value:
+            self._config['demo_url_override'] = value
+        elif 'demo_url_override' in self._config:
+            del self._config['demo_url_override']
+        self.save()
+
+    def transform_demo_url(self, url: Optional[str]) -> Optional[str]:
+        """Transform a demo URL using the override if set."""
+        if not url:
+            return url
+        override = self.demo_url_override
+        if not override:
+            return url
+        # Replace localhost base with override
+        # e.g., http://localhost:8000/plumber/slug -> https://example.com/plumber/slug
+        base = self.demo_base_url  # http://localhost:8000
+        if url.startswith(base):
+            return override.rstrip('/') + url[len(base):]
+        return url
+
+    @property
+    def cloudflare_project(self) -> Optional[str]:
+        """Get the Cloudflare Pages project name."""
+        return self._config.get('cloudflare', {}).get('project_name')
+
+    @cloudflare_project.setter
+    def cloudflare_project(self, value: str) -> None:
+        """Set the Cloudflare Pages project name."""
+        if 'cloudflare' not in self._config:
+            self._config['cloudflare'] = {}
+        self._config['cloudflare']['project_name'] = value
+        self.save()
+
+    @property
+    def cloudflare_auto_deploy(self) -> bool:
+        """Get whether auto-deploy is enabled."""
+        return self._config.get('cloudflare', {}).get('auto_deploy', False)
+
+    @cloudflare_auto_deploy.setter
+    def cloudflare_auto_deploy(self, value: bool) -> None:
+        """Set auto-deploy enabled/disabled."""
+        if 'cloudflare' not in self._config:
+            self._config['cloudflare'] = {}
+        self._config['cloudflare']['auto_deploy'] = value
         self.save()
 
     def ensure_directories(self) -> None:

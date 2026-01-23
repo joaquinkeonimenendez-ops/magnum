@@ -3,7 +3,8 @@
 import webbrowser
 import subprocess
 import os
-from typing import Optional
+import requests
+from typing import Optional, List
 from pathlib import Path
 
 from rich.console import Console
@@ -42,7 +43,9 @@ class SalesMode:
         demo_service=None,
         hosting_service=None,
         builder=None,
-        variant_generator=None
+        variant_generator=None,
+        discord_webhook_url: str = None,
+        config=None
     ):
         self.db = db
         self.business_type = business_type
@@ -51,6 +54,8 @@ class SalesMode:
         self.hosting_service = hosting_service
         self.builder = builder
         self.variant_generator = variant_generator
+        self.discord_webhook_url = discord_webhook_url
+        self.config = config
         self.console = Console()
 
         self.lead_repo = LeadRepository(db, business_type.name)
@@ -73,6 +78,13 @@ class SalesMode:
         self.total_pending = 0
         self.running = True
         self.selected_action = 0  # Currently highlighted action
+        self._spawned_processes: List[subprocess.Popen] = []
+
+    def _transform_url(self, url: Optional[str]) -> Optional[str]:
+        """Transform demo URL using config override if set."""
+        if self.config and url:
+            return self.config.transform_demo_url(url)
+        return url
 
     def _refresh_counts(self):
         """Refresh lead counts."""
@@ -177,6 +189,16 @@ class SalesMode:
         """)
         current_variant_name = current_variant['variant_name'] if current_variant else None
 
+        # Get demo created_at for deployment status check
+        demo_created_at = None
+        if self.current_lead.demo_id:
+            demo_row = self.demo_repo.db.fetchone(f"""
+                SELECT created_at FROM demos_{self.business_type.name}
+                WHERE id = ?
+            """, (self.current_lead.demo_id,))
+            if demo_row:
+                demo_created_at = demo_row['created_at']
+
         lead_panel = create_lead_panel(
             self.current_lead,
             self.current_position,
@@ -184,11 +206,26 @@ class SalesMode:
             self.business_type.display_name,
             available_variants=variant_count,
             current_variant_name=current_variant_name,
-            is_generating=is_generating
+            is_generating=is_generating,
+            demo_url_override=self._transform_url(self.current_lead.demo_url),
+            demo_created_at=demo_created_at
         )
 
+        # Check if demo is deployed (for enabling/disabling Open Demo button)
+        self._is_demo_deployed = True
+        if demo_created_at:
+            try:
+                from ..deploy.cloudflare import get_last_deploy_time
+                from datetime import datetime
+                created_str = demo_created_at.replace('T', ' ')[:19]
+                demo_time = datetime.strptime(created_str, "%Y-%m-%d %H:%M:%S").timestamp()
+                last_deploy = get_last_deploy_time()
+                self._is_demo_deployed = demo_time <= last_deploy
+            except (ValueError, ImportError):
+                pass
+
         has_demo = bool(self.current_lead.demo_url)
-        shortcuts_panel = create_shortcuts_panel(has_demo=has_demo, position=self.current_position, selected=self.selected_action)
+        shortcuts_panel = create_shortcuts_panel(has_demo=has_demo, position=self.current_position, selected=self.selected_action, is_deployed=self._is_demo_deployed)
 
         self.console.print(lead_panel)
         self.console.print()
@@ -336,12 +373,13 @@ class SalesMode:
 
     def _handle_open_demo(self):
         """Open demo URL in browser."""
+        if not getattr(self, '_is_demo_deployed', True):
+            self.console.print("[yellow]Demo is still deploying... please wait.[/yellow]")
+            return
         if self.current_lead.demo_url:
-            self.console.print(f"[cyan]Opening {self.current_lead.demo_url}[/cyan]")
-            if self.hosting_service:
-                self.hosting_service.open_demo(self.current_lead.demo_url)
-            else:
-                webbrowser.open(self.current_lead.demo_url)
+            url = self._transform_url(self.current_lead.demo_url)
+            self.console.print(f"[cyan]Opening {url}[/cyan]")
+            webbrowser.open(url)
 
     def _handle_edit_with_codex(self):
         """Spawn Codex CLI in the demo's directory."""
@@ -363,20 +401,85 @@ class SalesMode:
 
         try:
             if os.name == 'nt':
-                subprocess.Popen(
+                proc = subprocess.Popen(
                     ["cmd", "/k", "codex"],
                     cwd=str(demo_path),
                     creationflags=subprocess.CREATE_NEW_CONSOLE
                 )
             else:
-                subprocess.Popen(
+                proc = subprocess.Popen(
                     ["codex"],
                     cwd=str(demo_path),
                     start_new_session=True
                 )
+            self._spawned_processes.append(proc)
             self.console.print("[green]Codex launched in new terminal.[/green]")
+            self.console.print("[yellow]Remember: Press [D] to deploy when done editing![/yellow]")
         except Exception as e:
             self.console.print(f"[red]Failed to launch Codex: {e}[/red]")
+
+    def _handle_sync_cloudflare(self):
+        """Sync output folder to Cloudflare Pages."""
+        from ..deploy.cloudflare import CloudflareDeployer, mark_deploy_complete
+
+        if not self.config.cloudflare_project:
+            self.console.print("[yellow]Cloudflare not configured. Go to main menu option [9].[/yellow]")
+            return
+
+        self.console.print("[cyan]Syncing to Cloudflare Pages...[/cyan]")
+
+        deployer = CloudflareDeployer(
+            project_name=self.config.cloudflare_project,
+            output_dir=self.config.demos_dir
+        )
+        result = deployer.deploy()
+
+        if result.success:
+            mark_deploy_complete()  # Update timestamp so UI knows URLs are live
+            self.console.print(f"[green]Synced successfully![/green]")
+            self.console.print(f"[dim]URL: {result.url}[/dim]")
+        else:
+            self.console.print(f"[red]Sync failed: {result.message}[/red]")
+
+    def _handle_push_to_discord(self):
+        """Push current lead info to Discord."""
+        if not self.discord_webhook_url:
+            self.console.print("[yellow]Discord webhook not configured.[/yellow]")
+            return
+
+        lead = self.current_lead
+
+        # Build embed
+        embed = {
+            "title": lead.business_name,
+            "color": 0x00ff00,  # Green
+            "fields": [
+                {"name": "Phone", "value": lead.phone or "N/A", "inline": True},
+                {"name": "City", "value": lead.city or "N/A", "inline": True},
+            ]
+        }
+
+        if lead.demo_url:
+            demo_url = self._transform_url(lead.demo_url)
+            embed["fields"].append({"name": "Demo", "value": demo_url, "inline": False})
+
+        if lead.stripe_payment_link:
+            embed["fields"].append({"name": "Payment", "value": lead.stripe_payment_link, "inline": False})
+
+        try:
+            response = requests.post(
+                self.discord_webhook_url,
+                json={"embeds": [embed]},
+                timeout=5
+            )
+            if response.status_code == 204:
+                self.console.print("[green]Sent![/green]")
+            else:
+                self.console.print(f"[red]Error: {response.status_code}[/red]")
+        except Exception as e:
+            self.console.print(f"[red]Failed to send: {e}[/red]")
+
+        Prompt.ask("[dim]Press Enter to continue[/dim]")
 
     def _handle_retire_variant(self):
         """Retire the current variant and rotate all leads to next variant.
@@ -505,7 +608,7 @@ class SalesMode:
     def _get_action_count(self) -> int:
         """Get the number of available actions based on current state."""
         if self.current_lead and self.current_lead.demo_url:
-            return 7  # O, S, R, I, L, A, V
+            return 9  # O, S, R, I, L, P, A, V, D
         elif self.current_position > 10:
             return 1  # M only
         return 0
@@ -522,15 +625,17 @@ class SalesMode:
                 self.console.print("[green]Lead moved to queue position 1.[/green]")
             return
 
-        # Actions when demo exists: O, S, R, I, L, A, V (indices 0-6)
+        # Actions when demo exists: O, S, R, I, L, P, A, V, D (indices 0-8)
         actions = [
             self._handle_open_demo,
             self._handle_sold,
             self._handle_rejected,
             self._handle_ignored,
             self._handle_later,
+            self._handle_push_to_discord,
             self._handle_edit_with_codex,
             self._handle_retire_variant,
+            self._handle_sync_cloudflare,
         ]
         if 0 <= self.selected_action < len(actions):
             actions[self.selected_action]()
@@ -570,7 +675,7 @@ class SalesMode:
             return choice != 'escape'
 
         # Letter keys select the action (don't execute)
-        key_to_action = {'o': 0, 's': 1, 'r': 2, 'i': 3, 'l': 4, 'a': 5, 'v': 6}
+        key_to_action = {'o': 0, 's': 1, 'r': 2, 'i': 3, 'l': 4, 'p': 5, 'a': 6, 'v': 7}
         if self.current_lead.demo_url and choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True
@@ -584,6 +689,20 @@ class SalesMode:
             return True
 
         return True
+
+    def _cleanup_spawned_processes(self):
+        """Terminate any spawned editor processes."""
+        for proc in self._spawned_processes:
+            try:
+                if proc.poll() is None:  # Still running
+                    proc.terminate()
+                    proc.wait(timeout=2)
+            except (OSError, subprocess.TimeoutExpired):
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+        self._spawned_processes.clear()
 
     def run(self):
         """Run the sales mode loop."""
@@ -601,20 +720,23 @@ class SalesMode:
         self._load_pending_leads()
         self.current_lead = self._get_current_lead()
 
-        while self.running:
-            self.current_position = self.current_index + 1
-            self._display()
+        try:
+            while self.running:
+                self.current_position = self.current_index + 1
+                self._display()
 
-            if not self._handle_input():
-                self.running = False
-                break
+                if not self._handle_input():
+                    self.running = False
+                    break
 
-            if self.current_lead:
-                updated_lead = self.lead_repo.get_by_id(self.current_lead.id)
-                # Reload leads and advance if status changed from contactable (new/ignored)
-                if updated_lead and updated_lead.status not in (LeadStatus.NEW, LeadStatus.IGNORED):
-                    self._load_pending_leads()
-                    self.current_lead = self._get_current_lead()
+                if self.current_lead:
+                    updated_lead = self.lead_repo.get_by_id(self.current_lead.id)
+                    # Reload leads and advance if status changed from contactable (new/ignored)
+                    if updated_lead and updated_lead.status not in (LeadStatus.NEW, LeadStatus.IGNORED):
+                        self._load_pending_leads()
+                        self.current_lead = self._get_current_lead()
+        finally:
+            self._cleanup_spawned_processes()
 
         self.console.print("\n[cyan]Exiting sales mode...[/cyan]")
 
@@ -654,6 +776,7 @@ class FollowUpMode:
         self.total_follow_ups = 0
         self.running = True
         self.selected_action = 0  # Currently highlighted action
+        self._spawned_processes: List[subprocess.Popen] = []
 
     def _load_follow_ups(self):
         """Load all follow-up leads."""
@@ -731,16 +854,20 @@ class FollowUpMode:
         table.add_column("Key", width=5)
         table.add_column("Action", width=15)
 
+        is_deployed = getattr(self, '_is_demo_deployed', True)
         shortcuts = [
-            ("O", "Open Demo", "white"),
-            ("S", "Sold", "green"),
-            ("R", "Rejected", "red"),
-            ("I", "Ignored", "grey62"),
-            ("A", "Agent CLI", "purple"),
+            ("O", "Open Demo", "white", True),  # requires deployment
+            ("S", "Sold", "green", False),
+            ("R", "Rejected", "red", False),
+            ("I", "Ignored", "grey62", False),
+            ("A", "Agent CLI", "purple", False),
+            ("D", "Deploy to webserver", "bright_blue", False),
         ]
 
-        for i, (key, action, color) in enumerate(shortcuts):
-            if i == self.selected_action:
+        for i, (key, action, color, requires_deploy) in enumerate(shortcuts):
+            if requires_deploy and not is_deployed:
+                table.add_row(f"[dim]\\[{key}][/dim]", f"[dim]{action} (deploying...)[/dim]")
+            elif i == self.selected_action:
                 table.add_row(f"[black on bright_cyan]\\[{key}][/black on bright_cyan]", f"[black on bright_cyan]{action}[/black on bright_cyan]")
             else:
                 table.add_row(f"[{color}]\\[{key}][/{color}]", f"[{color}]{action}[/{color}]")
@@ -766,6 +893,24 @@ class FollowUpMode:
                 box=box.ROUNDED
             ))
             return
+
+        # Check if demo is deployed
+        self._is_demo_deployed = True
+        if self.current_lead.demo_id:
+            demo_row = self.demo_repo.db.fetchone(f"""
+                SELECT created_at FROM demos_{self.business_type.name}
+                WHERE id = ?
+            """, (self.current_lead.demo_id,))
+            if demo_row:
+                try:
+                    from ..deploy.cloudflare import get_last_deploy_time
+                    from datetime import datetime
+                    created_str = demo_row['created_at'].replace('T', ' ')[:19]
+                    demo_time = datetime.strptime(created_str, "%Y-%m-%d %H:%M:%S").timestamp()
+                    last_deploy = get_last_deploy_time()
+                    self._is_demo_deployed = demo_time <= last_deploy
+                except (ValueError, ImportError):
+                    pass
 
         self.console.print(self._create_follow_up_panel())
         self.console.print()
@@ -797,6 +942,9 @@ class FollowUpMode:
 
     def _handle_open_demo(self):
         """Open demo URL in browser."""
+        if not getattr(self, '_is_demo_deployed', True):
+            self.console.print("[yellow]Demo is still deploying... please wait.[/yellow]")
+            return
         if self.current_lead.demo_url:
             self.console.print(f"[cyan]Opening {self.current_lead.demo_url}[/cyan]")
             if self.hosting_service:
@@ -826,20 +974,45 @@ class FollowUpMode:
 
         try:
             if os.name == 'nt':
-                subprocess.Popen(
+                proc = subprocess.Popen(
                     ["cmd", "/k", "codex"],
                     cwd=str(demo_path),
                     creationflags=subprocess.CREATE_NEW_CONSOLE
                 )
             else:
-                subprocess.Popen(
+                proc = subprocess.Popen(
                     ["codex"],
                     cwd=str(demo_path),
                     start_new_session=True
                 )
+            self._spawned_processes.append(proc)
             self.console.print("[green]Codex launched in new terminal.[/green]")
+            self.console.print("[yellow]Remember: Press [D] to deploy when done editing![/yellow]")
         except Exception as e:
             self.console.print(f"[red]Failed to launch Codex: {e}[/red]")
+
+    def _handle_sync_cloudflare(self):
+        """Sync output folder to Cloudflare Pages."""
+        from ..deploy.cloudflare import CloudflareDeployer, mark_deploy_complete
+
+        if not self.config.cloudflare_project:
+            self.console.print("[yellow]Cloudflare not configured. Go to main menu option [9].[/yellow]")
+            return
+
+        self.console.print("[cyan]Syncing to Cloudflare Pages...[/cyan]")
+
+        deployer = CloudflareDeployer(
+            project_name=self.config.cloudflare_project,
+            output_dir=self.config.demos_dir
+        )
+        result = deployer.deploy()
+
+        if result.success:
+            mark_deploy_complete()  # Update timestamp so UI knows URLs are live
+            self.console.print(f"[green]Synced successfully![/green]")
+            self.console.print(f"[dim]URL: {result.url}[/dim]")
+        else:
+            self.console.print(f"[red]Sync failed: {result.message}[/red]")
 
     def _handle_sold(self):
         """Mark lead as sold."""
@@ -864,13 +1037,14 @@ class FollowUpMode:
         if not self.current_lead:
             return
 
-        # Actions: O, S, R, I, A (indices 0-4)
+        # Actions: O, S, R, I, A, D (indices 0-5)
         actions = [
             self._handle_open_demo,
             self._handle_sold,
             self._handle_rejected,
             self._handle_ignored,
             self._handle_edit_with_codex,
+            self._handle_sync_cloudflare,
         ]
         if 0 <= self.selected_action < len(actions):
             actions[self.selected_action]()
@@ -919,6 +1093,20 @@ class FollowUpMode:
 
         return True
 
+    def _cleanup_spawned_processes(self):
+        """Terminate any spawned editor processes."""
+        for proc in self._spawned_processes:
+            try:
+                if proc.poll() is None:  # Still running
+                    proc.terminate()
+                    proc.wait(timeout=2)
+            except (OSError, subprocess.TimeoutExpired):
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+        self._spawned_processes.clear()
+
     def run(self):
         """Run the follow-up mode loop."""
         self.running = True
@@ -933,17 +1121,20 @@ class FollowUpMode:
         self._load_follow_ups()
         self.current_lead = self._get_current_lead()
 
-        while self.running:
-            self._display()
+        try:
+            while self.running:
+                self._display()
 
-            if not self._handle_input():
-                self.running = False
-                break
+                if not self._handle_input():
+                    self.running = False
+                    break
 
-            if self.current_lead:
-                updated_lead = self.lead_repo.get_by_id(self.current_lead.id)
-                if updated_lead and updated_lead.status != LeadStatus.FOLLOW_UP:
-                    self._load_follow_ups()
-                    self.current_lead = self._get_current_lead()
+                if self.current_lead:
+                    updated_lead = self.lead_repo.get_by_id(self.current_lead.id)
+                    if updated_lead and updated_lead.status != LeadStatus.FOLLOW_UP:
+                        self._load_follow_ups()
+                        self.current_lead = self._get_current_lead()
+        finally:
+            self._cleanup_spawned_processes()
 
         self.console.print("\n[cyan]Exiting follow-up mode...[/cyan]")

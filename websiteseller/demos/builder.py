@@ -199,7 +199,8 @@ class DemoService:
         builder: DemoBuilder,
         enriched_repo: EnrichedDataRepository = None,
         photos_dir: Path = None,
-        business_type: str = None
+        business_type: str = None,
+        on_demo_created: callable = None
     ):
         self.demo_repo = demo_repo
         self.lead_repo = lead_repo
@@ -209,6 +210,7 @@ class DemoService:
         self.enriched_repo = enriched_repo
         self.photos_dir = photos_dir
         self.business_type = business_type
+        self.on_demo_created = on_demo_created  # Callback for auto-deploy
 
     def get_or_create_demo(self, lead: Lead) -> Optional[Demo]:
         """Get existing demo for lead or create a new one.
@@ -321,6 +323,13 @@ class DemoService:
         # Mark variant as used
         self.variant_repo.mark_used(variant.id)
 
+        # Trigger auto-deploy callback if configured
+        if self.on_demo_created:
+            try:
+                self.on_demo_created(updated_demo)
+            except Exception as e:
+                logger.warning(f"Auto-deploy callback failed: {e}")
+
         return updated_demo
 
     def _generate_new_demo(self, lead: Lead, enriched: Optional[EnrichedData] = None) -> Optional[Demo]:
@@ -346,6 +355,13 @@ class DemoService:
 
             # Update variant with the demo ID
             self._update_variant_demo_id(variant.id, demo_id)
+
+            # Trigger auto-deploy callback if configured
+            if self.on_demo_created:
+                try:
+                    self.on_demo_created(demo)
+                except Exception as e:
+                    logger.warning(f"Auto-deploy callback failed: {e}")
 
             return demo
 

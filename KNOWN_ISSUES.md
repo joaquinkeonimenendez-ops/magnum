@@ -4,19 +4,13 @@ Last updated: 2026-01-22
 
 ## Critical Issues
 
-### 1. Shell Injection Vulnerability
-**File:** `websiteseller/ui/main_menu.py:509-512`
+### ~~1. Shell Injection Vulnerability~~ ✅ FIXED
+**Status:** Resolved 2026-01-22
 
-Uses `shell=True` with f-string paths which could allow command injection if path contains special characters.
-
-```python
-subprocess.Popen(
-    f'start cmd /k "cd /d {master_dir} && codex"',
-    shell=True
-)
-```
-
-**Fix:** Use list-style arguments without `shell=True`.
+All Codex/editor subprocess calls now use list-style arguments without `shell=True`:
+- `websiteseller/ui/main_menu.py`
+- `websiteseller/ui/sales_mode.py`
+- `websiteseller/core/setup.py`
 
 ---
 
@@ -32,14 +26,12 @@ Bare `except:` catches `SystemExit`, `KeyboardInterrupt`, masking real errors an
 
 ---
 
-### 3. Orphaned Subprocesses
-**Files:**
-- `websiteseller/ui/main_menu.py:509-512`
-- `websiteseller/ui/sales_mode.py:509-515`
+### ~~3. Orphaned Subprocesses~~ ✅ FIXED
+**Status:** Resolved 2026-01-22
 
-Codex editor subprocesses are created with `subprocess.Popen` but never tracked or cleaned up on exit.
-
-**Fix:** Store process references and terminate in cleanup.
+Codex editor subprocesses are now tracked in `_spawned_processes` list and cleaned up on exit:
+- `websiteseller/ui/main_menu.py` - tracks processes, cleanup on menu exit
+- `websiteseller/ui/sales_mode.py` - SalesMode and FollowUpMode both track and cleanup
 
 ---
 
@@ -94,21 +86,43 @@ Could hide permission issues, corrupted database, or schema problems.
 
 ## Low Priority
 
-### 8. TOCTOU Race in Demo URL Polling
+### ~~8. Race Condition: Stale Variant in Demo Buffer Worker~~ ✅ FIXED
+**Status:** Resolved 2026-01-22
+
+**File:** `websiteseller/workers/demo_buffer.py`
+
+The demo buffer worker would fetch the active variant at the start of a loop iteration, then potentially take 30+ seconds for enrichment. If a sale happened during this time, the worker would still use the stale variant reference to create demos, resulting in demos using retired variants.
+
+**Fix:** Added re-validation before creating demos - the worker now checks that the variant is still the active one before creating a demo. If the variant has changed (due to a sale), the worker skips and lets the next iteration pick up the correct variant.
+
+---
+
+### ~~9. Variant Rotation Affected Sold Demos~~ ✅ FIXED
+**Status:** Resolved 2026-01-22
+
+**File:** `websiteseller/variants/rotation.py`
+
+When a sale triggered variant rotation, the code would delete ALL primary demos including those belonging to already-sold leads. This caused sold customers' demo sites to be rotated to a different variant, which is undesirable - sold sites should keep their original design.
+
+**Fix:** Modified the rotation logic to join with the leads table and exclude demos where `lead.status = 'sold'`. Now only non-sold leads' demos are rotated.
+
+---
+
+### 10. TOCTOU Race in Demo URL Polling
 **File:** `websiteseller/ui/sales_mode.py:110-137`
 
 Between checking if `demo_url` exists and using it, another thread could change it. Unlikely to cause issues in practice.
 
 ---
 
-### 9. No Backups if No Next Variant
+### 11. No Backups if No Next Variant
 **File:** `websiteseller/variants/rotation.py:143`
 
 If no next variant is available during rotation, backups won't be generated, leaving leads without backup demos.
 
 ---
 
-### 10. Duplicate Variant Numbering Regex
+### 12. Duplicate Variant Numbering Regex
 **Files:** `websiteseller/core/app.py:490-509`, `websiteseller/ui/sales_mode.py:253-278`
 
 Same regex pattern duplicated:
@@ -120,14 +134,14 @@ match = re.search(r'variant_(\d+)', v['variant_name'])
 
 ---
 
-### 11. Missing Type Hints
+### 13. Missing Type Hints
 **File:** `websiteseller/database/repository.py`
 
 Many methods lack proper return type hints (e.g., `count_by_status() -> dict` should be `dict[str, int]`).
 
 ---
 
-### 12. Silent Errors in Bulk Import
+### 14. Silent Errors in Bulk Import
 **File:** `websiteseller/database/repository.py:472-487`
 
 Non-duplicate exceptions are added to errors list but not logged, reducing visibility.
@@ -136,7 +150,7 @@ Non-duplicate exceptions are added to errors list but not logged, reducing visib
 
 ## Summary
 
-- **3 Critical** - Shell injection, bare excepts, orphaned subprocesses
+- **1 Critical** - Bare excepts (4 fixed: shell injection, orphaned subprocesses, variant race condition, sold demo rotation)
 - **4 Medium** - Off-by-one, hardcoded paths, silent errors
 - **5 Low** - Code quality, edge cases
 
@@ -144,4 +158,5 @@ Non-duplicate exceptions are added to errors list but not logged, reducing visib
 
 - The core functionality (webhooks, payments, variant rotation) is solid
 - Most issues are edge cases that rarely occur in normal operation
-- Critical issues should be addressed before production use
+- ~~Critical issues should be addressed before production use~~
+- Shell injection, orphaned subprocess, variant race condition, and sold demo rotation issues have been resolved
