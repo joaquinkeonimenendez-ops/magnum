@@ -403,6 +403,20 @@ class MainMenu:
                     if confirm == 'y':
                         lead_repo.mark_deployed(lead.id)
                         self.console.print(f"[green]Deployed![/green]")
+
+                        # Open the demo folder in file explorer
+                        demo_repo = DemoRepository(self.db, self.current_business_type.name)
+                        demo = demo_repo.get_primary_for_lead(lead.id)
+                        if demo and demo.output_folder:
+                            import subprocess
+                            import os
+                            demo_path = self.config.demos_dir / demo.output_folder
+                            if demo_path.exists():
+                                if os.name == 'nt':
+                                    subprocess.Popen(['explorer', str(demo_path)])
+                                else:
+                                    subprocess.Popen(['xdg-open', str(demo_path)])
+                                self.console.print(f"[dim]Opened folder: {demo_path}[/dim]")
                     else:
                         self.console.print(f"[dim]Cancelled[/dim]")
             else:
