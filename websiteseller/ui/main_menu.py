@@ -898,8 +898,14 @@ class MainMenu:
         has_variants = len(variant_folders) > 0 or variant_db_count > 0 or queue_count > 0
         master_dir = self.config.templates_dir / bt.name / "_master"
 
+        # Check for orphaned demo folders on disk (not tracked in database)
+        output_dir = self.config.demos_dir / bt.name
+        orphan_demo_folders = []
+        if output_dir.exists():
+            orphan_demo_folders = [d for d in output_dir.iterdir() if d.is_dir()]
+
         # Check if there's anything to clear
-        if total == 0 and not has_variants and not master_dir.exists():
+        if total == 0 and not has_variants and not master_dir.exists() and len(orphan_demo_folders) == 0:
             self.console.print(f"\n[yellow]No data to clear for {bt.display_name}.[/yellow]")
             Prompt.ask("Press Enter to continue")
             return
@@ -920,6 +926,16 @@ class MainMenu:
                 lead_repo = LeadRepository(self.db, bt.name)
                 lead_repo.delete_all()
                 self.console.print(f"[green]Cleared leads and websites.[/green]")
+        elif len(orphan_demo_folders) > 0:
+            # Orphaned demo folders exist on disk but not in database
+            self.console.print(f"\n[cyan]Orphaned demo folders:[/cyan] {len(orphan_demo_folders)} folders on disk (not in database)")
+            if Confirm.ask("Delete orphaned demo folders?", default=False):
+                for folder in orphan_demo_folders:
+                    try:
+                        shutil.rmtree(folder)
+                    except Exception as e:
+                        self.console.print(f"[red]Failed to delete {folder.name}: {e}[/red]")
+                self.console.print(f"[green]Cleared orphaned demo folders.[/green]")
         else:
             self.console.print(f"\n[yellow]No lead data to clear for {bt.display_name}.[/yellow]")
 
