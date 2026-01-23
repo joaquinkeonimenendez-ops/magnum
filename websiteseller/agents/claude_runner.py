@@ -51,7 +51,7 @@ def run_claude_agent(
         # Run Claude headless with cwd parameter for thread safety
         # Escape double quotes in prompt for shell
         escaped_prompt = prompt.replace('"', '\\"')
-        cmd = f'claude --dangerously-skip-permissions --print -p "{escaped_prompt}"'
+        cmd = f'claude --dangerously-skip-permissions --print --model claude-opus-4-20250514 -p "{escaped_prompt}"'
 
         result = run_claude_with_tracking(
             cmd=cmd,
@@ -513,7 +513,7 @@ Create a file called completed.txt with a brief description of the style changes
 
     # Run Claude headlessly - use cwd parameter instead of os.chdir() for thread safety
     result = run_claude_with_tracking(
-        cmd='claude --dangerously-skip-permissions --print --model claude-sonnet-4-20250514 -p -',
+        cmd='claude --dangerously-skip-permissions --print --model claude-opus-4-20250514 -p -',
         cwd=str(variant_dir),
         timeout=1200,  # 20 minutes
         input_text=prompt,
