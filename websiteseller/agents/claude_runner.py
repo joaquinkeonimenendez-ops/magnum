@@ -148,6 +148,9 @@ def get_master_template_prompt(business_type: str) -> str:
 
     return f"""Create a visually stunning, professional, responsive HTML website template for a {display_name} business.
 
+BUSINESS CONTEXT:
+This is a template for {display_name} businesses. Your design choices (colors, typography, imagery) should match the vibe and professionalism expected in this industry.
+
 RESEARCH FIRST - THIS IS CRITICAL:
 
 Step 1 (PRIMARY): Search for "{display_name} website design best practices" or "best {display_name} website examples" to find articles about what makes a great {display_name} website.
