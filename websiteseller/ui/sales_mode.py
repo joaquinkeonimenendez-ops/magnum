@@ -392,13 +392,13 @@ class SalesMode:
         try:
             if os.name == 'nt':
                 proc = subprocess.Popen(
-                    ["cmd", "/k", "codex"],
+                    ["cmd", "/k", "codex", "--yolo"],
                     cwd=str(demo_path),
                     creationflags=subprocess.CREATE_NEW_CONSOLE
                 )
             else:
                 proc = subprocess.Popen(
-                    ["codex"],
+                    ["codex", "--yolo"],
                     cwd=str(demo_path),
                     start_new_session=True
                 )
@@ -969,13 +969,13 @@ class FollowUpMode:
         try:
             if os.name == 'nt':
                 proc = subprocess.Popen(
-                    ["cmd", "/k", "codex"],
+                    ["cmd", "/k", "codex", "--yolo"],
                     cwd=str(demo_path),
                     creationflags=subprocess.CREATE_NEW_CONSOLE
                 )
             else:
                 proc = subprocess.Popen(
-                    ["codex"],
+                    ["codex", "--yolo"],
                     cwd=str(demo_path),
                     start_new_session=True
                 )
