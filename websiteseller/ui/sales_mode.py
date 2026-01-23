@@ -354,6 +354,14 @@ class SalesMode:
             self.console.print(f"[cyan]Opening {url}[/cyan]")
             webbrowser.open(url)
 
+    def _handle_view_google_maps(self):
+        """Open Google Maps listing in browser."""
+        if self.current_lead.google_maps_url:
+            self.console.print(f"[cyan]Opening Google Maps listing[/cyan]")
+            webbrowser.open(self.current_lead.google_maps_url)
+        else:
+            self.console.print("[yellow]No Google Maps URL available for this lead.[/yellow]")
+
     def _handle_edit_with_codex(self):
         """Spawn Codex CLI in the demo's directory."""
         if not self.current_lead.demo_id:
@@ -597,9 +605,10 @@ class SalesMode:
                 self.console.print("[green]Lead moved to queue position 1.[/green]")
             return
 
-        # Actions when demo exists: O, S, R, I, L, P, A, V, D (indices 0-8)
+        # Actions when demo exists: O, G, S, R, I, L, P, A, V, D (indices 0-9)
         actions = [
             self._handle_open_demo,
+            self._handle_view_google_maps,
             self._handle_sold,
             self._handle_rejected,
             self._handle_ignored,
@@ -647,7 +656,7 @@ class SalesMode:
             return choice != 'escape'
 
         # Letter keys select the action (don't execute)
-        key_to_action = {'o': 0, 's': 1, 'r': 2, 'i': 3, 'l': 4, 'p': 5, 'a': 6, 'v': 7, 'd': 8}
+        key_to_action = {'o': 0, 'g': 1, 's': 2, 'r': 3, 'i': 4, 'l': 5, 'p': 6, 'a': 7, 'v': 8, 'd': 9}
         if self.current_lead.demo_url and choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True
@@ -828,6 +837,7 @@ class FollowUpMode:
 
         shortcuts = [
             ("O", "Open Demo", "white"),
+            ("G", "View Google Maps", "bright_yellow"),
             ("S", "Sold", "green"),
             ("R", "Rejected", "red"),
             ("I", "Ignored", "grey62"),
@@ -901,6 +911,14 @@ class FollowUpMode:
                 webbrowser.open(self.current_lead.demo_url)
         else:
             self.console.print("[yellow]No demo URL available for this lead.[/yellow]")
+
+    def _handle_view_google_maps(self):
+        """Open Google Maps listing in browser."""
+        if self.current_lead.google_maps_url:
+            self.console.print(f"[cyan]Opening Google Maps listing[/cyan]")
+            webbrowser.open(self.current_lead.google_maps_url)
+        else:
+            self.console.print("[yellow]No Google Maps URL available for this lead.[/yellow]")
 
     def _handle_edit_with_codex(self):
         """Spawn Codex CLI in the demo's directory."""
@@ -984,9 +1002,10 @@ class FollowUpMode:
         if not self.current_lead:
             return
 
-        # Actions: O, S, R, I, A, D (indices 0-5)
+        # Actions: O, G, S, R, I, A, D (indices 0-6)
         actions = [
             self._handle_open_demo,
+            self._handle_view_google_maps,
             self._handle_sold,
             self._handle_rejected,
             self._handle_ignored,
@@ -1028,7 +1047,7 @@ class FollowUpMode:
             return choice != 'escape'
 
         # Letter keys select the action (don't execute)
-        key_to_action = {'o': 0, 's': 1, 'r': 2, 'i': 3, 'a': 4, 'd': 5}
+        key_to_action = {'o': 0, 'g': 1, 's': 2, 'r': 3, 'i': 4, 'a': 5, 'd': 6}
         if choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True

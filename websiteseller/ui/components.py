@@ -36,6 +36,8 @@ def create_lead_panel(lead: Lead, position: int, total: int, business_type: str,
 
     table.add_row("Phone:", lead.phone or "[dim]N/A[/dim]")
     table.add_row("Address:", lead.address or "[dim]N/A[/dim]")
+    if lead.google_maps_url:
+        table.add_row("Google Maps:", f"[link={lead.google_maps_url}]{lead.google_maps_url}[/link]")
     table.add_row("Priority:", f"{lead.priority_score:.2f}")
 
     display_url = demo_url_override or lead.demo_url
@@ -104,6 +106,7 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
     if has_demo:
         shortcuts = [
             ("O", "Open Demo", "white"),
+            ("G", "View Google Maps", "bright_yellow"),
             ("S", "Sold", "green"),
             ("R", "Rejected", "red"),
             ("I", "Ignored", "grey62"),
