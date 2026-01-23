@@ -24,8 +24,7 @@ def demo_buffer_worker(
     check_interval: float = 5.0,
     worker_id: int = 0,
     num_workers: int = 1,
-    stripe_client=None,
-    on_demo_created: callable = None
+    stripe_client=None
 ) -> None:
     """
     Background worker that pre-generates demos for upcoming leads.
@@ -39,7 +38,6 @@ def demo_buffer_worker(
         photos_dir: Directory for storing scraped photos
         check_interval: Seconds between checks
         stripe_client: Optional StripePaymentClient for generating payment links
-        on_demo_created: Optional callback to trigger after demo creation (for auto-deploy)
     """
     demo_repo = DemoRepository(db, business_type)
     lead_repo = LeadRepository(db, business_type)
@@ -116,10 +114,6 @@ def demo_buffer_worker(
 
                                         # Generate Stripe payment link if client is available
                                         _generate_payment_link(lead, primary_demo, stripe_client, lead_repo, business_type)
-
-                                        # Trigger auto-deploy callback
-                                        if on_demo_created:
-                                            on_demo_created(primary_demo)
                                     except Exception as e:
                                         # Handle duplicate key error gracefully (race condition between workers)
                                         if "UNIQUE constraint" in str(e):
@@ -143,10 +137,6 @@ def demo_buffer_worker(
                                         backup_demo = builder.build_demo(lead, backup_variant, photos, enriched, demo_type='backup')
                                         demo_repo.create(backup_demo)
                                         variant_repo.mark_used(backup_variant.id)
-
-                                        # Trigger auto-deploy callback
-                                        if on_demo_created:
-                                            on_demo_created(backup_demo)
                                     except Exception as e:
                                         # Handle duplicate key error gracefully (race condition between workers)
                                         if "UNIQUE constraint" in str(e):
@@ -177,10 +167,6 @@ def demo_buffer_worker(
 
                                 # Generate Stripe payment link if client is available
                                 _generate_payment_link(lead, primary_demo, stripe_client, lead_repo, business_type)
-
-                                # Trigger auto-deploy callback
-                                if on_demo_created:
-                                    on_demo_created(primary_demo)
                             except Exception as e:
                                 # Handle duplicate key error gracefully (race condition between workers)
                                 if "UNIQUE constraint" in str(e):
@@ -204,10 +190,6 @@ def demo_buffer_worker(
                                 backup_demo = builder.build_demo(lead, backup_variant, photos, None, demo_type='backup')
                                 demo_repo.create(backup_demo)
                                 variant_repo.mark_used(backup_variant.id)
-
-                                # Trigger auto-deploy callback
-                                if on_demo_created:
-                                    on_demo_created(backup_demo)
                             except Exception as e:
                                 # Handle duplicate key error gracefully (race condition between workers)
                                 if "UNIQUE constraint" in str(e):
@@ -319,8 +301,7 @@ class DemoBufferManager:
         target_size: int = 10,
         photos_dir: Path = None,
         num_workers: int = 5,
-        stripe_client=None,
-        on_demo_created: callable = None
+        stripe_client=None
     ):
         self.db = db
         self.business_type = business_type
@@ -329,7 +310,6 @@ class DemoBufferManager:
         self.photos_dir = photos_dir
         self.num_workers = num_workers
         self.stripe_client = stripe_client
-        self.on_demo_created = on_demo_created
 
         self._worker_threads: list[threading.Thread] = []
         self._stop_event: Optional[threading.Event] = None
@@ -355,7 +335,6 @@ class DemoBufferManager:
                     'worker_id': i,
                     'num_workers': self.num_workers,
                     'stripe_client': self.stripe_client,
-                    'on_demo_created': self.on_demo_created,
                 },
                 daemon=True,
                 name=f"demo-pregen-{self.business_type}-{i}"

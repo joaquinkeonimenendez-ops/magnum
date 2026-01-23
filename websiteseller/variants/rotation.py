@@ -183,24 +183,3 @@ def on_sale(
 
     # 6. Variant generation will be handled by sales_mode._ensure_minimum_variants()
     logger.info(f"Rotation complete.")
-
-    # 7. Trigger auto-deploy to Cloudflare if configured
-    try:
-        from ..core.config import Config
-        from ..deploy.cloudflare import CloudflareDeployer, mark_deploy_complete
-
-        config = Config()
-        if config.cloudflare_auto_deploy and config.cloudflare_project:
-            logger.info("Triggering auto-deploy after sale rotation...")
-            deployer = CloudflareDeployer(
-                project_name=config.cloudflare_project,
-                output_dir=config.demos_dir
-            )
-            result = deployer.deploy()
-            if result.success:
-                logger.info(f"Auto-deployed to Cloudflare: {result.url}")
-                mark_deploy_complete()  # Update timestamp so UI knows URLs are live
-            else:
-                logger.warning(f"Auto-deploy failed: {result.message}")
-    except Exception as e:
-        logger.warning(f"Auto-deploy after sale failed: {e}")

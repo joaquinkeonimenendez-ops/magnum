@@ -796,7 +796,6 @@ class MainMenu:
         options = [
             "Deploy now",
             "Change project name",
-            "Toggle auto-deploy",
             "Cancel",
         ]
         selected = 0
@@ -809,7 +808,6 @@ class MainMenu:
             self.console.print()
             self.console.print(f"[cyan]Project:[/cyan] {self.config.cloudflare_project}")
             self.console.print(f"[cyan]URL:[/cyan] https://{self.config.cloudflare_project}.pages.dev")
-            self.console.print(f"[cyan]Auto-deploy:[/cyan] {'Enabled' if self.config.cloudflare_auto_deploy else 'Disabled'}")
             self.console.print(f"[cyan]Output dir:[/cyan] {self.config.demos_dir}")
             self.console.print()
 
@@ -835,7 +833,7 @@ class MainMenu:
                 selected = (selected - 1) % len(options)
             elif key == 'down':
                 selected = (selected + 1) % len(options)
-            elif key in ('1', '2', '3', '4'):
+            elif key in ('1', '2', '3'):
                 selected = int(key) - 1
             elif key == 'enter':
                 if selected == 0:
@@ -873,13 +871,6 @@ class MainMenu:
                             self.config.demo_url_override = cf_url
 
                 elif selected == 2:
-                    # Toggle auto-deploy
-                    current = self.config.cloudflare_auto_deploy
-                    self.config.cloudflare_auto_deploy = not current
-                    status = "enabled" if not current else "disabled"
-                    self.console.print(f"[green]Auto-deploy {status}[/green]")
-
-                elif selected == 3:
                     # Cancel
                     return
 

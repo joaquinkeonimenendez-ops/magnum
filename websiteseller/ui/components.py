@@ -18,7 +18,7 @@ def create_header(business_type: str) -> Panel:
     return Panel(header_text, box=box.ROUNDED, padding=(0, 2))
 
 
-def create_lead_panel(lead: Lead, position: int, total: int, business_type: str, available_variants: int = None, current_variant_name: str = None, is_generating: bool = False, demo_url_override: str = None, demo_created_at: str = None) -> Panel:
+def create_lead_panel(lead: Lead, position: int, total: int, business_type: str, available_variants: int = None, current_variant_name: str = None, is_generating: bool = False, demo_url_override: str = None) -> Panel:
     """Create a panel displaying lead details."""
     table = Table(show_header=False, box=None, padding=(0, 2))
     table.add_column("Label", style="bold cyan", width=15)
@@ -40,24 +40,7 @@ def create_lead_panel(lead: Lead, position: int, total: int, business_type: str,
 
     display_url = demo_url_override or lead.demo_url
     if display_url:
-        # Check if demo has been deployed yet
-        is_deployed = True
-        if demo_created_at:
-            try:
-                from ..deploy.cloudflare import get_last_deploy_time
-                from datetime import datetime
-                # Parse demo created_at (could be "2026-01-22 23:17:56" or "2026-01-22T23:17:56")
-                created_str = demo_created_at.replace('T', ' ')[:19]
-                demo_time = datetime.strptime(created_str, "%Y-%m-%d %H:%M:%S").timestamp()
-                last_deploy = get_last_deploy_time()
-                is_deployed = demo_time <= last_deploy
-            except (ValueError, ImportError):
-                pass  # Assume deployed if we can't check
-
-        if is_deployed:
-            table.add_row("Demo URL:", f"[link={display_url}]{display_url}[/link]")
-        else:
-            table.add_row("Demo URL:", f"[cyan]Deploying...[/cyan] [dim](ready soon)[/dim]")
+        table.add_row("Demo URL:", f"[link={display_url}]{display_url}[/link]")
     else:
         if position <= 10:
             table.add_row("Demo URL:", f"[dim]Generating... (Buffer position {position})[/dim]")
@@ -112,7 +95,7 @@ def create_lead_panel(lead: Lead, position: int, total: int, business_type: str,
     return Panel(table, title=title, box=box.ROUNDED, padding=(1, 2))
 
 
-def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: int = 0, is_deployed: bool = True) -> Panel:
+def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: int = 0) -> Panel:
     """Create a panel showing available keyboard shortcuts with highlighting."""
     table = Table(show_header=False, box=None, padding=(0, 1))
     table.add_column("Key", width=5)
@@ -120,21 +103,18 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
 
     if has_demo:
         shortcuts = [
-            ("O", "Open Demo", "white", True),  # requires deployment
-            ("S", "Sold", "green", False),
-            ("R", "Rejected", "red", False),
-            ("I", "Ignored", "grey62", False),
-            ("L", "Later/Follow-up", "blue", False),
-            ("P", "Push lead info", "cyan", False),
-            ("A", "Agent CLI", "purple", False),
-            ("V", "Variant Regenerate", "yellow", False),
-            ("D", "Deploy to webserver", "bright_blue", False),
+            ("O", "Open Demo", "white"),
+            ("S", "Sold", "green"),
+            ("R", "Rejected", "red"),
+            ("I", "Ignored", "grey62"),
+            ("L", "Later/Follow-up", "blue"),
+            ("P", "Push lead info", "cyan"),
+            ("A", "Agent CLI", "purple"),
+            ("V", "Variant Regenerate", "yellow"),
+            ("D", "Deploy to webserver", "bright_blue"),
         ]
-        for i, (key, action, color, requires_deploy) in enumerate(shortcuts):
-            # Disable actions that require deployment when not deployed
-            if requires_deploy and not is_deployed:
-                table.add_row(f"[dim]\\[{key}][/dim]", f"[dim]{action} (deploying...)[/dim]")
-            elif i == selected:
+        for i, (key, action, color) in enumerate(shortcuts):
+            if i == selected:
                 table.add_row(f"[black on bright_cyan]\\[{key}][/black on bright_cyan]", f"[black on bright_cyan]{action}[/black on bright_cyan]")
             else:
                 table.add_row(f"[{color}]\\[{key}][/{color}]", f"[{color}]{action}[/{color}]")

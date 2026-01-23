@@ -156,19 +156,6 @@ class Config:
         self._config['cloudflare']['project_name'] = value
         self.save()
 
-    @property
-    def cloudflare_auto_deploy(self) -> bool:
-        """Get whether auto-deploy is enabled."""
-        return self._config.get('cloudflare', {}).get('auto_deploy', False)
-
-    @cloudflare_auto_deploy.setter
-    def cloudflare_auto_deploy(self, value: bool) -> None:
-        """Set auto-deploy enabled/disabled."""
-        if 'cloudflare' not in self._config:
-            self._config['cloudflare'] = {}
-        self._config['cloudflare']['auto_deploy'] = value
-        self.save()
-
     def ensure_directories(self) -> None:
         """Create necessary directories if they don't exist."""
         self.db_path.parent.mkdir(parents=True, exist_ok=True)

@@ -189,16 +189,6 @@ class SalesMode:
         """)
         current_variant_name = current_variant['variant_name'] if current_variant else None
 
-        # Get demo created_at for deployment status check
-        demo_created_at = None
-        if self.current_lead.demo_id:
-            demo_row = self.demo_repo.db.fetchone(f"""
-                SELECT created_at FROM demos_{self.business_type.name}
-                WHERE id = ?
-            """, (self.current_lead.demo_id,))
-            if demo_row:
-                demo_created_at = demo_row['created_at']
-
         lead_panel = create_lead_panel(
             self.current_lead,
             self.current_position,
@@ -207,25 +197,11 @@ class SalesMode:
             available_variants=variant_count,
             current_variant_name=current_variant_name,
             is_generating=is_generating,
-            demo_url_override=self._transform_url(self.current_lead.demo_url),
-            demo_created_at=demo_created_at
+            demo_url_override=self._transform_url(self.current_lead.demo_url)
         )
 
-        # Check if demo is deployed (for enabling/disabling Open Demo button)
-        self._is_demo_deployed = True
-        if demo_created_at:
-            try:
-                from ..deploy.cloudflare import get_last_deploy_time
-                from datetime import datetime
-                created_str = demo_created_at.replace('T', ' ')[:19]
-                demo_time = datetime.strptime(created_str, "%Y-%m-%d %H:%M:%S").timestamp()
-                last_deploy = get_last_deploy_time()
-                self._is_demo_deployed = demo_time <= last_deploy
-            except (ValueError, ImportError):
-                pass
-
         has_demo = bool(self.current_lead.demo_url)
-        shortcuts_panel = create_shortcuts_panel(has_demo=has_demo, position=self.current_position, selected=self.selected_action, is_deployed=self._is_demo_deployed)
+        shortcuts_panel = create_shortcuts_panel(has_demo=has_demo, position=self.current_position, selected=self.selected_action)
 
         self.console.print(lead_panel)
         self.console.print()
@@ -373,9 +349,6 @@ class SalesMode:
 
     def _handle_open_demo(self):
         """Open demo URL in browser."""
-        if not getattr(self, '_is_demo_deployed', True):
-            self.console.print("[yellow]Demo is still deploying... please wait.[/yellow]")
-            return
         if self.current_lead.demo_url:
             url = self._transform_url(self.current_lead.demo_url)
             self.console.print(f"[cyan]Opening {url}[/cyan]")
@@ -420,7 +393,7 @@ class SalesMode:
 
     def _handle_sync_cloudflare(self):
         """Sync output folder to Cloudflare Pages."""
-        from ..deploy.cloudflare import CloudflareDeployer, mark_deploy_complete
+        from ..deploy.cloudflare import CloudflareDeployer
 
         if not self.config.cloudflare_project:
             self.console.print("[yellow]Cloudflare not configured. Go to main menu option [9].[/yellow]")
@@ -435,7 +408,6 @@ class SalesMode:
         result = deployer.deploy()
 
         if result.success:
-            mark_deploy_complete()  # Update timestamp so UI knows URLs are live
             self.console.print(f"[green]Synced successfully![/green]")
             self.console.print(f"[dim]URL: {result.url}[/dim]")
         else:
@@ -854,20 +826,17 @@ class FollowUpMode:
         table.add_column("Key", width=5)
         table.add_column("Action", width=15)
 
-        is_deployed = getattr(self, '_is_demo_deployed', True)
         shortcuts = [
-            ("O", "Open Demo", "white", True),  # requires deployment
-            ("S", "Sold", "green", False),
-            ("R", "Rejected", "red", False),
-            ("I", "Ignored", "grey62", False),
-            ("A", "Agent CLI", "purple", False),
-            ("D", "Deploy to webserver", "bright_blue", False),
+            ("O", "Open Demo", "white"),
+            ("S", "Sold", "green"),
+            ("R", "Rejected", "red"),
+            ("I", "Ignored", "grey62"),
+            ("A", "Agent CLI", "purple"),
+            ("D", "Deploy to webserver", "bright_blue"),
         ]
 
-        for i, (key, action, color, requires_deploy) in enumerate(shortcuts):
-            if requires_deploy and not is_deployed:
-                table.add_row(f"[dim]\\[{key}][/dim]", f"[dim]{action} (deploying...)[/dim]")
-            elif i == self.selected_action:
+        for i, (key, action, color) in enumerate(shortcuts):
+            if i == self.selected_action:
                 table.add_row(f"[black on bright_cyan]\\[{key}][/black on bright_cyan]", f"[black on bright_cyan]{action}[/black on bright_cyan]")
             else:
                 table.add_row(f"[{color}]\\[{key}][/{color}]", f"[{color}]{action}[/{color}]")
@@ -893,24 +862,6 @@ class FollowUpMode:
                 box=box.ROUNDED
             ))
             return
-
-        # Check if demo is deployed
-        self._is_demo_deployed = True
-        if self.current_lead.demo_id:
-            demo_row = self.demo_repo.db.fetchone(f"""
-                SELECT created_at FROM demos_{self.business_type.name}
-                WHERE id = ?
-            """, (self.current_lead.demo_id,))
-            if demo_row:
-                try:
-                    from ..deploy.cloudflare import get_last_deploy_time
-                    from datetime import datetime
-                    created_str = demo_row['created_at'].replace('T', ' ')[:19]
-                    demo_time = datetime.strptime(created_str, "%Y-%m-%d %H:%M:%S").timestamp()
-                    last_deploy = get_last_deploy_time()
-                    self._is_demo_deployed = demo_time <= last_deploy
-                except (ValueError, ImportError):
-                    pass
 
         self.console.print(self._create_follow_up_panel())
         self.console.print()
@@ -942,9 +893,6 @@ class FollowUpMode:
 
     def _handle_open_demo(self):
         """Open demo URL in browser."""
-        if not getattr(self, '_is_demo_deployed', True):
-            self.console.print("[yellow]Demo is still deploying... please wait.[/yellow]")
-            return
         if self.current_lead.demo_url:
             self.console.print(f"[cyan]Opening {self.current_lead.demo_url}[/cyan]")
             if self.hosting_service:
@@ -993,7 +941,7 @@ class FollowUpMode:
 
     def _handle_sync_cloudflare(self):
         """Sync output folder to Cloudflare Pages."""
-        from ..deploy.cloudflare import CloudflareDeployer, mark_deploy_complete
+        from ..deploy.cloudflare import CloudflareDeployer
 
         if not self.config.cloudflare_project:
             self.console.print("[yellow]Cloudflare not configured. Go to main menu option [9].[/yellow]")
@@ -1008,7 +956,6 @@ class FollowUpMode:
         result = deployer.deploy()
 
         if result.success:
-            mark_deploy_complete()  # Update timestamp so UI knows URLs are live
             self.console.print(f"[green]Synced successfully![/green]")
             self.console.print(f"[dim]URL: {result.url}[/dim]")
         else:
