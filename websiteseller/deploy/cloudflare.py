@@ -4,39 +4,11 @@ import subprocess
 import logging
 import shutil
 import os
-import time
 from pathlib import Path
 from typing import Tuple, Optional
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
-
-# File to track last successful deploy time
-_DEPLOY_TIMESTAMP_FILE = Path(__file__).parent.parent.parent / "data" / ".last_deploy_time"
-
-
-def get_last_deploy_time() -> float:
-    """Get the timestamp of the last successful deploy (Unix time).
-
-    Returns float('inf') if no deploy has been tracked yet, meaning all demos
-    are considered deployed (backwards compatibility for existing setups).
-    """
-    try:
-        if _DEPLOY_TIMESTAMP_FILE.exists():
-            return float(_DEPLOY_TIMESTAMP_FILE.read_text().strip())
-    except (ValueError, OSError):
-        pass
-    # No timestamp file = assume everything is deployed (backwards compatibility)
-    return float('inf')
-
-
-def mark_deploy_complete() -> None:
-    """Mark that a deploy just completed successfully."""
-    try:
-        _DEPLOY_TIMESTAMP_FILE.parent.mkdir(parents=True, exist_ok=True)
-        _DEPLOY_TIMESTAMP_FILE.write_text(str(time.time()))
-    except OSError as e:
-        logger.warning(f"Could not write deploy timestamp: {e}")
 
 
 def get_wrangler_cmd() -> str:
@@ -272,3 +244,87 @@ class CloudflareDeployer:
 
         except Exception as e:
             return False, f"Error: {e}"
+
+    def reset_project(self) -> DeployResult:
+        """
+        Reset the Cloudflare Pages project by deleting and recreating it.
+
+        This is necessary because Cloudflare Pages direct uploads are additive -
+        deleted local files are not removed from the deployment. The only way
+        to fully clean up is to delete the project and recreate it.
+
+        Returns:
+            DeployResult with success status and message
+        """
+        # Check wrangler is installed
+        installed, msg = self.check_wrangler_installed()
+        if not installed:
+            return DeployResult(success=False, message=msg)
+
+        # Check logged in
+        logged_in, msg = self.check_logged_in()
+        if not logged_in:
+            return DeployResult(success=False, message=msg)
+
+        env = os.environ.copy()
+        env['CI'] = 'true'
+        env['WRANGLER_SEND_METRICS'] = 'false'
+
+        try:
+            # Step 1: Delete the project
+            logger.info(f"Deleting Cloudflare Pages project: {self.project_name}")
+            delete_result = subprocess.run(
+                [get_wrangler_cmd(), "pages", "project", "delete", self.project_name, "--yes"],
+                capture_output=True,
+                timeout=60,
+                encoding='utf-8',
+                errors='replace',
+                env=env,
+                input="y\n"  # Confirm deletion
+            )
+
+            if delete_result.returncode != 0:
+                # Project might not exist, which is fine
+                if "not found" not in (delete_result.stderr or '').lower():
+                    logger.warning(f"Delete returned: {delete_result.stderr or delete_result.stdout}")
+
+            # Step 2: Recreate the project
+            logger.info(f"Recreating Cloudflare Pages project: {self.project_name}")
+            create_result = subprocess.run(
+                [
+                    get_wrangler_cmd(), "pages", "project", "create",
+                    self.project_name,
+                    "--production-branch", "main"
+                ],
+                capture_output=True,
+                timeout=30,
+                encoding='utf-8',
+                errors='replace',
+                env=env
+            )
+
+            if create_result.returncode == 0:
+                logger.info(f"Project reset successful: {self.project_name}")
+                return DeployResult(
+                    success=True,
+                    url=f"https://{self.project_name}.pages.dev",
+                    message="Project reset successfully. Deploy to add new content."
+                )
+            else:
+                error = create_result.stderr or create_result.stdout or "Unknown error"
+                return DeployResult(
+                    success=False,
+                    message=f"Failed to recreate project: {error}"
+                )
+
+        except subprocess.TimeoutExpired:
+            return DeployResult(
+                success=False,
+                message="Project reset timed out"
+            )
+        except Exception as e:
+            logger.exception(f"Project reset error: {e}")
+            return DeployResult(
+                success=False,
+                message=f"Project reset error: {e}"
+            )

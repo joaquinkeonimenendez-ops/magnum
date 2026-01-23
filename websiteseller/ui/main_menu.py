@@ -911,6 +911,7 @@ class MainMenu:
             return
 
         # --- LEADS ---
+        demos_were_deleted = False
         if total > 0:
             demo_repo = DemoRepository(self.db, bt.name)
             photo_repo = PhotoRepository(self.db, bt.name)
@@ -926,6 +927,7 @@ class MainMenu:
                 lead_repo = LeadRepository(self.db, bt.name)
                 lead_repo.delete_all()
                 self.console.print(f"[green]Cleared leads and websites.[/green]")
+                demos_were_deleted = True
         elif len(orphan_demo_folders) > 0:
             # Orphaned demo folders exist on disk but not in database
             self.console.print(f"\n[cyan]Orphaned demo folders:[/cyan] {len(orphan_demo_folders)} folders on disk (not in database)")
@@ -936,8 +938,25 @@ class MainMenu:
                     except Exception as e:
                         self.console.print(f"[red]Failed to delete {folder.name}: {e}[/red]")
                 self.console.print(f"[green]Cleared orphaned demo folders.[/green]")
+                demos_were_deleted = True
         else:
             self.console.print(f"\n[yellow]No lead data to clear for {bt.display_name}.[/yellow]")
+
+        # --- CLOUDFLARE CLEANUP ---
+        if demos_were_deleted and self.config.cloudflare_project:
+            self.console.print(f"\n[cyan]Cloudflare:[/cyan] Project '{self.config.cloudflare_project}' may still have old demo sites")
+            if Confirm.ask("Also clear demos from Cloudflare?", default=True):
+                from ..deploy.cloudflare import CloudflareDeployer
+                self.console.print("[dim]Resetting Cloudflare project (this deletes and recreates it)...[/dim]")
+                deployer = CloudflareDeployer(
+                    project_name=self.config.cloudflare_project,
+                    output_dir=self.config.demos_dir
+                )
+                result = deployer.reset_project()
+                if result.success:
+                    self.console.print(f"[green]Cloudflare project reset successfully.[/green]")
+                else:
+                    self.console.print(f"[red]Cloudflare reset failed: {result.message}[/red]")
 
         # --- RETIRED VARIANTS (ask before delete) ---
         retired_count = variant_repo.db.fetchone(f"""
