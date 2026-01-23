@@ -518,6 +518,11 @@ Create a file called completed.txt with a brief description of the style changes
         # Validate the variant
         is_valid, errors = validate_template(variant_dir)
         if is_valid:
+            # Create guidance files for future editing (AGENTS.md for Codex, CLAUDE.md for Claude)
+            guidance_content = get_agents_md_content(business_type)
+            (variant_dir / "AGENTS.md").write_text(guidance_content, encoding='utf-8')
+            (variant_dir / "CLAUDE.md").write_text(guidance_content, encoding='utf-8')
+
             logger.info(f"Variant {variant_name} generated successfully")
             return True, variant_dir, "Variant generated and validated"
         else:
