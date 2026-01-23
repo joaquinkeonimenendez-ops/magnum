@@ -647,7 +647,7 @@ class SalesMode:
             return choice != 'escape'
 
         # Letter keys select the action (don't execute)
-        key_to_action = {'o': 0, 's': 1, 'r': 2, 'i': 3, 'l': 4, 'p': 5, 'a': 6, 'v': 7}
+        key_to_action = {'o': 0, 's': 1, 'r': 2, 'i': 3, 'l': 4, 'p': 5, 'a': 6, 'v': 7, 'd': 8}
         if self.current_lead.demo_url and choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True
@@ -1028,7 +1028,7 @@ class FollowUpMode:
             return choice != 'escape'
 
         # Letter keys select the action (don't execute)
-        key_to_action = {'o': 0, 's': 1, 'r': 2, 'i': 3, 'a': 4}
+        key_to_action = {'o': 0, 's': 1, 'r': 2, 'i': 3, 'a': 4, 'd': 5}
         if choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True
