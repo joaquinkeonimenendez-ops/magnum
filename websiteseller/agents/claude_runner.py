@@ -378,10 +378,8 @@ def generate_master_template_manual(
     # Read prompt from file
     prompt = read_prompt_file(master_dir)
 
-    # Create AGENTS.md for Codex editor guidance
-    agents_md_path = master_dir / "AGENTS.md"
-    agents_md_content = get_agents_md_content(business_type)
-    agents_md_path.write_text(agents_md_content, encoding='utf-8')
+    # NOTE: AGENTS.md is created AFTER template generation in setup.py
+    # to avoid interfering with the generation agent
 
     return master_dir, prompt
 

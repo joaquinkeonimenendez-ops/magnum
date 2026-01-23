@@ -19,10 +19,17 @@ from ..database.repository import (
 from ..agents.claude_runner import (
     generate_master_template_manual,
     validate_template,
+    get_agents_md_content,
 )
 from ..agents.process_manager import run_claude_with_tracking
 
 logger = logging.getLogger(__name__)
+
+
+def count_non_retired_variants(variant_repo: TemplateVariantRepository) -> int:
+    """Count all non-retired variants (available + in_use)."""
+    stats = variant_repo.count_by_status()
+    return stats.get('available', 0) + stats.get('in_use', 0)
 
 
 class BusinessTypeSetup:
@@ -50,21 +57,21 @@ class BusinessTypeSetup:
         return self.setup_repo.get_progress(business_type)
 
     def has_variants(self, business_type: str) -> bool:
-        """Check if a business type has any available variants."""
+        """Check if a business type has any non-retired variants."""
         variant_repo = TemplateVariantRepository(self.db, business_type)
-        return variant_repo.count_available() > 0
+        return count_non_retired_variants(variant_repo) > 0
 
     def has_enough_variants(self, business_type: str, min_count: int = None) -> bool:
-        """Check if a business type has enough available variants for sales."""
+        """Check if a business type has enough non-retired variants for sales."""
         if min_count is None:
             min_count = self.MIN_VARIANTS_FOR_SALES
         variant_repo = TemplateVariantRepository(self.db, business_type)
-        return variant_repo.count_available() >= min_count
+        return count_non_retired_variants(variant_repo) >= min_count
 
     def get_variant_count(self, business_type: str) -> int:
-        """Get the number of available variants for a business type."""
+        """Get the number of non-retired variants for a business type."""
         variant_repo = TemplateVariantRepository(self.db, business_type)
-        return variant_repo.count_available()
+        return count_non_retired_variants(variant_repo)
 
     def initialize_business_type(
         self,
@@ -180,6 +187,11 @@ class BusinessTypeSetup:
                     console.print("[yellow]Please fix the issues and try again, or regenerate.[/yellow]")
                     return False
 
+                # Template generated and validated - create AGENTS.md for future editing
+                agents_md_path = master_dir / "AGENTS.md"
+                agents_md_content = get_agents_md_content(business_type)
+                agents_md_path.write_text(agents_md_content, encoding='utf-8')
+
                 # Template generated - ask user what to do next
                 console.print(f"[green]✓ Master template validated successfully![/green]")
                 console.print()
@@ -277,8 +289,9 @@ class BusinessTypeSetup:
                         elif selected == 2:
                             # Edit with Codex - open headed agent in new window
                             subprocess.Popen(
-                                f'start cmd /k "cd /d {master_dir} && codex"',
-                                shell=True
+                                ["cmd", "/k", "codex"],
+                                cwd=str(master_dir),
+                                creationflags=subprocess.CREATE_NEW_CONSOLE
                             )
                             console.print("[green]Opened Codex editor in new window[/green]")
                             console.print()
@@ -292,7 +305,10 @@ class BusinessTypeSetup:
                             ensure_prompt_file(business_type, master_dir)
                             prompt_path = get_prompt_file_path(master_dir)
                             nano_path = r"C:\Program Files\Git\usr\bin\nano.exe"
-                            subprocess.Popen(f'start "" cmd /k ""{nano_path}" "{prompt_path}""', shell=True)
+                            subprocess.Popen(
+                                ["cmd", "/k", nano_path, str(prompt_path)],
+                                creationflags=subprocess.CREATE_NEW_CONSOLE
+                            )
                             console.print("[green]Opened prompt file in new window[/green]")
                             console.print()
                             Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
@@ -322,7 +338,7 @@ class BusinessTypeSetup:
         # Check actual pending jobs in queue, not just the counter
         pending_jobs = self.queue_repo.get_pending_count(business_type)
         variant_repo = TemplateVariantRepository(self.db, business_type)
-        existing_variants = variant_repo.count_available()
+        existing_variants = count_non_retired_variants(variant_repo)
 
         print(f"[Setup] Checking variant queue: {existing_variants} existing, {pending_jobs} pending, need {variant_count}")
 
@@ -379,7 +395,7 @@ class BusinessTypeSetup:
                 )
 
                 while time.time() - start_time < timeout:
-                    available = variant_repo.count_available()
+                    available = count_non_retired_variants(variant_repo)
                     progress.update(task, completed=min(available, min_variants))
 
                     if available >= min_variants:
@@ -392,7 +408,7 @@ class BusinessTypeSetup:
                 return False
         else:
             while time.time() - start_time < timeout:
-                available = variant_repo.count_available()
+                available = count_non_retired_variants(variant_repo)
                 if available >= min_variants:
                     return True
                 time.sleep(2.0)
@@ -418,7 +434,7 @@ def check_variants_available(
         True if variants are available
     """
     variant_repo = TemplateVariantRepository(db, business_type)
-    available = variant_repo.count_available()
+    available = count_non_retired_variants(variant_repo)
 
     if available > 0:
         return True
@@ -435,7 +451,7 @@ def check_variants_available(
         task = progress.add_task("[cyan]Waiting for variants...", total=None)
 
         while time.time() - start_time < timeout:
-            available = variant_repo.count_available()
+            available = count_non_retired_variants(variant_repo)
             if available > 0:
                 progress.update(task, description=f"[green]{available} variants available!")
                 return True
