@@ -455,16 +455,19 @@ BUSINESS CONTEXT:
 This is a template for {display_name} businesses. Your design choices (colors, typography, imagery) should match the vibe and professionalism expected in this industry.
 
 YOUR TASK:
-Create a visually distinct variant of index.html. Two business owners in the same industry should NOT look at their websites and think they were sold the same template.
+Transform index.html into a COMPLETELY DIFFERENT website. This should look like it was built by a different designer, not just restyled.
 
-Focus on changes that are immediately noticeable:
-- Color scheme: Use a different palette
-- Typography: Consider different font families
+Make DRAMATIC changes to everything:
+- Color scheme: Completely different palette and mood
+- Typography: Different font families, sizes, and text styling
 - Hero image: Must be different (see requirements below)
-- Button styles, spacing, and general feel
-- Text content: Rephrase all static headings, taglines, and body text (keep the same meaning, just different wording). Do NOT modify the Jinja2 template variables like {{ business_name }} - only rephrase the static text around them.
+- Layout: Rearrange sections, change the order of elements, restructure the page flow
+- Section designs: Redesign how each section looks - different card styles, grid layouts, spacing
+- Navigation: Different nav style (centered, sidebar, hamburger, etc.)
+- Visual elements: Different button shapes, icon styles, decorative elements
+- Text content: Rephrase ALL static headings, taglines, and body text (keep the same meaning, just different wording). Do NOT modify the Jinja2 template variables like {{ business_name }} - only rephrase the static text around them.
 
-You don't need to change everything - just enough that the sites look distinct.
+Be creative and bold. The goal is that two business owners would NEVER recognize these as the same template.
 
 HERO SECTION REQUIREMENTS:
 - You MUST replace the current hero background image with a DIFFERENT relevant placeholder image
