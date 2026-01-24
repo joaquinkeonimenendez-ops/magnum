@@ -144,6 +144,16 @@ class Config:
         return url
 
     @property
+    def resend_api_key(self) -> Optional[str]:
+        """Get the Resend API key."""
+        return self._config.get('resend', {}).get('api_key')
+
+    @property
+    def resend_from_email(self) -> Optional[str]:
+        """Get the Resend from email address."""
+        return self._config.get('resend', {}).get('from_email')
+
+    @property
     def cloudflare_project(self) -> Optional[str]:
         """Get the Cloudflare Pages project name."""
         return self._config.get('cloudflare', {}).get('project_name')
