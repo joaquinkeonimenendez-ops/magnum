@@ -18,6 +18,33 @@ from ..agents.claude_runner import generate_variant
 logger = logging.getLogger(__name__)
 
 
+def _safe_rmtree(variant_dir: Path, variant_name: str, queue_repo, job_id: int, max_retries: int = 3) -> bool:
+    """
+    Safely remove a variant directory with retries for Windows file locking issues.
+
+    Returns True if successful, False if failed (job will be marked as failed).
+    """
+    import shutil
+
+    for attempt in range(max_retries):
+        try:
+            shutil.rmtree(variant_dir)
+            return True
+        except PermissionError as e:
+            if attempt < max_retries - 1:
+                logger.warning(f"Folder {variant_name} locked, retrying in 2s (attempt {attempt + 1}/{max_retries})")
+                time.sleep(2)
+            else:
+                logger.error(f"Cannot delete {variant_name} folder after {max_retries} attempts: {e}")
+                queue_repo.fail_job(job_id, f"Folder locked by another process: {e}", max_attempts=1)
+                return False
+        except Exception as e:
+            logger.error(f"Error deleting {variant_name} folder: {e}")
+            queue_repo.fail_job(job_id, f"Error deleting folder: {e}", max_attempts=1)
+            return False
+    return False
+
+
 def variant_generation_worker(
     db: DatabaseConnection,
     templates_dir: Path,
@@ -115,13 +142,13 @@ def variant_generation_worker(
                         else:
                             # Invalid template on disk - delete and regenerate
                             logger.warning(f"Variant {job.variant_name} on disk is invalid ({errors}), regenerating")
-                            import shutil
-                            shutil.rmtree(variant_dir)
+                            if not _safe_rmtree(variant_dir, job.variant_name, queue_repo, job.id):
+                                continue
                     else:
                         # Incomplete variant (no completed.txt) - delete and regenerate
                         logger.warning(f"Variant {job.variant_name} incomplete (missing completed.txt), regenerating")
-                        import shutil
-                        shutil.rmtree(variant_dir)
+                        if not _safe_rmtree(variant_dir, job.variant_name, queue_repo, job.id):
+                            continue
 
                 # Generate the variant
                 success, variant_path, message = generate_variant(
