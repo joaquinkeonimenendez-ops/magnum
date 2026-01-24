@@ -150,11 +150,13 @@ class BusinessTypeSetup:
                 try:
                     # Run Claude headlessly with --print flag, capture output
                     # Use run_claude_with_tracking for proper process cleanup on exit
-                    cmd = f'claude --dangerously-skip-permissions --print -p "{prompt}"'
+                    # Use -p - to read prompt from stdin (avoids command line length limits on Windows)
+                    cmd = 'claude --dangerously-skip-permissions --print -p -'
                     result = run_claude_with_tracking(
                         cmd=cmd,
                         cwd=str(master_dir),
                         timeout=1800,  # 30 minutes for master template
+                        input_text=prompt,
                     )
                 finally:
                     # Stop timer
