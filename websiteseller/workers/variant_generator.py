@@ -64,17 +64,24 @@ def variant_generation_worker(
                 variant_repo = TemplateVariantRepository(db, job.business_type)
                 existing_variant = variant_repo.get_by_name(job.variant_name)
 
-                if existing_variant:
-                    # Already registered in DB - just complete the job
-                    logger.info(f"Variant {job.variant_name} already registered, skipping generation")
+                # Check if variant folder exists and is complete
+                completed_file = variant_dir / "completed.txt"
+                index_file = variant_dir / "index.html"
+                is_complete_on_disk = variant_dir.exists() and index_file.exists() and completed_file.exists()
+
+                if existing_variant and is_complete_on_disk:
+                    # Already registered in DB AND complete on disk - just complete the job
+                    logger.info(f"Variant {job.variant_name} already registered and complete, skipping generation")
                     queue_repo.complete_job(job.id)
                     continue
 
-                # Check if variant folder exists
-                if variant_dir.exists():
-                    completed_file = variant_dir / "completed.txt"
-                    index_file = variant_dir / "index.html"
+                # If registered but incomplete on disk, remove the DB entry so we can regenerate
+                if existing_variant and not is_complete_on_disk:
+                    logger.warning(f"Variant {job.variant_name} registered but incomplete on disk, removing DB entry")
+                    variant_repo.delete(existing_variant.id)
 
+                # Check if variant folder exists but is incomplete
+                if variant_dir.exists():
                     if index_file.exists() and completed_file.exists():
                         # Folder is complete - validate and register it
                         from ..agents.claude_runner import validate_template
@@ -136,14 +143,11 @@ def variant_generation_worker(
                         logger.info(f"Successfully registered {job.variant_name} and updated queue positions")
                     except Exception as e:
                         logger.error(f"Failed to register variant {job.variant_name} in database: {e}")
-                        queue_repo.fail_job(job.id, f"Database registration failed: {e}")
+                        queue_repo.fail_job(job.id, f"Database registration failed: {e}", max_attempts=1)
                 else:
-                    # Job failed
-                    is_permanent = queue_repo.fail_job(job.id, message)
-                    if is_permanent:
-                        logger.error(f"⚠️  VARIANT GENERATION PERMANENTLY FAILED: {job.variant_name} failed after 3 attempts. Error: {message}")
-                    else:
-                        logger.warning(f"Variant generation failed, will retry: {job.variant_name}. Error: {message}")
+                    # Job failed - no retries, fail immediately
+                    queue_repo.fail_job(job.id, message, max_attempts=1)
+                    logger.error(f"Variant generation failed: {job.variant_name}. Error: {message}")
 
             else:
                 # No jobs available, wait before polling again
@@ -151,13 +155,10 @@ def variant_generation_worker(
 
         except Exception as e:
             logger.exception(f"Worker {worker_id} error: {e}")
-            # If we had claimed a job, mark it as failed so it can retry
+            # If we had claimed a job, mark it as failed - no retries
             if job:
-                is_permanent = queue_repo.fail_job(job.id, f"Worker exception: {str(e)}")
-                if is_permanent:
-                    logger.error(f"⚠️  VARIANT GENERATION PERMANENTLY FAILED: {job.variant_name} failed after 3 attempts. Error: Worker exception - {str(e)}")
-                else:
-                    logger.warning(f"Variant generation failed, will retry: {job.variant_name}. Error: Worker exception - {str(e)}")
+                queue_repo.fail_job(job.id, f"Worker exception: {str(e)}", max_attempts=1)
+                logger.error(f"Variant generation failed: {job.variant_name}. Error: Worker exception - {str(e)}")
             stop_event.wait(poll_interval)
 
 

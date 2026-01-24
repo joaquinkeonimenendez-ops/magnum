@@ -853,125 +853,141 @@ class MainMenu:
             elif key == 'down':
                 selected = (selected + 1) % len(variants)
             elif key == 'enter':
-                self._edit_current_variant(bt.name, variants[selected])
+                # Pass all variants and index so user can navigate with left/right
+                new_index = self._edit_current_variant(bt.name, variants, selected)
+                if new_index is not None:
+                    selected = new_index
 
-    def _edit_current_variant(self, business_type: str, variant):
-        """Edit the current variant - view, edit, or refresh demos."""
+    def _edit_current_variant(self, business_type: str, variants: list, variant_index: int):
+        """Edit the current variant - view, edit, or refresh demos.
+
+        Returns the new variant index if user navigates left/right, or None if they go back.
+        """
         import webbrowser
         from ..database.repository import DemoRepository, TemplateVariantRepository
         from ..database.models import LeadStatus
 
-        variant_dir = self.config.templates_dir / business_type / variant.variant_name
-
-        if not variant_dir.exists():
-            self.console.print(f"[red]Variant folder not found: {variant_dir}[/red]")
-            Prompt.ask("Press Enter to continue")
-            return
-
-        options = [
-            "View variant in browser",
-            "Edit with Codex",
-            "Edit with Claude",
-            "Refresh demo sites",
-            "Deploy to webserver",
-            "Back",
-        ]
-        selected = 0
-        menu_size = len(options)
+        current_index = variant_index
 
         while True:
-            clear_screen(self.console)
-            self._show_header()
+            variant = variants[current_index]
+            variant_dir = self.config.templates_dir / business_type / variant.variant_name
 
-            self.console.print(f"[green]Editing variant:[/green] {variant.variant_name}")
-            self.console.print(f"[dim]Path: {variant_dir}[/dim]")
-            self.console.print()
+            if not variant_dir.exists():
+                self.console.print(f"[red]Variant folder not found: {variant_dir}[/red]")
+                Prompt.ask("Press Enter to continue")
+                return None
 
-            # Build menu table
-            table = Table(show_header=False, box=None, padding=(0, 1))
-            table.add_column("Key", width=5)
-            table.add_column("Action")
+            options = [
+                "View variant in browser",
+                "Edit with Codex",
+                "Edit with Claude",
+                "Refresh demo sites",
+                "Deploy to webserver",
+                "Back",
+            ]
+            selected = 0
+            menu_size = len(options)
 
-            for i, opt in enumerate(options):
-                num = i + 1
-                if i == selected:
-                    table.add_row(f"[black on bright_cyan]\\[{num}][/black on bright_cyan]", f"[black on bright_cyan]{opt}[/black on bright_cyan]")
-                else:
-                    table.add_row(f"[cyan]\\[{num}][/cyan]", f"{opt}")
+            while True:
+                clear_screen(self.console)
+                self._show_header()
 
-            self.console.print(table)
-            self.console.print()
-            self.console.print("[dim]↑/↓ to move, Enter to select, Esc to go back[/dim]")
+                self.console.print(f"[green]Editing variant:[/green] {variant.variant_name} [dim]({current_index + 1}/{len(variants)})[/dim]")
+                self.console.print(f"[dim]Path: {variant_dir}[/dim]")
+                self.console.print()
 
-            key = self._get_keypress()
+                # Build menu table
+                table = Table(show_header=False, box=None, padding=(0, 1))
+                table.add_column("Key", width=5)
+                table.add_column("Action")
 
-            if key == 'escape':
-                return
-            elif key == 'up':
-                selected = (selected - 1) % menu_size
-            elif key == 'down':
-                selected = (selected + 1) % menu_size
-            elif key in ('1', '2', '3', '4', '5', '6'):
-                selected = int(key) - 1
-            elif key == 'enter':
-                if selected == 0:
-                    # View variant in browser
-                    index_path = variant_dir / "index.html"
-                    if index_path.exists():
-                        webbrowser.open(f"file://{index_path}")
-                        self.console.print("[dim]Opened variant in browser.[/dim]")
+                for i, opt in enumerate(options):
+                    num = i + 1
+                    if i == selected:
+                        table.add_row(f"[black on bright_cyan]\\[{num}][/black on bright_cyan]", f"[black on bright_cyan]{opt}[/black on bright_cyan]")
                     else:
-                        self.console.print("[red]index.html not found[/red]")
-                    continue
-                elif selected == 1:
-                    # Edit with Codex (--yolo flag)
-                    if os.name == 'nt':
-                        proc = subprocess.Popen(
-                            ["cmd", "/k", "codex", "--yolo"],
-                            cwd=str(variant_dir),
-                            creationflags=subprocess.CREATE_NEW_CONSOLE
-                        )
-                    else:
-                        proc = subprocess.Popen(
-                            ["codex", "--yolo"],
-                            cwd=str(variant_dir),
-                            start_new_session=True
-                        )
-                    self._spawned_processes.append(proc)
-                    self.console.print("[green]Opened Codex editor in new window (yolo mode)[/green]")
-                    self.console.print()
-                    Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
-                    continue
-                elif selected == 2:
-                    # Edit with Claude (--dangerously-skip-permissions flag)
-                    if os.name == 'nt':
-                        proc = subprocess.Popen(
-                            ["cmd", "/k", "claude", "--dangerously-skip-permissions"],
-                            cwd=str(variant_dir),
-                            creationflags=subprocess.CREATE_NEW_CONSOLE
-                        )
-                    else:
-                        proc = subprocess.Popen(
-                            ["claude", "--dangerously-skip-permissions"],
-                            cwd=str(variant_dir),
-                            start_new_session=True
-                        )
-                    self._spawned_processes.append(proc)
-                    self.console.print("[green]Opened Claude editor in new window[/green]")
-                    self.console.print()
-                    Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
-                    continue
-                elif selected == 3:
-                    # Refresh demo sites - recreate all non-sold demo index.html files
-                    self._refresh_demo_sites(business_type, variant)
-                    continue
-                elif selected == 4:
-                    # Deploy to webserver (Cloudflare) - quick deploy
-                    self._quick_deploy_cloudflare()
-                    continue
-                elif selected == 5:
-                    # Back
-                    return
+                        table.add_row(f"[cyan]\\[{num}][/cyan]", f"{opt}")
+
+                self.console.print(table)
+                self.console.print()
+                self.console.print("[dim]↑/↓ to move, ←/→ to switch variant, Enter to select, Esc to go back[/dim]")
+
+                key = self._get_keypress()
+
+                if key == 'escape':
+                    return current_index
+                elif key == 'left':
+                    current_index = (current_index - 1) % len(variants)
+                    break  # Break inner loop to reload variant
+                elif key == 'right':
+                    current_index = (current_index + 1) % len(variants)
+                    break  # Break inner loop to reload variant
+                elif key == 'up':
+                    selected = (selected - 1) % menu_size
+                elif key == 'down':
+                    selected = (selected + 1) % menu_size
+                elif key in ('1', '2', '3', '4', '5', '6'):
+                    selected = int(key) - 1
+                elif key == 'enter':
+                    if selected == 0:
+                        # View variant in browser
+                        index_path = variant_dir / "index.html"
+                        if index_path.exists():
+                            webbrowser.open(f"file://{index_path}")
+                            self.console.print("[dim]Opened variant in browser.[/dim]")
+                        else:
+                            self.console.print("[red]index.html not found[/red]")
+                        continue
+                    elif selected == 1:
+                        # Edit with Codex (--yolo flag)
+                        if os.name == 'nt':
+                            proc = subprocess.Popen(
+                                ["cmd", "/k", "codex", "--yolo"],
+                                cwd=str(variant_dir),
+                                creationflags=subprocess.CREATE_NEW_CONSOLE
+                            )
+                        else:
+                            proc = subprocess.Popen(
+                                ["codex", "--yolo"],
+                                cwd=str(variant_dir),
+                                start_new_session=True
+                            )
+                        self._spawned_processes.append(proc)
+                        self.console.print("[green]Opened Codex editor in new window (yolo mode)[/green]")
+                        self.console.print()
+                        Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
+                        continue
+                    elif selected == 2:
+                        # Edit with Claude (--dangerously-skip-permissions flag)
+                        if os.name == 'nt':
+                            proc = subprocess.Popen(
+                                ["cmd", "/k", "claude", "--dangerously-skip-permissions"],
+                                cwd=str(variant_dir),
+                                creationflags=subprocess.CREATE_NEW_CONSOLE
+                            )
+                        else:
+                            proc = subprocess.Popen(
+                                ["claude", "--dangerously-skip-permissions"],
+                                cwd=str(variant_dir),
+                                start_new_session=True
+                            )
+                        self._spawned_processes.append(proc)
+                        self.console.print("[green]Opened Claude editor in new window[/green]")
+                        self.console.print()
+                        Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
+                        continue
+                    elif selected == 3:
+                        # Refresh demo sites - recreate all non-sold demo index.html files
+                        self._refresh_demo_sites(business_type, variant)
+                        continue
+                    elif selected == 4:
+                        # Deploy to webserver (Cloudflare) - quick deploy
+                        self._quick_deploy_cloudflare()
+                        continue
+                    elif selected == 5:
+                        # Back
+                        return current_index
 
     def _refresh_demo_sites(self, business_type: str, variant):
         """Delete non-sold demos so they get regenerated. Preserves sold demos."""
@@ -1858,6 +1874,10 @@ class MainMenu:
                     return 'up'
                 elif key2 == b'P':
                     return 'down'
+                elif key2 == b'K':
+                    return 'left'
+                elif key2 == b'M':
+                    return 'right'
                 return ''
             return key.decode('utf-8', errors='ignore').lower()
         except ImportError:

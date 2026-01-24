@@ -1360,13 +1360,21 @@ class VariantGenerationQueueRepository:
         """Add a new job to the generation queue. Returns the job ID (or existing job ID if already queued)."""
         # Check if this variant is already queued or in progress
         existing = self.db.fetchone(f"""
-            SELECT id FROM {self.table}
+            SELECT id, status FROM {self.table}
             WHERE business_type = ? AND variant_name = ?
             AND status IN ('pending', 'in_progress')
         """, (business_type, variant_name))
 
         if existing:
-            return existing['id']  # Already queued, return existing job ID
+            # If stuck in_progress, reset to pending so it can be picked up again
+            if existing['status'] == 'in_progress':
+                self.db.execute(f"""
+                    UPDATE {self.table}
+                    SET status = 'pending', claimed_at = NULL, attempts = 0
+                    WHERE id = ?
+                """, (existing['id'],))
+                self.db.commit()
+            return existing['id']
 
         # Not queued, create new job
         cursor = self.db.execute(f"""

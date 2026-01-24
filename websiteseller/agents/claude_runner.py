@@ -455,13 +455,16 @@ BUSINESS CONTEXT:
 This is a template for {display_name} businesses. Your design choices (colors, typography, imagery) should match the vibe and professionalism expected in this industry.
 
 YOUR TASK:
-Create a unique visual redesign of index.html. Be creative with:
-- Color scheme (pick colors that fit the {display_name} industry vibe)
-- Typography (fonts, sizes, weights)
-- Spacing, shadows, gradients, borders
-- Button styles and hover effects
-- Layout tweaks (text alignment, element positioning, card styles)
-- You may add new sections using the optional Jinja2 variables listed below
+Create a visually distinct variant of index.html. Two business owners in the same industry should NOT look at their websites and think they were sold the same template.
+
+Focus on changes that are immediately noticeable:
+- Color scheme: Use a different palette
+- Typography: Consider different font families
+- Hero image: Must be different (see requirements below)
+- Button styles, spacing, and general feel
+- Text content: Rephrase all static headings, taglines, and body text (keep the same meaning, just different wording). Do NOT modify the Jinja2 template variables like {{ business_name }} - only rephrase the static text around them.
+
+You don't need to change everything - just enough that the sites look distinct.
 
 HERO SECTION REQUIREMENTS:
 - You MUST replace the current hero background image with a DIFFERENT relevant placeholder image
@@ -509,13 +512,17 @@ CRITICAL: Do NOT invent new Jinja2 variables. Only use the ones listed above.
 
 WHEN FINISHED:
 Create a file called completed.txt with a brief description of the style changes you made.
+
+WARNING: You MUST actually edit index.html BEFORE creating completed.txt.
+We will verify the file has changed. If you create completed.txt without making real changes to index.html, the variant will be rejected and you will have wasted everyone's time.
+Do NOT just describe changes you "would make" - actually make them.
 """
 
     # Run Claude headlessly - use cwd parameter instead of os.chdir() for thread safety
     result = run_claude_with_tracking(
         cmd='claude --dangerously-skip-permissions --print --model claude-opus-4-20250514 -p -',
         cwd=str(variant_dir),
-        timeout=1200,  # 20 minutes
+        timeout=600,  # 10 minutes
         input_text=prompt,
     )
 
