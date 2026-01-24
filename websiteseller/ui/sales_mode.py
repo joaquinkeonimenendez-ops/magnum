@@ -1,6 +1,5 @@
 """Sales mode interface for WebsiteSeller."""
 
-import webbrowser
 import subprocess
 import os
 import requests
@@ -24,6 +23,7 @@ from ..database.models import Lead, LeadStatus, BusinessType
 from ..leads.status import StatusManager
 from .components import create_lead_panel, create_shortcuts_panel, clear_screen
 from ..variants.rotation import on_sale
+from ..utils import open_in_browser
 
 try:
     import pyperclip
@@ -354,7 +354,7 @@ class SalesMode:
         if self.current_lead.demo_url:
             url = self._transform_url(self.current_lead.demo_url)
             self.console.print(f"[cyan]Opening {url}[/cyan]")
-            webbrowser.open(url)
+            open_in_browser(url)
 
     def _handle_view_google_maps(self):
         """Open Google Maps listing in browser."""
@@ -369,7 +369,7 @@ class SalesMode:
             else:
                 url += '?hl=en'
             self.console.print(f"[cyan]Opening Google Maps listing[/cyan]")
-            webbrowser.open(url)
+            open_in_browser(url)
         else:
             self.console.print("[yellow]No Google Maps URL available for this lead.[/yellow]")
 
@@ -929,7 +929,7 @@ class FollowUpMode:
             if self.hosting_service:
                 self.hosting_service.open_demo(self.current_lead.demo_url)
             else:
-                webbrowser.open(self.current_lead.demo_url)
+                open_in_browser(self.current_lead.demo_url)
         else:
             self.console.print("[yellow]No demo URL available for this lead.[/yellow]")
 
@@ -946,7 +946,7 @@ class FollowUpMode:
             else:
                 url += '?hl=en'
             self.console.print(f"[cyan]Opening Google Maps listing[/cyan]")
-            webbrowser.open(url)
+            open_in_browser(url)
         else:
             self.console.print("[yellow]No Google Maps URL available for this lead.[/yellow]")
 

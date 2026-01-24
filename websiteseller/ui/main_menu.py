@@ -18,6 +18,7 @@ from ..database.schema import SchemaManager
 from ..database.repository import LeadRepository, BusinessTypeRepository, DemoRepository, PhotoRepository, DemoSlugRepository
 from ..database.models import BusinessType, LeadStatus
 from .components import create_header, clear_screen, create_stats_table
+from ..utils import open_in_browser
 
 if TYPE_CHECKING:
     from ..core.setup import BusinessTypeSetup
@@ -446,7 +447,6 @@ class MainMenu:
 
     def _edit_master_template(self):
         """Edit or create the master template."""
-        import webbrowser
         import subprocess
 
         bt = self.current_business_type
@@ -525,7 +525,7 @@ class MainMenu:
                     if not index_path.exists():
                         index_path = master_dir / "index.html.j2"
                     if index_path.exists():
-                        webbrowser.open(f"file://{index_path}")
+                        open_in_browser(f"file://{index_path}")
                         self.console.print("[dim]Opened template in browser.[/dim]")
                     continue
                 elif selected == 1:
@@ -871,7 +871,6 @@ class MainMenu:
 
         Returns the new variant index if user navigates left/right, or None if they go back.
         """
-        import webbrowser
         from ..database.repository import DemoRepository, TemplateVariantRepository
         from ..database.models import LeadStatus
 
@@ -942,7 +941,7 @@ class MainMenu:
                         # View variant in browser
                         index_path = variant_dir / "index.html"
                         if index_path.exists():
-                            webbrowser.open(f"file://{index_path}")
+                            open_in_browser(f"file://{index_path}")
                             self.console.print("[dim]Opened variant in browser.[/dim]")
                         else:
                             self.console.print("[red]index.html not found[/red]")

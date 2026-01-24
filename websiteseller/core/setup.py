@@ -22,6 +22,7 @@ from ..agents.claude_runner import (
     get_agents_md_content,
 )
 from ..agents.process_manager import run_claude_with_tracking
+from ..utils import open_in_browser
 
 logger = logging.getLogger(__name__)
 
@@ -198,7 +199,6 @@ class BusinessTypeSetup:
                 console.print()
 
                 # Loop for review/regenerate cycle
-                import webbrowser
                 import msvcrt
 
                 def get_keypress():
@@ -273,7 +273,7 @@ class BusinessTypeSetup:
                             if not index_path.exists():
                                 index_path = master_dir / "index.html.j2"
                             if index_path.exists():
-                                webbrowser.open(f"file://{index_path}")
+                                open_in_browser(f"file://{index_path}")
                                 console.print("[dim]Opened template in browser.[/dim]")
                             continue
                         elif selected == 1:

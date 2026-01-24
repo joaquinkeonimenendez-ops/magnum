@@ -6,8 +6,9 @@ import threading
 import os
 from pathlib import Path
 from typing import Optional
-import webbrowser
 import logging
+
+from ..utils import open_in_browser
 
 logger = logging.getLogger(__name__)
 
@@ -137,7 +138,7 @@ class DemoServer:
             # Fallback delay if URL format unexpected
             time.sleep(0.5)
 
-        webbrowser.open(demo_url)
+        open_in_browser(demo_url)
 
     def get_demo_url(self, slug: str) -> str:
         """Get the full URL for a demo (flat structure)."""
