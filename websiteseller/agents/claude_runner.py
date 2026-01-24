@@ -525,7 +525,7 @@ Do NOT just describe changes you "would make" - actually make them.
     result = run_claude_with_tracking(
         cmd='claude --dangerously-skip-permissions --print --model claude-opus-4-20250514 -p -',
         cwd=str(variant_dir),
-        timeout=600,  # 10 minutes
+        timeout=1500,  # 25 minutes
         input_text=prompt,
     )
 
