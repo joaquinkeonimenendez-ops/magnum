@@ -711,20 +711,22 @@ class MainMenu:
         retired_str = f", {retired_count} retired" if retired_count > 0 else ""
 
         if in_progress > 0 or workers_running:
+            total_expected = variant_count + pending + in_progress
             self.console.print(f"[cyan]Generating variants... {in_progress} in progress, {pending} pending, {variant_count} complete{retired_str}[/cyan]")
             self.console.print()
-            if variant_count >= 10:
-                self.console.print("[green]Ready to sell![/green]")
+            if total_expected >= 10:
+                self.console.print(f"[dim]Will have {total_expected} when complete[/dim]")
             else:
-                self.console.print(f"[dim]{10 - variant_count} more variants needed to begin selling[/dim]")
+                self.console.print(f"[dim]{10 - total_expected} more variants needed to begin selling[/dim]")
 
         elif pending > 0:
+            total_expected = variant_count + pending + in_progress
             self.console.print(f"[yellow]{pending} variants pending, {variant_count} complete{retired_str}.[/yellow]")
             self.console.print()
-            if variant_count >= 10:
-                self.console.print("[green]Ready to sell![/green]")
+            if total_expected >= 10:
+                self.console.print(f"[dim]Will have {total_expected} when complete[/dim]")
             else:
-                self.console.print(f"[dim]{10 - variant_count} more variants needed to begin selling[/dim]")
+                self.console.print(f"[dim]{10 - total_expected} more variants needed to begin selling[/dim]")
             if Confirm.ask("Start generation?", default=True):
                 if self._start_variant_workers_callback:
                     self._start_variant_workers_callback()
@@ -733,9 +735,52 @@ class MainMenu:
             self.console.print(f"[green]{variant_count} variants ready. Ready to sell![/green]")
 
         elif variant_count > 0:
+            # Account for variants already queued or in progress
+            total_expected = variant_count + pending + in_progress
+            needed = max(0, 10 - total_expected)
             self.console.print(f"[yellow]{variant_count} variants ready{retired_str}.[/yellow]")
             self.console.print()
-            self.console.print(f"[dim]{10 - variant_count} more variants needed to begin selling[/dim]")
+            if needed > 0:
+                self.console.print(f"[dim]{needed} more variants needed to begin selling[/dim]")
+            elif total_expected >= 10:
+                self.console.print(f"[dim]{pending + in_progress} in queue, will have {total_expected} when complete[/dim]")
+            if needed > 0 and Confirm.ask(f"Queue {needed} more variants?", default=True):
+                # Find next available variant numbers
+                existing_nums = set()
+                templates_dir = self.config.templates_dir / bt.name
+                if templates_dir.exists():
+                    for item in templates_dir.iterdir():
+                        if item.is_dir() and item.name.startswith("variant_"):
+                            try:
+                                num = int(item.name.split("_")[1])
+                                existing_nums.add(num)
+                            except (IndexError, ValueError):
+                                pass
+                # Also check queued variants (only pending/in_progress, not failed)
+                for job in queued_jobs:
+                    if job.status not in ('pending', 'in_progress'):
+                        continue
+                    try:
+                        num = int(job.variant_name.split("_")[1])
+                        existing_nums.add(num)
+                    except (IndexError, ValueError):
+                        pass
+
+                # Find next N available numbers
+                jobs = []
+                next_num = 1
+                while len(jobs) < needed:
+                    if next_num not in existing_nums:
+                        jobs.append((f"variant_{next_num}", 0))
+                    next_num += 1
+
+                queue_repo.enqueue_batch(bt.name, jobs)
+                SetupStatusRepository(self.db).set_variants_queued(bt.name, variant_count + needed)
+                self.console.print(f"[green]Queued {needed} variants.[/green]")
+
+                if Confirm.ask("Start generation now?", default=True):
+                    if self._start_variant_workers_callback:
+                        self._start_variant_workers_callback()
 
         elif master_exists:
             self.console.print("[yellow]No variants. Master template exists.[/yellow]")
@@ -891,6 +936,7 @@ class MainMenu:
                 "Edit with Claude",
                 "Refresh demo sites",
                 "Deploy to webserver",
+                "Reset to master template",
                 "Back",
             ]
             selected = 0
@@ -934,7 +980,7 @@ class MainMenu:
                     selected = (selected - 1) % menu_size
                 elif key == 'down':
                     selected = (selected + 1) % menu_size
-                elif key in ('1', '2', '3', '4', '5', '6'):
+                elif key in ('1', '2', '3', '4', '5', '6', '7'):
                     selected = int(key) - 1
                 elif key == 'enter':
                     if selected == 0:
@@ -993,6 +1039,37 @@ class MainMenu:
                         self._quick_deploy_cloudflare()
                         continue
                     elif selected == 5:
+                        # Reset to master template
+                        if Confirm.ask(f"Reset {variant.variant_name} to master template? This will delete all files and queue for regeneration.", default=False):
+                            import shutil
+                            master_dir = self.config.templates_dir / business_type / "_master"
+                            master_index = master_dir / "index.html"
+
+                            if not master_index.exists():
+                                self.console.print("[red]Master template index.html not found![/red]")
+                                Prompt.ask("Press Enter to continue")
+                                continue
+
+                            # Delete all files in variant directory
+                            for f in variant_dir.iterdir():
+                                if f.is_file():
+                                    f.unlink()
+                                elif f.is_dir():
+                                    shutil.rmtree(f)
+
+                            # Copy index.html from master
+                            shutil.copy(master_index, variant_dir / "index.html")
+
+                            # Remove variant from database so it's detected as incomplete
+                            variant_repo = TemplateVariantRepository(self.db, business_type)
+                            variant_repo.delete(variant.id)
+
+                            self.console.print(f"[green]Reset {variant.variant_name} to master template.[/green]")
+                            self.console.print("[dim]Use 'Manage variant generation' to regenerate.[/dim]")
+                            Prompt.ask("Press Enter to continue")
+                            return current_index
+                        continue
+                    elif selected == 6:
                         # Back
                         return current_index
 

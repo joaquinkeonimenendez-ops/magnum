@@ -511,13 +511,14 @@ class Application:
                 needed = min_count - total_expected
                 self.console.print(f"[yellow]{bt.display_name}: Only {available_count}/10 variants ({pending_count} pending). Queuing {needed} new variant(s)...[/yellow]")
 
-                # Get max variant number from both DB and queue
+                # Get max variant number from DB (registered variants only)
+                # Only check pending/in_progress queue jobs to avoid duplicates
                 all_variants = self.db.fetchall(f"""
                     SELECT variant_name FROM template_variants_{bt.name}
                 """)
                 queued_variants = self.db.fetchall("""
                     SELECT variant_name FROM variant_generation_queue
-                    WHERE business_type = ?
+                    WHERE business_type = ? AND status IN ('pending', 'in_progress')
                 """, (bt.name,))
 
                 # Extract numbers and find max
