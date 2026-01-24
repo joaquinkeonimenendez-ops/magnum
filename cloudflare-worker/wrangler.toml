@@ -1,0 +1,6 @@
+name = "websiteseller-email-api"
+main = "worker.js"
+compatibility_date = "2024-01-01"
+
+# The API key will be set as a secret, not here
+# Run: npx wrangler secret put RESEND_API_KEY
