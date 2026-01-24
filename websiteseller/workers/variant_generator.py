@@ -88,6 +88,19 @@ def variant_generation_worker(
                         is_valid, errors = validate_template(variant_dir)
                         if is_valid:
                             logger.info(f"Variant {job.variant_name} exists on disk, registering without regenerating")
+
+                            # Ensure guidance files exist (AGENTS.md and CLAUDE.md)
+                            from ..agents.claude_runner import get_agents_md_content
+                            guidance_content = get_agents_md_content(job.business_type)
+                            agents_md = variant_dir / "AGENTS.md"
+                            claude_md = variant_dir / "CLAUDE.md"
+                            if not agents_md.exists():
+                                agents_md.write_text(guidance_content, encoding='utf-8')
+                                logger.info(f"Created AGENTS.md for {job.variant_name}")
+                            if not claude_md.exists():
+                                claude_md.write_text(guidance_content, encoding='utf-8')
+                                logger.info(f"Created CLAUDE.md for {job.variant_name}")
+
                             relative_path = f"{job.business_type}/{job.variant_name}"
                             variant = TemplateVariant(
                                 variant_name=job.variant_name,
