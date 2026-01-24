@@ -625,22 +625,9 @@ class Application:
 
         time.sleep(0.5)  # Give processes time to release handles
 
-        # Clean up incomplete variants (in-progress when we exit)
+        # Clear all queued jobs on exit - they'll be re-detected on next startup
         queue_repo = VariantGenerationQueueRepository(self.db)
-        in_progress_jobs = queue_repo.get_in_progress_jobs()
-        for job in in_progress_jobs:
-            # Delete the variant folder if it exists
-            variant_dir = self.config.templates_dir / job.business_type / job.variant_name
-            if variant_dir.exists():
-                for attempt in range(3):
-                    try:
-                        shutil.rmtree(variant_dir)
-                        break
-                    except Exception:
-                        if attempt < 2:
-                            time.sleep(0.5)
-            # Delete the job from queue
-            queue_repo.delete_job(job.id)
+        queue_repo.clear_all_jobs()
 
         # Stop hosting server
         self.hosting_service.stop()

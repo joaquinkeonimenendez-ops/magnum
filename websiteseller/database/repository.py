@@ -1356,6 +1356,15 @@ class VariantGenerationQueueRepository:
         self.db.commit()
         return result.rowcount
 
+    def clear_all_jobs(self) -> int:
+        """Clear all pending and in_progress jobs from the queue. Returns count deleted."""
+        result = self.db.execute(f"""
+            DELETE FROM {self.table}
+            WHERE status IN ('pending', 'in_progress')
+        """)
+        self.db.commit()
+        return result.rowcount
+
     def enqueue(self, business_type: str, variant_name: str, style_index: int) -> int:
         """Add a new job to the generation queue. Returns the job ID (or existing job ID if already queued)."""
         # Check if this variant is already queued or in progress
