@@ -87,6 +87,8 @@ def validate_template(folder_path: Path) -> Tuple[bool, List[str]]:
     Returns:
         Tuple of (is_valid: bool, errors: List[str])
     """
+    from jinja2 import Environment, BaseLoader, TemplateSyntaxError
+
     errors = []
 
     # Find HTML/J2 files - check for both .html and .html.j2
@@ -117,6 +119,18 @@ def validate_template(folder_path: Path) -> Tuple[bool, List[str]]:
     except Exception as e:
         errors.append(f"Cannot read {index_file.name}: {e}")
         return False, errors
+
+    # Validate Jinja2 syntax by attempting to parse the template
+    try:
+        env = Environment(loader=BaseLoader())
+        env.parse(content)
+    except TemplateSyntaxError as e:
+        errors.append(f"Jinja2 syntax error: {e.message} (line {e.lineno})")
+
+    # Check for common Django-style syntax errors (wrong filter syntax)
+    django_filter_pattern = r'\{\{[^}]*\|[a-z_]+:[^}]*\}\}'
+    if re.search(django_filter_pattern, content):
+        errors.append("Invalid filter syntax detected (use 'default(value)' not 'default:value')")
 
     # Check for required Jinja2 variables
     for var in REQUIRED_JINJA_VARS:
@@ -211,6 +225,13 @@ Optional variables from Google Maps enrichment:
 Use Jinja2 conditionals for optional fields, e.g.:
 {{% if description %}}{{{{ description }}}}{{% endif %}}
 {{% if has_photos %}}{{% for photo in photos %}}<img src="{{{{ photo.local_path }}}}">{{% endfor %}}{{% endif %}}
+
+JINJA2 SYNTAX - CRITICAL:
+- This is Jinja2, NOT Django templates. The syntax is different!
+- Filters use parentheses: {{{{ value|default(fallback) }}}} NOT {{{{ value|default:fallback }}}}
+- Common filters: default(value), upper, lower, title, length
+- Example: {{{{ phone_formatted|default(phone) }}}} is CORRECT
+- Example: {{{{ phone_formatted|default:phone }}}} is WRONG and will cause errors
 
 REQUIRED CSS (inline in <style> tag):
 - Use CSS variables: --primary-color, --secondary-color, --accent-color
@@ -470,7 +491,9 @@ Make DRAMATIC changes to everything:
 Be creative and bold. The goal is that two business owners would NEVER recognize these as the same template.
 
 HERO SECTION REQUIREMENTS:
+- The hero section MUST prominently display {{{{ business_name }}}} - do NOT move it elsewhere
 - You MUST replace the current hero background image with a DIFFERENT relevant placeholder image
+- The image MUST be relevant to {display_name}
 - The hero background image MUST be clearly visible - this is critical for visual impact
 - DO NOT hallucinate or guess image URLs - use WebFetch to verify the image actually loads (HTTP 200)
 - If the image fails to load, try a different URL until you find one that works
@@ -511,7 +534,12 @@ Use Jinja2 conditionals for optional variables:
 {{% if rating %}}{{{{ rating }}}}{{% endif %}}
 {{% if has_photos %}}{{% for photo in photos %}}<img src="{{{{ photo.local_path }}}}">{{% endfor %}}{{% endif %}}
 
-CRITICAL: Do NOT invent new Jinja2 variables. Only use the ones listed above.
+JINJA2 SYNTAX - CRITICAL:
+- This is Jinja2, NOT Django templates. The syntax is different!
+- Filters use parentheses: {{{{ value|default(fallback) }}}} NOT {{{{ value|default:fallback }}}}
+- Example: {{{{ phone_formatted|default(phone) }}}} is CORRECT
+- Example: {{{{ phone_formatted|default:phone }}}} is WRONG and will cause errors
+- Do NOT invent new Jinja2 variables. Only use the ones listed above.
 
 WHEN FINISHED:
 Create a file called completed.txt with a brief description of the style changes you made.
