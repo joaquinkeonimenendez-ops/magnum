@@ -713,21 +713,29 @@ class MainMenu:
         if in_progress > 0 or workers_running:
             self.console.print(f"[cyan]Generating variants... {in_progress} in progress, {pending} pending, {variant_count} complete{retired_str}[/cyan]")
             self.console.print()
-            self.console.print("[dim]10 variants needed to begin selling[/dim]")
+            if variant_count >= 10:
+                self.console.print("[green]Ready to sell![/green]")
+            else:
+                self.console.print(f"[dim]{10 - variant_count} more variants needed to begin selling[/dim]")
 
         elif pending > 0:
             self.console.print(f"[yellow]{pending} variants pending, {variant_count} complete{retired_str}.[/yellow]")
             self.console.print()
-            self.console.print("[dim]10 variants needed to begin selling[/dim]")
+            if variant_count >= 10:
+                self.console.print("[green]Ready to sell![/green]")
+            else:
+                self.console.print(f"[dim]{10 - variant_count} more variants needed to begin selling[/dim]")
             if Confirm.ask("Start generation?", default=True):
                 if self._start_variant_workers_callback:
                     self._start_variant_workers_callback()
-                    self.console.print("[cyan]Generating variants... 10 needed to begin selling[/cyan]")
+
+        elif variant_count >= 10:
+            self.console.print(f"[green]{variant_count} variants ready. Ready to sell![/green]")
 
         elif variant_count > 0:
-            self.console.print(f"[green]{variant_count} variants ready{retired_str}.[/green]")
+            self.console.print(f"[yellow]{variant_count} variants ready{retired_str}.[/yellow]")
             self.console.print()
-            self.console.print("[dim]10 variants needed to begin selling[/dim]")
+            self.console.print(f"[dim]{10 - variant_count} more variants needed to begin selling[/dim]")
 
         elif master_exists:
             self.console.print("[yellow]No variants. Master template exists.[/yellow]")
