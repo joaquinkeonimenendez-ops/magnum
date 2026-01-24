@@ -67,6 +67,9 @@ export default {
           reply_to: reply_to,
           subject: subject,
           html: buildEmailHTML(business_name, message),
+          headers: {
+            'X-Entity-Ref-ID': crypto.randomUUID(), // Prevent threading
+          },
         }),
       });
 
