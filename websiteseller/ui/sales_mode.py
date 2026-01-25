@@ -265,13 +265,13 @@ class SalesMode:
             needed = min_count - total_expected
             self.console.print(f"[yellow]Only {available_count}/10 variants available ({pending_count + in_progress_count} in queue). Queuing {needed} new variant(s)...[/yellow]")
 
-            # Get max variant number from both DB and queue
+            # Get max variant number from both DB and queue (exclude failed jobs so numbers can be reused)
             all_variants = self.db.fetchall(f"""
                 SELECT variant_name FROM template_variants_{self.business_type.name}
             """)
             queued_variants = self.db.fetchall("""
                 SELECT variant_name FROM variant_generation_queue
-                WHERE business_type = ?
+                WHERE business_type = ? AND status NOT IN ('failed', 'cancelled')
             """, (self.business_type.name,))
 
             # Extract numbers and find max
@@ -472,6 +472,35 @@ class SalesMode:
 
         Prompt.ask("[dim]Press Enter to continue[/dim]")
 
+    def _handle_edit_owner_email(self):
+        """Edit the owner.txt file for this demo's contact form."""
+        if not self.current_lead.demo_id:
+            self.console.print("[yellow]No demo available for this lead.[/yellow]")
+            return
+
+        demo = self.demo_repo.get_by_id(self.current_lead.demo_id)
+        if not demo or not demo.output_folder:
+            self.console.print("[yellow]Demo folder not found.[/yellow]")
+            return
+
+        demo_path = Path(demo.output_folder)
+        owner_file = demo_path / "owner.txt"
+
+        # Show current email if exists
+        current_email = ""
+        if owner_file.exists():
+            current_email = owner_file.read_text().strip()
+            self.console.print(f"[dim]Current email: {current_email}[/dim]")
+
+        # Prompt for new email
+        new_email = Prompt.ask("Enter owner email", default=current_email)
+
+        if new_email.strip():
+            owner_file.write_text(new_email.strip())
+            self.console.print(f"[green]Updated owner.txt to: {new_email.strip()}[/green]")
+        else:
+            self.console.print("[yellow]No email entered, keeping existing value.[/yellow]")
+
     def _handle_retire_variant(self):
         """Retire the current variant and rotate all leads to next variant.
 
@@ -599,7 +628,7 @@ class SalesMode:
     def _get_action_count(self) -> int:
         """Get the number of available actions based on current state."""
         if self.current_lead and self.current_lead.demo_url:
-            return 10  # O, V, S, R, I, L, P, A, G, D
+            return 11  # O, G, S, R, I, L, P, A, E, V, D
         elif self.current_lead and not self.current_lead.demo_url:
             if self.current_position > 10:
                 return 2  # V, M (queued)
@@ -621,7 +650,7 @@ class SalesMode:
                 self.console.print("[green]Lead moved to queue position 1.[/green]")
             return
 
-        # Actions when demo exists: O, G, S, R, I, L, P, A, V, D (indices 0-9)
+        # Actions when demo exists: O, G, S, R, I, L, P, A, E, V, D (indices 0-10)
         actions = [
             self._handle_open_demo,
             self._handle_view_google_maps,
@@ -631,6 +660,7 @@ class SalesMode:
             self._handle_later,
             self._handle_push_to_discord,
             self._handle_edit_with_codex,
+            self._handle_edit_owner_email,
             self._handle_retire_variant,
             self._handle_sync_cloudflare,
         ]
@@ -672,7 +702,7 @@ class SalesMode:
             return choice != 'escape'
 
         # Letter keys select the action (don't execute)
-        key_to_action = {'o': 0, 'g': 1, 's': 2, 'r': 3, 'i': 4, 'l': 5, 'p': 6, 'a': 7, 'v': 8, 'd': 9}
+        key_to_action = {'o': 0, 'g': 1, 's': 2, 'r': 3, 'i': 4, 'l': 5, 'p': 6, 'a': 7, 'e': 8, 'v': 9, 'd': 10}
         if self.current_lead.demo_url and choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True
@@ -820,13 +850,20 @@ class FollowUpMode:
         else:
             table.add_row("Demo URL:", "[dim]N/A[/dim]")
 
-        # Show current variant being used
-        current_variant = self.variant_repo.db.fetchone(f"""
-            SELECT variant_name FROM template_variants_{self.business_type.name}
-            WHERE queue_position = 1
-        """)
-        if current_variant:
-            table.add_row("Using variant:", f"[yellow]{current_variant['variant_name']}[/yellow]")
+        # Show current variant being used (from the lead's actual demo, not queue position)
+        primary_demo = self.demo_repo.get_primary_for_lead(lead.id) if lead.demo_id else None
+        if primary_demo:
+            current_variant = self.variant_repo.get_by_id(primary_demo.template_variant_id)
+            if current_variant:
+                table.add_row("Using variant:", f"[yellow]{current_variant.variant_name}[/yellow]")
+        else:
+            # Fallback to queue position 1 if no demo
+            current_variant = self.variant_repo.db.fetchone(f"""
+                SELECT variant_name FROM template_variants_{self.business_type.name}
+                WHERE queue_position = 1
+            """)
+            if current_variant:
+                table.add_row("Using variant:", f"[yellow]{current_variant['variant_name']}[/yellow]")
 
         # Show available variants count (all non-retired)
         available_variants = self.variant_repo.db.fetchone(f"""

@@ -9,7 +9,7 @@ from ..database.connection import DatabaseConnection
 from ..database.repository import DemoRepository, LeadRepository, TemplateVariantRepository, PhotoRepository, EnrichedDataRepository
 from ..database.models import Photo, EnrichedData
 from ..demos.builder import DemoBuilder
-from ..enrichment.scraper import GoogleMapsScraper, scrape_lead_sync
+from ..enrichment.scraper import scrape_lead_sync
 
 logger = logging.getLogger(__name__)
 
@@ -281,14 +281,13 @@ def _enrich_lead(lead, photos_dir, business_type, lead_repo, photo_repo, enriche
         )
         enriched_repo.create_or_update(enriched)
 
-        # Download and save photos
-        scraper = GoogleMapsScraper(photos_dir, business_type)
-        for i, photo_url in enumerate(result.photo_urls):
-            local_path = scraper.download_photo(photo_url, lead.id, i)
-            if local_path:
+        # Save photo records (photos are already downloaded by scraper)
+        # result.photo_urls contains local file paths, not URLs
+        for i, local_path in enumerate(result.photo_urls):
+            if Path(local_path).exists():
                 photo = Photo(
                     lead_id=lead.id,
-                    photo_url=photo_url,
+                    photo_url='',  # No URL - already downloaded
                     local_path=local_path,
                     photo_type='general',
                     is_primary=(i == 0)

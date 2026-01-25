@@ -26,6 +26,7 @@ class SchemaManager:
         self._migrate_template_variants()
         self._migrate_payment_columns()
         self._dedupe_and_add_unique_constraint()
+        self._cleanup_failed_queue_jobs()
         self._auto_assign_queue_positions()
 
     def _create_global_tables(self) -> None:
@@ -289,10 +290,10 @@ class SchemaManager:
                 CREATE INDEX IF NOT EXISTS idx_demos_{name}_buffer
                 ON demos_{name}(buffer_position) WHERE is_buffer_item = 1 AND status = 'ready'
             """)
-            # Unique constraint on lead_id (only when not null - buffer demos have null lead_id)
+            # Unique constraint on lead_id + demo_type (allows primary + backup per lead)
             conn.execute(f"""
-                CREATE UNIQUE INDEX IF NOT EXISTS idx_demos_{name}_lead_unique
-                ON demos_{name}(lead_id) WHERE lead_id IS NOT NULL
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_demos_{name}_lead_type_unique
+                ON demos_{name}(lead_id, demo_type) WHERE lead_id IS NOT NULL
             """)
 
     def _migrate_template_variants(self) -> None:
@@ -500,6 +501,16 @@ class SchemaManager:
                 self.db.commit()
             except Exception:
                 pass  # Index may already exist or constraint violation
+
+    def _cleanup_failed_queue_jobs(self) -> None:
+        """Delete failed and cancelled jobs from the variant generation queue on startup."""
+        if not self.table_exists('variant_generation_queue'):
+            return
+        self.db.execute("""
+            DELETE FROM variant_generation_queue
+            WHERE status IN ('failed', 'cancelled')
+        """)
+        self.db.commit()
 
     def _auto_assign_queue_positions(self) -> None:
         """

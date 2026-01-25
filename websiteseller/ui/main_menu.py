@@ -1549,6 +1549,28 @@ class MainMenu:
             if Confirm.ask("Reset Cloudflare project (deletes all deployed content)?", default=False):
                 self._reset_cloudflare_project()
 
+        # --- SOURCE PHOTOS (temporary data folder) ---
+        photos_dir = self.config.photos_dir / bt.name
+        if photos_dir.exists():
+            # Count photos and folders
+            photo_folders = [d for d in photos_dir.iterdir() if d.is_dir()]
+            total_photos = sum(len(list(d.glob("*.jpg"))) for d in photo_folders)
+            if photo_folders or total_photos > 0:
+                self.console.print(f"\n[cyan]Source photos:[/cyan] {total_photos} photos in {len(photo_folders)} folders (temporary data)")
+                if Confirm.ask("Delete all source photos?", default=False):
+                    deleted_photos = 0
+                    deleted_folders = 0
+                    for folder in photo_folders:
+                        try:
+                            for photo in folder.glob("*.jpg"):
+                                photo.unlink()
+                                deleted_photos += 1
+                            folder.rmdir()
+                            deleted_folders += 1
+                        except Exception as e:
+                            self.console.print(f"[red]Failed to delete {folder.name}: {e}[/red]")
+                    self.console.print(f"[green]Deleted {deleted_photos} photos from {deleted_folders} folders.[/green]")
+
         Prompt.ask("\nPress Enter to continue")
 
     def _delete_variants(self, business_type: str, variant_folders: list, variant_repo, queue_repo):

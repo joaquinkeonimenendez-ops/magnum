@@ -115,6 +115,14 @@ class DemoBuilder:
         if demo_type == 'primary' and photos:
             self._copy_photos(photos, demo_output_dir)
 
+        # Create owner.txt for contact form email routing (only for primary demos)
+        if demo_type == 'primary':
+            owner_file = demo_output_dir / "owner.txt"
+            with open(owner_file, 'w', encoding='utf-8') as f:
+                # Use lead's email if available, otherwise default for testing
+                owner_email = getattr(lead, 'email', None) or 'joaquinkeonimenendez@gmail.com'
+                f.write(owner_email)
+
         # Generate URLs (flat structure: /{slug}/)
         local_url = generate_demo_url(self.demo_base_url, base_slug)
 
@@ -135,15 +143,28 @@ class DemoBuilder:
         return demo
 
     def _copy_photos(self, photos: List[Photo], output_dir: Path) -> None:
-        """Copy photos to demo output directory."""
+        """Copy photos to demo output directory and delete source files."""
         photos_dir = output_dir / "photos"
         photos_dir.mkdir(exist_ok=True)
+
+        source_dirs_to_cleanup = set()
 
         for photo in photos:
             source = Path(photo.local_path)
             if source.exists():
                 dest = photos_dir / source.name
                 shutil.copy2(source, dest)
+                # Delete source file after successful copy
+                source.unlink()
+                source_dirs_to_cleanup.add(source.parent)
+
+        # Clean up empty source directories
+        for source_dir in source_dirs_to_cleanup:
+            try:
+                if source_dir.exists() and not any(source_dir.iterdir()):
+                    source_dir.rmdir()
+            except OSError:
+                pass  # Directory not empty or other issue, skip
 
     def build_buffer_demo(
         self,
@@ -177,6 +198,10 @@ class DemoBuilder:
         html_file.write_text(html_content, encoding='utf-8')
 
         self.renderer.copy_static_assets(variant, demo_output_dir)
+
+        # Create owner.txt for contact form email routing
+        owner_file = demo_output_dir / "owner.txt"
+        owner_file.write_text('joaquinkeonimenendez@gmail.com', encoding='utf-8')
 
         # Flat URL structure: /{slug}/
         local_url = generate_demo_url(self.demo_base_url, slug)
@@ -213,6 +238,15 @@ class DemoBuilder:
         html_content = self.renderer.render_template(variant, lead, photos, enriched)
         html_file = demo_output_dir / "index.html"
         html_file.write_text(html_content, encoding='utf-8')
+
+        # Copy photos to demo folder
+        if photos:
+            self._copy_photos(photos, demo_output_dir)
+
+        # Update owner.txt with lead's email if available
+        owner_file = demo_output_dir / "owner.txt"
+        owner_email = getattr(lead, 'email', None) or 'joaquinkeonimenendez@gmail.com'
+        owner_file.write_text(owner_email, encoding='utf-8')
 
         # Update demo object
         demo.lead_id = lead.id
@@ -288,15 +322,15 @@ class DemoService:
         Auto-enrich lead from Google Maps if not already enriched.
         Returns enriched data if available.
         """
-        # Check if already enriched
+        # Check if already enriched AND has photos
         if self.enriched_repo:
             existing_enriched = self.enriched_repo.get_by_lead(lead.id)
-            if existing_enriched:
+            existing_photos = self.photo_repo.get_by_lead(lead.id) if self.photo_repo else []
+            if existing_enriched and existing_photos:
                 return existing_enriched
 
-        # If lead is already marked enriched, just return None (no data)
-        if lead.is_enriched:
-            return None
+        # If lead is marked enriched but has no photos, we need to re-enrich
+        # (photos may have been deleted from disk)
 
         # Can't enrich without Google Maps URL
         if not lead.google_maps_url:
@@ -334,14 +368,13 @@ class DemoService:
             )
             self.enriched_repo.create_or_update(enriched)
 
-            # Download and save photos
-            scraper = GoogleMapsScraper(self.photos_dir, self.business_type)
-            for i, photo_url in enumerate(result.photo_urls):
-                local_path = scraper.download_photo(photo_url, lead.id, i)
-                if local_path:
+            # Photos are already downloaded by scraper - result.photo_urls contains local paths
+            # Just create Photo records for them
+            for i, local_path in enumerate(result.photo_urls):
+                if Path(local_path).exists():
                     photo = Photo(
                         lead_id=lead.id,
-                        photo_url=photo_url,
+                        photo_url='',  # No URL - downloaded directly
                         local_path=local_path,
                         photo_type='general',
                         is_primary=(i == 0)
@@ -359,8 +392,39 @@ class DemoService:
             logger.error(f"Error enriching lead {lead.id}: {e}")
             return None
 
+    def _sync_photos_from_disk(self, lead: Lead) -> None:
+        """Create Photo records for any photos on disk that aren't in the database."""
+        if not self.photos_dir or not self.business_type:
+            return
+
+        # Check if photos already exist in database
+        existing_photos = self.photo_repo.get_by_lead(lead.id)
+        if existing_photos:
+            return  # Already have photos
+
+        # Check for photos on disk
+        lead_photo_dir = self.photos_dir / self.business_type / str(lead.id)
+        if not lead_photo_dir.exists():
+            return
+
+        # Find all jpg files and create Photo records
+        photo_files = sorted(lead_photo_dir.glob("photo_*.jpg"))
+        for i, photo_path in enumerate(photo_files[:6]):  # Max 6
+            photo = Photo(
+                lead_id=lead.id,
+                photo_url='',
+                local_path=str(photo_path),
+                photo_type='general',
+                is_primary=(i == 0)
+            )
+            self.photo_repo.create(photo)
+
+        if photo_files:
+            logger.info(f"Synced {min(len(photo_files), 6)} photos from disk for lead {lead.id}")
+
     def _assign_buffer_demo(self, demo: Demo, lead: Lead, enriched: Optional[EnrichedData] = None) -> Demo:
         """Assign a buffer demo to a lead and regenerate with real data."""
+        self._sync_photos_from_disk(lead)  # Ensure photos are in database
         variant = self.variant_repo.get_by_id(demo.template_variant_id)
         photos = self.photo_repo.get_by_lead(lead.id)
 
@@ -391,6 +455,7 @@ class DemoService:
             logger.warning("No template variants available for demo generation")
             return None
 
+        self._sync_photos_from_disk(lead)  # Ensure photos are in database
         photos = self.photo_repo.get_by_lead(lead.id)
 
         try:
