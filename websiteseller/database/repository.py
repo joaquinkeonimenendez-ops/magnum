@@ -1362,16 +1362,17 @@ class EnrichedDataRepository:
         categories_json = json.dumps(data.categories) if data.categories else None
         attributes_json = json.dumps(data.attributes) if data.attributes else None
         reviews_json = json.dumps(data.reviews) if data.reviews else None
+        is_24_7_int = 1 if data.is_24_7 else 0
 
         existing = self.get_by_lead(data.lead_id)
         if existing:
             self.db.execute(f"""
                 UPDATE {self.table}
-                SET hours_json = ?, website = ?, description = ?,
+                SET hours_json = ?, is_24_7 = ?, website = ?, description = ?,
                     categories = ?, attributes = ?, photo_count = ?,
                     reviews = ?, scraped_at = ?
                 WHERE lead_id = ?
-            """, (hours_json, data.website, data.description,
+            """, (hours_json, is_24_7_int, data.website, data.description,
                   categories_json, attributes_json, data.photo_count,
                   reviews_json, datetime.now().isoformat(), data.lead_id))
             self.db.commit()
@@ -1379,10 +1380,10 @@ class EnrichedDataRepository:
         else:
             cursor = self.db.execute(f"""
                 INSERT INTO {self.table}
-                (lead_id, hours_json, website, description, categories,
+                (lead_id, hours_json, is_24_7, website, description, categories,
                  attributes, photo_count, reviews)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """, (data.lead_id, hours_json, data.website, data.description,
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (data.lead_id, hours_json, is_24_7_int, data.website, data.description,
                   categories_json, attributes_json, data.photo_count, reviews_json))
             self.db.commit()
             return cursor.lastrowid

@@ -25,6 +25,7 @@ class SchemaManager:
         self._create_default_business_types()
         self._migrate_template_variants()
         self._migrate_payment_columns()
+        self._migrate_is_24_7_column()
         self._dedupe_and_add_unique_constraint()
         self._cleanup_failed_queue_jobs()
         self._auto_assign_queue_positions()
@@ -263,6 +264,7 @@ class SchemaManager:
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     lead_id INTEGER UNIQUE NOT NULL,
                     hours_json TEXT,
+                    is_24_7 INTEGER DEFAULT 0,
                     website TEXT,
                     description TEXT,
                     categories TEXT,
@@ -424,6 +426,47 @@ class SchemaManager:
                         self.db.commit()
                     except Exception:
                         pass  # Column already exists or error
+
+    def _migrate_is_24_7_column(self) -> None:
+        """Add is_24_7 column to existing enriched_data tables and backfill from hours."""
+        import json
+        from ..enrichment.scraper import is_24_7
+
+        # Get all business types
+        business_types = self.db.fetchall(
+            "SELECT name FROM business_types WHERE is_active = 1"
+        )
+
+        for bt in business_types:
+            business_type = bt['name']
+            enriched_table = f"enriched_data_{business_type}"
+
+            # Check if table exists
+            if not self.table_exists(enriched_table):
+                continue
+
+            # Get table info to check columns
+            columns = self.db.fetchall(f"PRAGMA table_info({enriched_table})")
+            column_names = {col['name'] for col in columns}
+
+            # Add is_24_7 column if missing
+            if 'is_24_7' not in column_names:
+                try:
+                    self.db.execute(f"ALTER TABLE {enriched_table} ADD COLUMN is_24_7 INTEGER DEFAULT 0")
+                    self.db.commit()
+                except Exception:
+                    pass  # Column already exists or error
+
+            # Backfill is_24_7 from hours_json for any rows where is_24_7=0 but hours indicate 24/7
+            try:
+                rows = self.db.fetchall(f"SELECT id, hours_json FROM {enriched_table} WHERE hours_json IS NOT NULL AND is_24_7 = 0")
+                for row in rows:
+                    hours = json.loads(row['hours_json']) if row['hours_json'] else None
+                    if is_24_7(hours):
+                        self.db.execute(f"UPDATE {enriched_table} SET is_24_7 = 1 WHERE id = ?", (row['id'],))
+                self.db.commit()
+            except Exception:
+                pass  # Backfill failed, not critical
 
     def get_business_types(self) -> List[dict]:
         """Get all registered business types."""

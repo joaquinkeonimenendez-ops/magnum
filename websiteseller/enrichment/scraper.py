@@ -1,13 +1,42 @@
 """Google Maps scraper for lead enrichment."""
 
 import asyncio
+import logging
 import re
 from pathlib import Path
 from typing import Optional, List, Dict, Any
 from dataclasses import dataclass, field
+from datetime import datetime
 import hashlib
 import urllib.request
 import ssl
+import threading
+import time
+
+# Setup file logger for scraper errors
+_scraper_logger = None
+
+def _get_scraper_logger():
+    """Get or create the scraper error logger."""
+    global _scraper_logger
+    if _scraper_logger is None:
+        _scraper_logger = logging.getLogger('scraper_errors')
+        _scraper_logger.setLevel(logging.DEBUG)
+        _scraper_logger.propagate = False
+
+        log_dir = Path(__file__).parent.parent.parent / 'logs'
+        log_dir.mkdir(exist_ok=True)
+
+        log_file = log_dir / 'scraper_errors.log'
+        handler = logging.FileHandler(log_file, encoding='utf-8')
+        handler.setLevel(logging.DEBUG)
+        formatter = logging.Formatter(
+            '%(asctime)s | %(levelname)s | %(message)s',
+            datefmt='%Y-%m-%d %H:%M:%S'
+        )
+        handler.setFormatter(formatter)
+        _scraper_logger.addHandler(handler)
+    return _scraper_logger
 
 
 @dataclass
@@ -18,12 +47,70 @@ class Review:
     text: str
 
 
+def is_24_7(hours: Optional[Dict[str, str]]) -> bool:
+    """
+    Determine if a business operates 24/7 based on scraped hours data.
+
+    Args:
+        hours: Dictionary mapping day names to time ranges, e.g.:
+               {"Monday": "Open 24 hours", "Tuesday": "Open 24 hours", ...}
+
+    Returns:
+        True if the business appears to be open 24/7, False otherwise.
+    """
+    if not hours:
+        return False
+
+    # Common indicators of 24-hour operation in Google Maps
+    twenty_four_hour_indicators = [
+        "open 24 hours",
+        "24 hours",
+        "24 hrs",
+        "24hr",
+        "12:00 am – 12:00 am",
+        "12:00am – 12:00am",
+        "12:00 am - 12:00 am",
+        "12:00am - 12:00am",
+        "00:00 – 00:00",
+        "00:00 - 00:00",
+        "midnight – midnight",
+        "midnight - midnight",
+    ]
+
+    # Required days for a business to be considered 24/7
+    required_days = {"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"}
+
+    # Normalize and check hours
+    found_days = set()
+    all_24_hour = True
+
+    for day, time_range in hours.items():
+        day_lower = day.lower().strip()
+        time_lower = time_range.lower().strip()
+
+        # Track which days we have data for
+        for req_day in required_days:
+            if req_day in day_lower:
+                found_days.add(req_day)
+                break
+
+        # Check if this day is 24 hours
+        is_24_hour_day = any(indicator in time_lower for indicator in twenty_four_hour_indicators)
+
+        if not is_24_hour_day:
+            all_24_hour = False
+
+    # Business is 24/7 if we have all 7 days and they're all 24 hours
+    return len(found_days) == 7 and all_24_hour
+
+
 @dataclass
 class EnrichmentResult:
     """Result of scraping a Google Maps page."""
     lead_id: int
     success: bool = False
     hours: Optional[Dict[str, str]] = None
+    is_24_7: bool = False
     description: Optional[str] = None
     categories: List[str] = field(default_factory=list)
     photo_urls: List[str] = field(default_factory=list)
@@ -114,11 +201,12 @@ class GoogleMapsScraper:
 
             # Extract all data
             result.hours = await self._extract_hours(page)
+            result.is_24_7 = is_24_7(result.hours)
             result.description = await self._extract_description(page)
             result.categories = await self._extract_categories(page)
             result.photo_urls = await self._extract_photo_urls(page, lead_id)
             result.website = await self._extract_website(page)
-            result.reviews = await self._extract_reviews(page, maps_url)
+            result.reviews = await self._extract_reviews(page, maps_url, lead_id)
 
             result.success = True
             await page.close()
@@ -338,13 +426,15 @@ class GoogleMapsScraper:
             pass
         return None
 
-    async def _extract_reviews(self, page, maps_url: str) -> List[Review]:
+    async def _extract_reviews(self, page, maps_url: str, lead_id: int = None) -> List[Review]:
         """Extract up to 3 short, high-rated reviews from Google Maps.
 
         Clicks on Reviews tab, sorts by highest rating, scrolls to load reviews,
         then returns the 3 shortest 5-star (or 4-star fallback) reviews.
         """
+        logger = _get_scraper_logger()
         reviews = []
+        log_prefix = f"lead={lead_id}" if lead_id else "lead=?"
 
         try:
             # Fresh page load to reset state after photo extraction
@@ -358,8 +448,8 @@ class GoogleMapsScraper:
                 await reviews_tab.wait_for(state='visible', timeout=5000)
                 await reviews_tab.click()
                 await asyncio.sleep(1)
-            except:
-                # Reviews tab not found, try alternative approach
+            except Exception as e:
+                logger.warning(f"{log_prefix} | Reviews tab not found: {e}")
                 return []
 
             # Click the sort dropdown and select "Highest rating"
@@ -374,9 +464,9 @@ class GoogleMapsScraper:
                 await page.keyboard.press('ArrowDown')
                 await page.keyboard.press('Enter')
                 await asyncio.sleep(1.5)
-            except:
-                # Sorting failed, continue without sorting
-                pass
+            except Exception as e:
+                # Sorting failed, continue without sorting (not critical)
+                logger.debug(f"{log_prefix} | Sort failed (continuing): {e}")
 
             # Find the scrollable reviews panel and scroll to load more
             reviews_panel = page.locator('div.m6QErb.DxyBCb.kA9KIf.dS8AEf').first
@@ -405,7 +495,7 @@ class GoogleMapsScraper:
                             match = re.search(r'(\d+)', aria_label)
                             if match:
                                 rating_num = int(match.group(1))
-                    except:
+                    except Exception:
                         continue
 
                     if rating_num < 4:
@@ -422,12 +512,12 @@ class GoogleMapsScraper:
                             if await more_button.is_visible(timeout=100):
                                 await more_button.click()
                                 await asyncio.sleep(0.15)
-                        except:
+                        except Exception:
                             pass
 
                         text_element = review.locator('span.wiI7pd, div.MyEned span').first
                         review_text = await text_element.text_content(timeout=500) or ''
-                    except:
+                    except Exception:
                         continue
 
                     # Skip empty or duplicate reviews
@@ -441,7 +531,7 @@ class GoogleMapsScraper:
                     try:
                         name_element = review.locator('div.d4r55, button[data-review-id] > div').first
                         reviewer_name = await name_element.text_content(timeout=300) or 'Customer'
-                    except:
+                    except Exception:
                         pass
 
                     scraped_reviews.append({
@@ -455,7 +545,7 @@ class GoogleMapsScraper:
                     try:
                         await reviews_panel.evaluate('el => el.scrollTop = el.scrollHeight')
                         await asyncio.sleep(0.8)
-                    except:
+                    except Exception:
                         pass
                     scroll_attempts += 1
 
@@ -470,8 +560,14 @@ class GoogleMapsScraper:
                     text=r['text']
                 ))
 
-        except:
-            pass
+            # Log if no reviews found despite trying
+            if not reviews and review_count > 0:
+                logger.warning(f"{log_prefix} | No reviews extracted from {review_count} containers")
+            elif not reviews:
+                logger.info(f"{log_prefix} | No review containers found on page")
+
+        except Exception as e:
+            logger.error(f"{log_prefix} | Review extraction failed: {e}")
 
         return reviews
 

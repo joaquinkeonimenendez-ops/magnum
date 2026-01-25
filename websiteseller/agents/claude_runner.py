@@ -234,12 +234,18 @@ Optional variables from Google Maps enrichment:
 - {{{{ description }}}} - Business description (up to 500 chars)
 - {{{{ categories }}}} - List of business categories (e.g., ["Plumber", "Emergency Service"])
 - {{{{ hours }}}} - Business hours dict (e.g., {{"Monday": "8AM-5PM", "Tuesday": "8AM-5PM", ...}})
+- {{{{ is_24_7 }}}} - Boolean, true if business operates 24/7 (based on scraped hours showing "Open 24 hours" every day)
 - {{{{ photos }}}} - List of up to 6 photo objects, each with 'local_path' attribute (real business photos from Google Maps)
 - {{{{ has_photos }}}} - Boolean, true if photos are available
 - {{{{ reviews }}}} - List of exactly 3 real customer review objects from Google Maps, each with:
   - 'name' - Reviewer's name (string)
   - 'rating' - Star rating (integer 1-5)
   - 'text' - Review text (string)
+
+IMPORTANT - 24/7 REFERENCES:
+If you include ANY reference to "24/7", "24 hours", "around the clock", or similar 24-hour availability messaging, it MUST be wrapped in a conditional:
+{{% if is_24_7 %}}24/7 Emergency Service{{% endif %}}
+NOT all businesses are open 24/7, so hardcoding this text would be inaccurate for many businesses.
 
 Use Jinja2 conditionals for optional fields, e.g.:
 {{% if description %}}{{{{ description }}}}{{% endif %}}
@@ -347,6 +353,7 @@ These are available but not required:
 - `{{{{ description }}}}` - Business description
 - `{{{{ categories }}}}` - List of business categories
 - `{{{{ hours }}}}` - Business hours dict (e.g., `{{"Monday": "8AM-5PM"}}`)
+- `{{{{ is_24_7 }}}}` - Boolean, true if business operates 24/7 (based on scraped hours)
 - `{{{{ photos }}}}` - List of up to 6 photo objects with `local_path` attribute
 - `{{{{ has_photos }}}}` - Boolean, true if photos available
 - `{{{{ reviews }}}}` - List of 3 real customer review objects, each with:
@@ -372,7 +379,18 @@ Wrap optional variables in conditionals:
     <p>{{{{ day }}}}: {{{{ time }}}}</p>
   {{% endfor %}}
 {{% endif %}}
+
+{{% if is_24_7 %}}
+  <p>24/7 Emergency Service Available</p>
+{{% endif %}}
 ```
+
+### IMPORTANT: 24/7 References
+Any reference to "24/7", "24 hours", "around the clock", or similar MUST be conditional:
+```jinja2
+{{% if is_24_7 %}}24/7 Emergency Service{{% endif %}}
+```
+NOT all businesses are open 24/7 - hardcoding this would be inaccurate.
 
 ### Real Customer Reviews Section
 If including a reviews section, use this pattern with dynamic star ratings:
@@ -607,12 +625,18 @@ These are available if you want to add sections or enhance existing ones:
 - {{{{ description }}}} - Business description
 - {{{{ categories }}}} - List of business categories
 - {{{{ hours }}}} - Business hours dict (e.g., {{"Monday": "8AM-5PM"}})
+- {{{{ is_24_7 }}}} - Boolean, true if business operates 24/7 (based on scraped hours)
 - {{{{ photos }}}} - List of photo objects with 'local_path' attribute
 - {{{{ has_photos }}}} - Boolean, true if photos available
 - {{{{ reviews }}}} - List of 3 real customer review objects from Google Maps, each with:
   - 'name' - Reviewer's name (string)
   - 'rating' - Star rating (integer 1-5)
   - 'text' - Review text (string)
+
+IMPORTANT - 24/7 REFERENCES:
+If the template has ANY reference to "24/7", "24 hours", "around the clock", or similar 24-hour availability messaging, it MUST be wrapped in a conditional:
+{{% if is_24_7 %}}24/7 Emergency Service{{% endif %}}
+NOT all businesses are open 24/7, so hardcoding this would be inaccurate. Check the existing template for hardcoded 24/7 text and wrap it in conditionals.
 
 Use Jinja2 conditionals for optional variables:
 {{% if rating %}}{{{{ rating }}}}{{% endif %}}

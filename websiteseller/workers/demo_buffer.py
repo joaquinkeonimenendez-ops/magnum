@@ -299,6 +299,7 @@ def _enrich_lead(lead, photos_dir, business_type, lead_repo, photo_repo, enriche
         enriched = EnrichedData(
             lead_id=lead.id,
             hours_json=result.hours,
+            is_24_7=result.is_24_7,
             website=result.website,
             description=result.description,
             categories=result.categories,

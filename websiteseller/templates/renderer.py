@@ -51,6 +51,7 @@ class TemplateRenderer:
             'photos': photo_objects,
             'has_photos': bool(photo_objects),
             'hours': enriched.hours_json if enriched else {},  # Empty dict instead of None
+            'is_24_7': enriched.is_24_7 if enriched else False,  # True if business is open 24/7
             'description': enriched.description if enriched else None,
             'categories': enriched.categories if enriched else None,
             'website': enriched.website if enriched else None,

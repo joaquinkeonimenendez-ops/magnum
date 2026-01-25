@@ -289,6 +289,7 @@ class EnrichedData:
     id: Optional[int] = None
     lead_id: int = 0
     hours_json: Optional[Dict[str, str]] = None
+    is_24_7: bool = False
     website: Optional[str] = None
     description: Optional[str] = None
     categories: Optional[List[str]] = None
@@ -300,6 +301,8 @@ class EnrichedData:
     @classmethod
     def from_row(cls, row: Dict[str, Any]) -> 'EnrichedData':
         """Create EnrichedData from database row dict."""
+        from ..enrichment.scraper import is_24_7 as compute_is_24_7
+
         hours = row.get('hours_json')
         if hours and isinstance(hours, str):
             hours = json.loads(hours)
@@ -312,10 +315,15 @@ class EnrichedData:
         reviews = row.get('reviews')
         if reviews and isinstance(reviews, str):
             reviews = json.loads(reviews)
+
+        # Compute is_24_7 from hours data (handles legacy data where field wasn't set)
+        is_24_7_value = bool(row.get('is_24_7', 0)) or compute_is_24_7(hours)
+
         return cls(
             id=row.get('id'),
             lead_id=row.get('lead_id', 0),
             hours_json=hours,
+            is_24_7=is_24_7_value,
             website=row.get('website'),
             description=row.get('description'),
             categories=categories,

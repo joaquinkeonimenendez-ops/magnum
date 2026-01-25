@@ -11,6 +11,14 @@ from ..templates.renderer import TemplateRenderer
 from .slug_generator import generate_slug, generate_demo_url
 from ..enrichment.scraper import GoogleMapsScraper, scrape_lead_sync
 
+try:
+    from ..core.debug_logger import log_info, log_debug, log_warning, log_error
+except ImportError:
+    log_info = lambda msg, **kw: None
+    log_debug = lambda msg, **kw: None
+    log_warning = lambda msg, **kw: None
+    log_error = lambda msg, **kw: None
+
 logger = logging.getLogger(__name__)
 
 
@@ -367,6 +375,7 @@ class DemoService:
             enriched = EnrichedData(
                 lead_id=lead.id,
                 hours_json=result.hours,
+                is_24_7=result.is_24_7,
                 website=result.website,
                 description=result.description,
                 categories=result.categories,
