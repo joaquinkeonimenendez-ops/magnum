@@ -10,6 +10,7 @@ from ..database.repository import DemoRepository, LeadRepository, TemplateVarian
 from ..database.models import Photo, EnrichedData
 from ..demos.builder import DemoBuilder
 from ..enrichment.scraper import scrape_lead_sync
+from ..core.race_logger import race_log
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,8 @@ def demo_buffer_worker(
     photo_repo = PhotoRepository(db, business_type)
     enriched_repo = EnrichedDataRepository(db, business_type)
 
+    race_log(worker_id, "WORKER_START", details=f"type={business_type}")
+
     while not stop_event.is_set():
         try:
             # Get active and backup variants (queue_position 1 and 2)
@@ -69,6 +72,7 @@ def demo_buffer_worker(
                 else:
                     # Pick the lead at this worker's index
                     lead = leads_without_demos[worker_id]
+                    race_log(worker_id, "PICK_LEAD", lead.id)
 
                     # Check if lead already has primary and backup demos
                     primary_demo = demo_repo.get_primary_for_lead(lead.id)
@@ -79,9 +83,16 @@ def demo_buffer_worker(
 
                     # Enrich lead if possible (scrape Google Maps for photos)
                     elif photos_dir and lead.google_maps_url and not lead.is_enriched:
+                        # Try to claim this lead for scraping (prevents duplicate scrapes)
+                        if not lead_repo.claim_for_scrape(lead.id):
+                            race_log(worker_id, "CLAIM_FAILED", lead.id)
+                            continue  # Another worker is already scraping this lead
+
+                        race_log(worker_id, "CLAIM_OK", lead.id)
                         enriched, was_ignored = _enrich_lead(
                             lead, photos_dir, business_type,
-                            lead_repo, photo_repo, enriched_repo
+                            lead_repo, photo_repo, enriched_repo,
+                            worker_id
                         )
                         if was_ignored:
                             pass  # Skip this lead, it was auto-ignored
@@ -107,24 +118,26 @@ def demo_buffer_worker(
                                         continue
 
                                     try:
+                                        race_log(worker_id, "BUILD_PRIMARY", lead.id)
                                         primary_demo = builder.build_demo(lead, active_variant, photos, enriched, demo_type='primary')
                                         if primary_demo is None:
                                             # Another worker is handling this lead - skip
+                                            race_log(worker_id, "BUILD_SKIPPED", lead.id)
                                             continue
                                         demo_id = demo_repo.create(primary_demo)
                                         lead_repo.update_demo(lead.id, demo_id, primary_demo.local_url)
                                         variant_repo.mark_used(active_variant.id)
+                                        race_log(worker_id, "BUILD_DONE", lead.id)
 
                                         # Generate Stripe payment link if client is available
                                         _generate_payment_link(lead, primary_demo, stripe_client, lead_repo, business_type)
                                     except Exception as e:
                                         # Handle duplicate key error gracefully (race condition between workers)
                                         if "UNIQUE constraint" in str(e):
-                                            pass  # Another worker already created this demo
+                                            race_log(worker_id, "BUILD_CONFLICT", lead.id)
                                         else:
                                             # Log other errors and mark primary as failed
-                                            import logging
-                                            logging.error(f"Failed to create primary demo for lead {lead.id}: {e}")
+                                            logger.error(f"Failed to create primary demo for lead {lead.id}: {e}")
                                             primary_failed = True
 
                                 # Build backup demo if needed (only if primary exists and backup variant exists)
@@ -142,18 +155,19 @@ def demo_buffer_worker(
                                             continue
 
                                         try:
+                                            race_log(worker_id, "BUILD_BACKUP", lead.id)
                                             backup_demo = builder.build_demo(lead, backup_variant, photos, enriched, demo_type='backup', primary_demo=primary_demo)
                                             if backup_demo:
                                                 demo_repo.create(backup_demo)
                                                 variant_repo.mark_used(backup_variant.id)
+                                                race_log(worker_id, "BUILD_DONE", lead.id)
                                         except Exception as e:
                                             # Handle duplicate key error gracefully (race condition between workers)
                                             if "UNIQUE constraint" in str(e):
-                                                pass  # Another worker already created this demo
+                                                race_log(worker_id, "BUILD_CONFLICT", lead.id)
                                             else:
                                                 # Log other errors
-                                                import logging
-                                                logging.error(f"Failed to create backup demo for lead {lead.id}: {e}")
+                                                logger.error(f"Failed to create backup demo for lead {lead.id}: {e}")
                     else:
                         # Lead doesn't need enrichment, just build demos
                         photos = photo_repo.get_by_lead(lead.id)
@@ -169,24 +183,26 @@ def demo_buffer_worker(
                                 continue
 
                             try:
+                                race_log(worker_id, "BUILD_PRIMARY", lead.id)
                                 primary_demo = builder.build_demo(lead, active_variant, photos, None, demo_type='primary')
                                 if primary_demo is None:
                                     # Another worker is handling this lead - skip
+                                    race_log(worker_id, "BUILD_SKIPPED", lead.id)
                                     continue
                                 demo_id = demo_repo.create(primary_demo)
                                 lead_repo.update_demo(lead.id, demo_id, primary_demo.local_url)
                                 variant_repo.mark_used(active_variant.id)
+                                race_log(worker_id, "BUILD_DONE", lead.id)
 
                                 # Generate Stripe payment link if client is available
                                 _generate_payment_link(lead, primary_demo, stripe_client, lead_repo, business_type)
                             except Exception as e:
                                 # Handle duplicate key error gracefully (race condition between workers)
                                 if "UNIQUE constraint" in str(e):
-                                    pass  # Another worker already created this demo
+                                    race_log(worker_id, "BUILD_CONFLICT", lead.id)
                                 else:
                                     # Log other errors and mark primary as failed
-                                    import logging
-                                    logging.error(f"Failed to create primary demo for lead {lead.id}: {e}")
+                                    logger.error(f"Failed to create primary demo for lead {lead.id}: {e}")
                                     primary_failed = True
 
                         # Build backup demo if needed (only if primary exists and backup variant exists)
@@ -204,18 +220,19 @@ def demo_buffer_worker(
                                     continue
 
                                 try:
+                                    race_log(worker_id, "BUILD_BACKUP", lead.id)
                                     backup_demo = builder.build_demo(lead, backup_variant, photos, None, demo_type='backup', primary_demo=primary_demo)
                                     if backup_demo:
                                         demo_repo.create(backup_demo)
                                         variant_repo.mark_used(backup_variant.id)
+                                        race_log(worker_id, "BUILD_DONE", lead.id)
                                 except Exception as e:
                                     # Handle duplicate key error gracefully (race condition between workers)
                                     if "UNIQUE constraint" in str(e):
-                                        pass  # Another worker already created this demo
+                                        race_log(worker_id, "BUILD_CONFLICT", lead.id)
                                     else:
                                         # Log other errors
-                                        import logging
-                                        logging.error(f"Failed to create backup demo for lead {lead.id}: {e}")
+                                        logger.error(f"Failed to create backup demo for lead {lead.id}: {e}")
 
         except:
             pass
@@ -252,17 +269,19 @@ def _generate_payment_link(lead, demo, stripe_client, lead_repo, business_type):
         logger.error(f"Error generating payment link for lead {lead.id}: {e}")
 
 
-def _enrich_lead(lead, photos_dir, business_type, lead_repo, photo_repo, enriched_repo):
+def _enrich_lead(lead, photos_dir, business_type, lead_repo, photo_repo, enriched_repo, worker_id: int = -1):
     """Enrich a lead by scraping Google Maps for photos and data.
     Returns (enriched_data, was_ignored) tuple.
     """
     try:
+        race_log(worker_id, "SCRAPE_START", lead.id)
         result = scrape_lead_sync(
             maps_url=lead.google_maps_url,
             lead_id=lead.id,
             photos_dir=photos_dir,
             business_type=business_type
         )
+        race_log(worker_id, "SCRAPE_END", lead.id)
 
         if not result.success:
             # Mark lead as ignored and skip it

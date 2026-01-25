@@ -1,7 +1,8 @@
 """Repository pattern for database operations."""
 
 from datetime import datetime, date
-from typing import Optional, List, Tuple
+from pathlib import Path
+from typing import Optional, List, Tuple, Dict
 import json
 
 from .connection import DatabaseConnection
@@ -33,6 +34,7 @@ class LeadRepository:
             ("enriched_at", "TIMESTAMP"),
             ("demo_id", "INTEGER"),
             ("demo_url", "TEXT"),
+            ("scrape_claimed_at", "TIMESTAMP"),  # For preventing duplicate scrapes
         ]
         for column, col_type in migrations:
             try:
@@ -229,12 +231,42 @@ class LeadRepository:
         self.db.commit()
 
     def mark_enriched(self, lead_id: int) -> None:
-        """Mark lead as enriched."""
+        """Mark lead as enriched and release any scrape claim."""
         self.db.execute(f"""
             UPDATE {self.table}
-            SET is_enriched = 1, enriched_at = ?, updated_at = ?
+            SET is_enriched = 1, enriched_at = ?, updated_at = ?, scrape_claimed_at = NULL
             WHERE id = ?
         """, (datetime.now().isoformat(), datetime.now().isoformat(), lead_id))
+
+    def claim_for_scrape(self, lead_id: int, stale_minutes: int = 5) -> bool:
+        """
+        Atomically claim a lead for scraping. Prevents duplicate scrapes.
+
+        Returns True if claim successful, False if already claimed by another worker.
+        A claim is considered stale after `stale_minutes` and can be reclaimed.
+        """
+        now = datetime.now()
+        stale_threshold = (now - __import__('datetime').timedelta(minutes=stale_minutes)).isoformat()
+
+        # Try to claim: only succeeds if not claimed or claim is stale
+        result = self.db.execute(f"""
+            UPDATE {self.table}
+            SET scrape_claimed_at = ?
+            WHERE id = ?
+            AND (scrape_claimed_at IS NULL OR scrape_claimed_at < ?)
+        """, (now.isoformat(), lead_id, stale_threshold))
+        self.db.commit()
+
+        return result.rowcount > 0
+
+    def release_scrape_claim(self, lead_id: int) -> None:
+        """Release a scrape claim on a lead."""
+        self.db.execute(f"""
+            UPDATE {self.table}
+            SET scrape_claimed_at = NULL
+            WHERE id = ?
+        """, (lead_id,))
+        self.db.commit()
 
     def update_payment_link(self, lead_id: int, payment_link: str) -> None:
         """Update lead with Stripe payment link."""
@@ -420,7 +452,8 @@ class LeadRepository:
                     ignore_count = ?,
                     ignore_history = ?,
                     status_updated_at = ?,
-                    updated_at = ?
+                    updated_at = ?,
+                    scrape_claimed_at = NULL
                 WHERE id = ?
             """, (new_count, history_json, now.isoformat(), now.isoformat(), lead_id))
 
@@ -470,11 +503,36 @@ class LeadRepository:
         return cursor.lastrowid
 
     def bulk_import(self, leads: List[Lead], batch_id: str) -> ImportResult:
-        """Bulk import leads with deduplication."""
+        """Bulk import leads with deduplication.
+
+        Handles two types of duplicates:
+        1. Same business_name + city (UNIQUE constraint)
+        2. Same business_name + phone in different cities (cross-city duplicate)
+
+        For cross-city duplicates, keeps the lead in the higher population city.
+        """
         result = ImportResult(total_rows=len(leads), batch_id=batch_id)
+        city_rankings = self._load_city_rankings()
 
         for lead in leads:
             lead.import_batch_id = batch_id
+
+            # Check for cross-city duplicate (same business_name + phone, different city)
+            if lead.phone:
+                existing = self._find_by_name_and_phone(lead.business_name, lead.phone)
+                if existing and existing.city != lead.city:
+                    # Duplicate found - compare city populations
+                    existing_rank = city_rankings.get(existing.city.lower(), float('inf'))
+                    new_rank = city_rankings.get(lead.city.lower(), float('inf'))
+
+                    if new_rank < existing_rank:
+                        # New city is higher population - delete existing, insert new
+                        self._delete_by_id(existing.id)
+                    else:
+                        # Existing city is higher population (or equal) - skip new lead
+                        result.duplicates_skipped += 1
+                        continue
+
             try:
                 self.create(lead)
                 result.imported += 1
@@ -485,6 +543,64 @@ class LeadRepository:
                     result.errors.append(f"{lead.business_name}: {e}")
 
         return result
+
+    def _load_city_rankings(self) -> Dict[str, int]:
+        """Load city population rankings from us_cities.txt.
+
+        Returns dict mapping city name (lowercase) to rank (1 = highest population).
+        """
+        rankings = {}
+        cities_file = Path(__file__).parent.parent.parent / 'data' / 'us_cities.txt'
+
+        if not cities_file.exists():
+            return rankings
+
+        try:
+            with open(cities_file, 'r', encoding='utf-8') as f:
+                for rank, line in enumerate(f, start=1):
+                    line = line.strip()
+                    if line:
+                        # Format: "New York, NY" - extract city name before comma
+                        city_name = line.split(',')[0].strip().lower()
+                        if city_name and city_name not in rankings:
+                            rankings[city_name] = rank
+        except Exception:
+            pass
+
+        return rankings
+
+    def _normalize_phone(self, phone: str) -> str:
+        """Normalize phone number by keeping only digits (last 10 for US numbers)."""
+        if not phone:
+            return ""
+        digits = ''.join(c for c in phone if c.isdigit())
+        # For US numbers, take last 10 digits (ignore country code)
+        if len(digits) >= 10:
+            return digits[-10:]
+        return digits
+
+    def _find_by_name_and_phone(self, business_name: str, phone: str) -> Optional[Lead]:
+        """Find a lead by business name and normalized phone number."""
+        normalized = self._normalize_phone(phone)
+        if len(normalized) < 10:
+            return None  # Invalid phone, skip duplicate check
+
+        # Get all leads with same business name, then check phone
+        rows = self.db.fetchall(f"""
+            SELECT * FROM {self.table}
+            WHERE business_name = ?
+        """, (business_name,))
+
+        for row in rows:
+            lead = Lead.from_row(row)
+            if lead.phone and self._normalize_phone(lead.phone) == normalized:
+                return lead
+        return None
+
+    def _delete_by_id(self, lead_id: int) -> None:
+        """Delete a lead by ID."""
+        self.db.execute(f"DELETE FROM {self.table} WHERE id = ?", (lead_id,))
+        self.db.commit()
 
     def get_interactions(self, lead_id: int) -> List[Interaction]:
         """Get all interactions for a lead."""
