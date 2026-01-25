@@ -11,6 +11,14 @@ import ssl
 
 
 @dataclass
+class Review:
+    """A single review from Google Maps."""
+    name: str
+    rating: int
+    text: str
+
+
+@dataclass
 class EnrichmentResult:
     """Result of scraping a Google Maps page."""
     lead_id: int
@@ -20,6 +28,7 @@ class EnrichmentResult:
     categories: List[str] = field(default_factory=list)
     photo_urls: List[str] = field(default_factory=list)
     website: Optional[str] = None
+    reviews: List[Review] = field(default_factory=list)
     error: Optional[str] = None
 
 
@@ -48,7 +57,7 @@ class GoogleMapsScraper:
                     '--disable-backgrounding-occluded-windows',
                     '--disable-renderer-backgrounding',
                     '--window-position=-32000,-32000',
-                    '--window-size=800,600',
+                    '--window-size=1920,1080',
                     '--start-minimized',
                     '--no-focus-on-navigate',
                     '--disable-focus-on-load',
@@ -85,7 +94,7 @@ class GoogleMapsScraper:
 
         try:
             browser = await self._get_browser()
-            page = await browser.new_page()
+            page = await browser.new_page(viewport={'width': 1920, 'height': 1080})
             page.set_default_timeout(30000)
 
             await page.goto(maps_url)
@@ -107,8 +116,9 @@ class GoogleMapsScraper:
             result.hours = await self._extract_hours(page)
             result.description = await self._extract_description(page)
             result.categories = await self._extract_categories(page)
-            result.photo_urls = await self._extract_photo_urls(page)
+            result.photo_urls = await self._extract_photo_urls(page, lead_id)
             result.website = await self._extract_website(page)
+            result.reviews = await self._extract_reviews(page, maps_url)
 
             result.success = True
             await page.close()
@@ -203,75 +213,118 @@ class GoogleMapsScraper:
             pass
         return []
 
-    async def _extract_photo_urls(self, page) -> List[str]:
-        """Extract photo URLs from the page."""
-        photo_urls = []
+    async def _extract_photo_urls(self, page, lead_id: int = None) -> List[str]:
+        """Extract photos from Google Maps by downloading actual image URLs.
+
+        Clicks into the photos section, scrolls to load images, then downloads
+        up to 6 unique photos using every-other selection for variety.
+        Skips first image (usually a logo).
+
+        Returns list of local file paths to the saved photos.
+        """
+        photo_paths = []
 
         try:
-            # Try to click photos button
-            photos_selectors = [
-                'button[aria-label*="Photo"]',
-                'button[aria-label*="photo"]',
-                '[data-item-id="photos"]',
-                'a[href*="/photos"]',
-                '[aria-label*="All photos"]',
-            ]
+            # Create lead's photo directory
+            if lead_id:
+                lead_dir = self.photos_dir / str(lead_id)
+                lead_dir.mkdir(exist_ok=True)
+            else:
+                lead_dir = self.photos_dir
 
-            for selector in photos_selectors:
-                photos_btn = await page.query_selector(selector)
-                if photos_btn:
-                    try:
-                        await photos_btn.click()
-                        await asyncio.sleep(2)
-                        break
-                    except:
-                        continue
+            # First pass: every-other method for variety
+            photo_paths = await self._collect_photos(page, lead_dir, every_other=True)
 
-            # Try multiple image selectors
-            image_selectors = [
-                'img[src*="googleusercontent"]',
-                'img[src*="gstatic"]',
-                'img[src*="ggpht"]',
-                'img[data-src*="googleusercontent"]',
-                '.aoRNLd img',
-                '[data-photo-index] img',
-            ]
-
-            seen_urls = set()
-            for selector in image_selectors:
-                images = await page.query_selector_all(selector)
-
-                for img in images:
-                    src = await img.get_attribute('src') or await img.get_attribute('data-src')
-                    if not src:
-                        continue
-
-                    # Skip tiny images
-                    if '=s32' in src or '=s64' in src or '=s26' in src:
-                        continue
-
-                    # Only Google image CDN URLs
-                    if not any(cdn in src for cdn in ['googleusercontent', 'gstatic', 'ggpht']):
-                        continue
-
-                    # Get higher resolution version
-                    high_res = re.sub(r'=w\d+-h\d+', '=w800-h600', src)
-                    high_res = re.sub(r'=s\d+', '=s800', high_res)
-
-                    if high_res not in seen_urls:
-                        seen_urls.add(high_res)
-                        photo_urls.append(high_res)
-
-                    if len(photo_urls) >= 6:
-                        break
-
-                if len(photo_urls) >= 6:
-                    break
+            # If we didn't get 6, refresh and try sequential method
+            if len(photo_paths) < 6:
+                current_url = page.url
+                await page.goto(current_url)
+                await page.wait_for_load_state('networkidle', timeout=15000)
+                await asyncio.sleep(2)
+                photo_paths = await self._collect_photos(page, lead_dir, every_other=False)
 
         except:
             pass
 
-        return photo_urls
+        return photo_paths
+
+    async def _collect_photos(self, page, lead_dir: Path, every_other: bool = True) -> List[str]:
+        """Collect photos from the current page state."""
+        photo_paths = []
+
+        # Click on the photos section
+        photo_preview = await page.query_selector('.aoRNLd')
+        if not photo_preview:
+            return []
+
+        await photo_preview.click()
+        await asyncio.sleep(4)
+
+        # Scroll the sidebar to load more photos
+        sidebar = await page.query_selector('div.m6QErb.DxyBCb')
+        if sidebar:
+            for _ in range(5):
+                await sidebar.evaluate('el => el.scrollTop += 800')
+                await asyncio.sleep(0.8)
+        else:
+            await page.evaluate('window.scrollBy(0, 1000)')
+            await asyncio.sleep(1)
+
+        # Find all divs with background-image that are 200px+
+        divs_with_bg = await page.query_selector_all('div[style*="background-image"]')
+
+        # Collect all valid photo URLs (always skip first one - it's a logo)
+        all_photos = []
+        seen_base_urls = set()
+        first_skipped = False
+
+        for div in divs_with_bg:
+            style = await div.get_attribute('style') or ""
+            match = re.search(r'url\(["\']?(https://[^"\']+googleusercontent[^"\']+)["\']?\)', style)
+            if not match:
+                continue
+
+            src = match.group(1)
+            box = await div.bounding_box()
+            if not box or box['width'] < 200:
+                continue
+
+            base_url = re.sub(r'=w\d+.*$', '', src)
+            base_url = re.sub(r'=s\d+.*$', '', base_url)
+
+            if base_url in seen_base_urls:
+                continue
+
+            # Always skip the first image (logo) - NEVER include it
+            if not first_skipped:
+                first_skipped = True
+                seen_base_urls.add(base_url)
+                continue
+
+            seen_base_urls.add(base_url)
+            all_photos.append(src)
+
+        # Select photos based on method
+        if every_other:
+            photos_to_download = [p for i, p in enumerate(all_photos) if i % 2 == 0]
+        else:
+            photos_to_download = all_photos
+
+        # Download up to 6
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+
+        for i, src in enumerate(photos_to_download[:6]):
+            filepath = lead_dir / f"photo_{i + 1}.jpg"
+            try:
+                with urllib.request.urlopen(src, context=ctx, timeout=10) as response:
+                    filepath.write_bytes(response.read())
+                photo_paths.append(str(filepath))
+            except:
+                pass
+
+        return photo_paths
 
     async def _extract_website(self, page) -> Optional[str]:
         """Extract business website URL."""
@@ -284,6 +337,143 @@ class GoogleMapsScraper:
         except:
             pass
         return None
+
+    async def _extract_reviews(self, page, maps_url: str) -> List[Review]:
+        """Extract up to 3 short, high-rated reviews from Google Maps.
+
+        Clicks on Reviews tab, sorts by highest rating, scrolls to load reviews,
+        then returns the 3 shortest 5-star (or 4-star fallback) reviews.
+        """
+        reviews = []
+
+        try:
+            # Fresh page load to reset state after photo extraction
+            await page.goto(maps_url)
+            await page.wait_for_load_state('networkidle', timeout=15000)
+            await asyncio.sleep(2)
+
+            # Click on the Reviews tab
+            reviews_tab = page.locator('button[role="tab"]:has-text("Reviews")')
+            try:
+                await reviews_tab.wait_for(state='visible', timeout=5000)
+                await reviews_tab.click()
+                await asyncio.sleep(1)
+            except:
+                # Reviews tab not found, try alternative approach
+                return []
+
+            # Click the sort dropdown and select "Highest rating"
+            try:
+                sort_button = page.locator('button[aria-label*="Sort"], button:has-text("Sort"), button[data-value="Sort"]').first
+                await sort_button.wait_for(state='visible', timeout=5000)
+                await sort_button.click()
+                await asyncio.sleep(0.3)
+
+                # Select "Highest rating" (3rd option - down, down, enter)
+                await page.keyboard.press('ArrowDown')
+                await page.keyboard.press('ArrowDown')
+                await page.keyboard.press('Enter')
+                await asyncio.sleep(1.5)
+            except:
+                # Sorting failed, continue without sorting
+                pass
+
+            # Find the scrollable reviews panel and scroll to load more
+            reviews_panel = page.locator('div.m6QErb.DxyBCb.kA9KIf.dS8AEf').first
+
+            scraped_reviews = []
+            seen_texts = set()
+            scroll_attempts = 0
+            max_scroll_attempts = 10
+
+            while len(scraped_reviews) < 20 and scroll_attempts < max_scroll_attempts:
+                review_containers = page.locator('div[data-review-id], div.jftiEf')
+                review_count = await review_containers.count()
+
+                for i in range(review_count):
+                    if len(scraped_reviews) >= 20:
+                        break
+
+                    review = review_containers.nth(i)
+
+                    # Check rating - want 5 stars, fallback to 4 stars
+                    rating_num = 0
+                    try:
+                        rating_element = review.locator('span[role="img"][aria-label*="star"]')
+                        aria_label = await rating_element.get_attribute('aria-label', timeout=1000)
+                        if aria_label:
+                            match = re.search(r'(\d+)', aria_label)
+                            if match:
+                                rating_num = int(match.group(1))
+                    except:
+                        continue
+
+                    if rating_num < 4:
+                        continue
+
+                    # Extract review text
+                    review_text = ''
+                    try:
+                        await review.scroll_into_view_if_needed()
+
+                        # Try to expand "More" button
+                        try:
+                            more_button = review.locator('button.w8nwRe').first
+                            if await more_button.is_visible(timeout=100):
+                                await more_button.click()
+                                await asyncio.sleep(0.15)
+                        except:
+                            pass
+
+                        text_element = review.locator('span.wiI7pd, div.MyEned span').first
+                        review_text = await text_element.text_content(timeout=500) or ''
+                    except:
+                        continue
+
+                    # Skip empty or duplicate reviews
+                    text_key = review_text.strip()[:100]
+                    if not text_key or text_key in seen_texts:
+                        continue
+                    seen_texts.add(text_key)
+
+                    # Extract reviewer name
+                    reviewer_name = 'Customer'
+                    try:
+                        name_element = review.locator('div.d4r55, button[data-review-id] > div').first
+                        reviewer_name = await name_element.text_content(timeout=300) or 'Customer'
+                    except:
+                        pass
+
+                    scraped_reviews.append({
+                        'name': reviewer_name.strip(),
+                        'rating': rating_num,
+                        'text': review_text.strip(),
+                    })
+
+                # Scroll to load more reviews
+                if len(scraped_reviews) < 20:
+                    try:
+                        await reviews_panel.evaluate('el => el.scrollTop = el.scrollHeight')
+                        await asyncio.sleep(0.8)
+                    except:
+                        pass
+                    scroll_attempts += 1
+
+            # Sort by rating (5 stars first), then by text length (shortest first)
+            scraped_reviews.sort(key=lambda x: (-x['rating'], len(x['text'])))
+
+            # Return the 3 shortest high-rated reviews
+            for r in scraped_reviews[:3]:
+                reviews.append(Review(
+                    name=r['name'],
+                    rating=r['rating'],
+                    text=r['text']
+                ))
+
+        except:
+            pass
+
+        return reviews
 
     def download_photo(self, url: str, lead_id: int, index: int) -> Optional[str]:
         """Download a photo and return local path."""

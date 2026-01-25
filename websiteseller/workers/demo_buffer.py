@@ -271,13 +271,20 @@ def _enrich_lead(lead, photos_dir, business_type, lead_repo, photo_repo, enriche
             return None, True  # Return ignored flag
 
         # Save enriched data
+        # Convert Review objects to dicts for JSON storage
+        reviews_data = [
+            {'name': r.name, 'rating': r.rating, 'text': r.text}
+            for r in result.reviews
+        ] if result.reviews else []
+
         enriched = EnrichedData(
             lead_id=lead.id,
             hours_json=result.hours,
             website=result.website,
             description=result.description,
             categories=result.categories,
-            photo_count=len(result.photo_urls)
+            photo_count=len(result.photo_urls),
+            reviews=reviews_data
         )
         enriched_repo.create_or_update(enriched)
 

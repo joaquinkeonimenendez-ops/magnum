@@ -268,6 +268,7 @@ class SchemaManager:
                     categories TEXT,
                     attributes TEXT,
                     photo_count INTEGER DEFAULT 0,
+                    reviews TEXT,
                     scraped_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (lead_id) REFERENCES leads_{name}(id)
                 )

@@ -600,6 +600,11 @@ class TemplateVariantRepository:
         row = self.db.fetchone(f"SELECT * FROM {self.table} WHERE variant_name = ?", (variant_name,))
         return TemplateVariant.from_row(row) if row else None
 
+    def delete(self, variant_id: int) -> None:
+        """Delete a variant by ID."""
+        self.db.execute(f"DELETE FROM {self.table} WHERE id = ?", (variant_id,))
+        self.db.commit()
+
     def create(self, variant: TemplateVariant) -> int:
         """
         Create a new template variant, or return existing ID if already exists.
@@ -1240,6 +1245,7 @@ class EnrichedDataRepository:
         hours_json = json.dumps(data.hours_json) if data.hours_json else None
         categories_json = json.dumps(data.categories) if data.categories else None
         attributes_json = json.dumps(data.attributes) if data.attributes else None
+        reviews_json = json.dumps(data.reviews) if data.reviews else None
 
         existing = self.get_by_lead(data.lead_id)
         if existing:
@@ -1247,21 +1253,21 @@ class EnrichedDataRepository:
                 UPDATE {self.table}
                 SET hours_json = ?, website = ?, description = ?,
                     categories = ?, attributes = ?, photo_count = ?,
-                    scraped_at = ?
+                    reviews = ?, scraped_at = ?
                 WHERE lead_id = ?
             """, (hours_json, data.website, data.description,
                   categories_json, attributes_json, data.photo_count,
-                  datetime.now().isoformat(), data.lead_id))
+                  reviews_json, datetime.now().isoformat(), data.lead_id))
             self.db.commit()
             return existing.id
         else:
             cursor = self.db.execute(f"""
                 INSERT INTO {self.table}
                 (lead_id, hours_json, website, description, categories,
-                 attributes, photo_count)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                 attributes, photo_count, reviews)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """, (data.lead_id, hours_json, data.website, data.description,
-                  categories_json, attributes_json, data.photo_count))
+                  categories_json, attributes_json, data.photo_count, reviews_json))
             self.db.commit()
             return cursor.lastrowid
 
@@ -1569,6 +1575,18 @@ class VariantGenerationQueueRepository:
         count = result['count'] if result else 0
         self.db.execute(f"DELETE FROM {self.table} WHERE business_type = ?", (business_type,))
         self.db.commit()
+        return count
+
+    def cleanup_failed_jobs(self) -> int:
+        """Delete all failed and cancelled jobs. Returns count deleted."""
+        result = self.db.fetchone(f"""
+            SELECT COUNT(*) as count FROM {self.table}
+            WHERE status IN ('failed', 'cancelled')
+        """)
+        count = result['count'] if result else 0
+        if count > 0:
+            self.db.execute(f"DELETE FROM {self.table} WHERE status IN ('failed', 'cancelled')")
+            self.db.commit()
         return count
 
 

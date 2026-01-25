@@ -294,6 +294,7 @@ class EnrichedData:
     categories: Optional[List[str]] = None
     attributes: Optional[Dict[str, Any]] = None
     photo_count: int = 0
+    reviews: Optional[List[Dict[str, Any]]] = None  # List of {name, rating, text}
     scraped_at: Optional[datetime] = None
 
     @classmethod
@@ -308,6 +309,9 @@ class EnrichedData:
         attributes = row.get('attributes')
         if attributes and isinstance(attributes, str):
             attributes = json.loads(attributes)
+        reviews = row.get('reviews')
+        if reviews and isinstance(reviews, str):
+            reviews = json.loads(reviews)
         return cls(
             id=row.get('id'),
             lead_id=row.get('lead_id', 0),
@@ -317,6 +321,7 @@ class EnrichedData:
             categories=categories,
             attributes=attributes,
             photo_count=row.get('photo_count', 0),
+            reviews=reviews,
             scraped_at=row.get('scraped_at'),
         )
 

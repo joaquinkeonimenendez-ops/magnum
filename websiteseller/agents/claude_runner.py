@@ -25,6 +25,9 @@ REQUIRED_SECTION_IDS = [
     "contact",
 ]
 
+# Path to shared contact form handler JS (relative to templates dir)
+CONTACT_FORM_HANDLER_PATH = "_shared/contact-form-handler.js"
+
 
 def run_claude_agent(
     prompt: str,
@@ -128,9 +131,15 @@ def validate_template(folder_path: Path) -> Tuple[bool, List[str]]:
         errors.append(f"Jinja2 syntax error: {e.message} (line {e.lineno})")
 
     # Check for common Django-style syntax errors (wrong filter syntax)
+    # Catches {{ var|filter:value }} in expressions
     django_filter_pattern = r'\{\{[^}]*\|[a-z_]+:[^}]*\}\}'
     if re.search(django_filter_pattern, content):
         errors.append("Invalid filter syntax detected (use 'default(value)' not 'default:value')")
+
+    # Catches {% for x in items|slice:":6" %} in statement blocks
+    django_slice_pattern = r'\{%[^%]*\|slice:[^%]*%\}'
+    if re.search(django_slice_pattern, content):
+        errors.append("Invalid slice syntax detected (use 'items[:6]' not 'items|slice:\":6\"')")
 
     # Check for required Jinja2 variables
     for var in REQUIRED_JINJA_VARS:
@@ -198,7 +207,13 @@ REQUIRED SECTIONS (use these exact IDs):
 - id="hero" - FULL-WIDTH hero section with large background image, business name, tagline, and prominent call-to-action
 - id="services" - Services section with icons or images for each service
 - id="about" - About section, ideally with an image
-- id="contact" - Contact information section
+- id="contact" - Contact information section (if you include a form, see requirements below)
+
+WORKING CONTACT FORM - IF YOU INCLUDE A CONTACT FORM:
+If you decide to include a contact form, it MUST actually work:
+1. Read the file "../../_shared/contact-form-handler.js" (relative to this directory)
+2. Copy the ENTIRE JavaScript code and paste it inside a <script> tag before </body> - do NOT use <script src="...">, the code must be INLINE in index.html
+3. Form fields must use name="name", name="email", name="phone", name="service", name="message" attributes
 
 AVAILABLE Jinja2 template variables (use EXACTLY as shown):
 
@@ -221,6 +236,10 @@ Optional variables from Google Maps enrichment:
 - {{{{ hours }}}} - Business hours dict (e.g., {{"Monday": "8AM-5PM", "Tuesday": "8AM-5PM", ...}})
 - {{{{ photos }}}} - List of up to 6 photo objects, each with 'local_path' attribute (real business photos from Google Maps)
 - {{{{ has_photos }}}} - Boolean, true if photos are available
+- {{{{ reviews }}}} - List of exactly 3 real customer review objects from Google Maps, each with:
+  - 'name' - Reviewer's name (string)
+  - 'rating' - Star rating (integer 1-5)
+  - 'text' - Review text (string)
 
 Use Jinja2 conditionals for optional fields, e.g.:
 {{% if description %}}{{{{ description }}}}{{% endif %}}
@@ -229,9 +248,12 @@ Use Jinja2 conditionals for optional fields, e.g.:
 JINJA2 SYNTAX - CRITICAL:
 - This is Jinja2, NOT Django templates. The syntax is different!
 - Filters use parentheses: {{{{ value|default(fallback) }}}} NOT {{{{ value|default:fallback }}}}
+- Slicing uses Python syntax: {{{{ photos[:6] }}}} NOT {{{{ photos|slice:":6" }}}}
 - Common filters: default(value), upper, lower, title, length
 - Example: {{{{ phone_formatted|default(phone) }}}} is CORRECT
 - Example: {{{{ phone_formatted|default:phone }}}} is WRONG and will cause errors
+- Example: {{% for photo in photos[:6] %}} is CORRECT
+- Example: {{% for photo in photos|slice:":6" %}} is WRONG and will cause errors
 
 REQUIRED CSS (inline in <style> tag):
 - Use CSS variables: --primary-color, --secondary-color, --accent-color
@@ -245,12 +267,38 @@ IMPORTANT: Make sure no elements overlap or cover each other. If using a fixed/s
 
 ADDITIONAL FEATURES:
 Based on your research of real {display_name} websites, add sections that would be valuable:
-- Testimonials/reviews section
 - Service area coverage
 - Emergency services callout
 - Photo gallery showcasing work
 - Trust badges and certifications
 - FAQ section
+
+REAL CUSTOMER REVIEWS SECTION (HIGHLY RECOMMENDED):
+Include a testimonials/reviews section that displays REAL customer reviews from Google Maps.
+This section is optional but highly recommended - it builds trust with real social proof.
+If you include a reviews section, you MUST use this exact Jinja2 pattern:
+
+{{% if reviews and reviews|length > 0 %}}
+{{{{# Real reviews from Google Maps #}}}}
+{{% for review in reviews %}}
+<div class="testimonial-card">
+    <div class="testimonial-stars">
+        {{% for i in range(review.rating|int) %}}<span>★</span>{{% endfor %}}{{% for i in range(5 - review.rating|int) %}}<span style="opacity: 0.3;">★</span>{{% endfor %}}
+    </div>
+    <p class="testimonial-text">{{{{ review.text }}}}</p>
+    <div class="testimonial-author">
+        <div class="testimonial-avatar">{{{{ review.name[:2]|upper }}}}</div>
+        <div class="testimonial-name">{{{{ review.name }}}}</div>
+    </div>
+</div>
+{{% endfor %}}
+{{% else %}}
+{{{{# Fallback placeholder reviews when no real reviews available #}}}}
+<!-- Add 3 placeholder testimonial cards here with generic positive reviews -->
+{{% endif %}}
+
+The star rating loop dynamically shows filled stars (★) for the rating and faded stars for the remainder.
+Always include a fallback with 3 placeholder reviews in case real reviews aren't available.
 
 OUTPUT: Create a single file named index.html (NOT index.html.j2 - must be .html extension).
 The template should be visually impressive enough to make a local {display_name} business owner say "I want that website!"
@@ -301,6 +349,10 @@ These are available but not required:
 - `{{{{ hours }}}}` - Business hours dict (e.g., `{{"Monday": "8AM-5PM"}}`)
 - `{{{{ photos }}}}` - List of up to 6 photo objects with `local_path` attribute
 - `{{{{ has_photos }}}}` - Boolean, true if photos available
+- `{{{{ reviews }}}}` - List of 3 real customer review objects, each with:
+  - `name` - Reviewer's name
+  - `rating` - Star rating (integer 1-5)
+  - `text` - Review text
 
 ### Using Conditionals
 Wrap optional variables in conditionals:
@@ -319,6 +371,27 @@ Wrap optional variables in conditionals:
   {{% for day, time in hours.items() %}}
     <p>{{{{ day }}}}: {{{{ time }}}}</p>
   {{% endfor %}}
+{{% endif %}}
+```
+
+### Real Customer Reviews Section
+If including a reviews section, use this pattern with dynamic star ratings:
+```jinja2
+{{% if reviews and reviews|length > 0 %}}
+{{% for review in reviews %}}
+<div class="testimonial-card">
+    <div class="testimonial-stars">
+        {{% for i in range(review.rating|int) %}}<span>★</span>{{% endfor %}}{{% for i in range(5 - review.rating|int) %}}<span style="opacity: 0.3;">★</span>{{% endfor %}}
+    </div>
+    <p class="testimonial-text">{{{{ review.text }}}}</p>
+    <div class="testimonial-author">
+        <div class="testimonial-avatar">{{{{ review.name[:2]|upper }}}}</div>
+        <div class="testimonial-name">{{{{ review.name }}}}</div>
+    </div>
+</div>
+{{% endfor %}}
+{{% else %}}
+<!-- Fallback placeholder reviews -->
 {{% endif %}}
 ```
 
@@ -516,6 +589,13 @@ These section IDs MUST remain:
 - id="services"
 - id="contact"
 
+WORKING CONTACT FORM - IF THE TEMPLATE HAS A CONTACT FORM:
+If the template includes a contact form, it MUST work:
+1. Read the file "../../_shared/contact-form-handler.js" (relative to this directory)
+2. Copy the ENTIRE JavaScript code and paste it inside a <script> tag before </body> - do NOT use <script src="...">, the code must be INLINE in index.html
+3. Form fields must use name="name", name="email", name="phone", name="service", name="message" attributes
+4. If the template already has form JavaScript, REPLACE it with the code from that file.
+
 OPTIONAL JINJA2 VARIABLES YOU MAY USE:
 These are available if you want to add sections or enhance existing ones:
 - {{{{ phone_formatted }}}} - Phone for tel: links (digits only)
@@ -529,16 +609,50 @@ These are available if you want to add sections or enhance existing ones:
 - {{{{ hours }}}} - Business hours dict (e.g., {{"Monday": "8AM-5PM"}})
 - {{{{ photos }}}} - List of photo objects with 'local_path' attribute
 - {{{{ has_photos }}}} - Boolean, true if photos available
+- {{{{ reviews }}}} - List of 3 real customer review objects from Google Maps, each with:
+  - 'name' - Reviewer's name (string)
+  - 'rating' - Star rating (integer 1-5)
+  - 'text' - Review text (string)
 
 Use Jinja2 conditionals for optional variables:
 {{% if rating %}}{{{{ rating }}}}{{% endif %}}
 {{% if has_photos %}}{{% for photo in photos %}}<img src="{{{{ photo.local_path }}}}">{{% endfor %}}{{% endif %}}
 
+REAL CUSTOMER REVIEWS SECTION (HIGHLY RECOMMENDED):
+If the template has a testimonials/reviews section (or you want to add one), it MUST use real customer reviews.
+This is optional but highly recommended - real reviews build trust with social proof.
+If you include a reviews section, you MUST use this exact Jinja2 pattern:
+
+{{% if reviews and reviews|length > 0 %}}
+{{{{# Real reviews from Google Maps #}}}}
+{{% for review in reviews %}}
+<div class="testimonial-card">
+    <div class="testimonial-stars">
+        {{% for i in range(review.rating|int) %}}<span>★</span>{{% endfor %}}{{% for i in range(5 - review.rating|int) %}}<span style="opacity: 0.3;">★</span>{{% endfor %}}
+    </div>
+    <p class="testimonial-text">{{{{ review.text }}}}</p>
+    <div class="testimonial-author">
+        <div class="testimonial-avatar">{{{{ review.name[:2]|upper }}}}</div>
+        <div class="testimonial-name">{{{{ review.name }}}}</div>
+    </div>
+</div>
+{{% endfor %}}
+{{% else %}}
+{{{{# Fallback placeholder reviews when no real reviews available #}}}}
+<!-- Add 3 placeholder testimonial cards here with generic positive reviews -->
+{{% endif %}}
+
+The star rating loop dynamically shows filled stars (★) for the rating and faded stars for the remainder.
+Always include a fallback with 3 placeholder reviews in case real reviews aren't available.
+
 JINJA2 SYNTAX - CRITICAL:
 - This is Jinja2, NOT Django templates. The syntax is different!
 - Filters use parentheses: {{{{ value|default(fallback) }}}} NOT {{{{ value|default:fallback }}}}
+- Slicing uses Python syntax: {{{{ photos[:6] }}}} NOT {{{{ photos|slice:":6" }}}}
 - Example: {{{{ phone_formatted|default(phone) }}}} is CORRECT
 - Example: {{{{ phone_formatted|default:phone }}}} is WRONG and will cause errors
+- Example: {{% for photo in photos[:6] %}} is CORRECT
+- Example: {{% for photo in photos|slice:":6" %}} is WRONG and will cause errors
 - Do NOT invent new Jinja2 variables. Only use the ones listed above.
 
 WHEN FINISHED:

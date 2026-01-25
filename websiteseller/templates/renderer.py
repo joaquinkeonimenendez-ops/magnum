@@ -54,6 +54,7 @@ class TemplateRenderer:
             'description': enriched.description if enriched else None,
             'categories': enriched.categories if enriched else None,
             'website': enriched.website if enriched else None,
+            'reviews': enriched.reviews if enriched else [],  # List of {name, rating, text}
         }
         return context
 
