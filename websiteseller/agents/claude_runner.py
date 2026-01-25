@@ -569,17 +569,32 @@ This is a template for {display_name} businesses. Your design choices (colors, t
 YOUR TASK:
 Transform index.html into a COMPLETELY DIFFERENT website. This should look like it was built by a different designer, not just restyled.
 
+CRITICAL - UNDERSTANDING THE VARIANT SYSTEM:
+This SAME PROMPT is being run MANY times to generate MANY different variants (20+ variants total).
+The goal is for EACH variant to look completely unique - not just different from the master, but different from ALL other variants.
+
+This means: DO NOT just pick the "obvious opposite" of the master template's choices!
+For example, if the master has a horizontal navbar, DON'T automatically choose a vertical/sidebar navbar - because every other variant will make that same "obvious" choice, resulting in ALL variants having vertical navbars (which defeats the purpose).
+
+Instead, think CREATIVELY and RANDOMLY about each design decision:
+- Navigation: Could be horizontal, vertical sidebar, hamburger menu, centered logo with split nav, sticky bottom nav, transparent overlay, etc. Pick one AT RANDOM, not just "the opposite of master"
+- Layout: Could be single column, two column, asymmetric, card-based, full-width sections, boxed content, etc.
+- Hero style: Could be full-screen image, split (image + text), video background, gradient only, illustrated, minimal text-focused, etc.
+- Color approach: Could be monochromatic, complementary, bold/vibrant, muted/professional, dark mode, light and airy, etc.
+
+The key insight: If you think "I'll use X because it's different from the master" - STOP. Every other variant is thinking the same thing. Instead, pick from the FULL RANGE of possibilities as if you're designing from scratch.
+
 Make DRAMATIC changes to everything:
 - Color scheme: Completely different palette and mood
 - Typography: Different font families, sizes, and text styling
 - Hero image: Must be different (see requirements below)
 - Layout: Rearrange sections, change the order of elements, restructure the page flow
 - Section designs: Redesign how each section looks - different card styles, grid layouts, spacing
-- Navigation: Different nav style (centered, sidebar, hamburger, etc.)
+- Navigation: Different nav style - but remember, don't just pick "opposite of master" (see above)
 - Visual elements: Different button shapes, icon styles, decorative elements
 - Text content: Rephrase ALL static headings, taglines, and body text (keep the same meaning, just different wording). Do NOT modify the Jinja2 template variables like {{ business_name }} - only rephrase the static text around them.
 
-Be creative and bold. The goal is that two business owners would NEVER recognize these as the same template.
+Be creative and bold. The goal is that two business owners would NEVER recognize these as the same template, AND that any two variants would look completely different from each other.
 
 HERO SECTION REQUIREMENTS:
 - The hero section MUST prominently display {{{{ business_name }}}} - do NOT move it elsewhere
