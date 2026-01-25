@@ -599,7 +599,15 @@ Be creative and bold. The goal is that two business owners would NEVER recognize
 HERO SECTION REQUIREMENTS:
 - The hero section MUST prominently display {{{{ business_name }}}} - do NOT move it elsewhere
 - You MUST replace the current hero background image with a DIFFERENT relevant placeholder image
-- The image MUST be relevant to {display_name}
+
+HERO IMAGE RELEVANCE - THIS IS CRITICAL:
+The hero image MUST be directly relevant to the {display_name} industry. Do NOT use generic business/office images.
+- Search for images specifically related to {display_name} work, tools, or services
+- Examples of GOOD images for a {display_name}: actual {display_name} work being done, {display_name} tools/equipment, completed {display_name} projects
+- Examples of BAD images: generic handshakes, office buildings, random people smiling, abstract backgrounds
+- The image should make it IMMEDIATELY obvious what industry this business is in
+- When searching Unsplash, use specific terms like "{display_name}" or "{display_name} work" not generic terms like "business" or "professional"
+
 - The hero background image MUST be clearly visible - this is critical for visual impact
 - DO NOT hallucinate or guess image URLs - use WebFetch to verify the image actually loads (HTTP 200)
 - If the image fails to load, try a different URL until you find one that works
