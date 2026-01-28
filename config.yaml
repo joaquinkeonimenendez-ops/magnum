@@ -4,10 +4,10 @@ cloudflare:
 current_business_type: plumber
 db_path: data/websiteseller.db
 default_sort: priority_score
-demo_base_url: http://localhost:8000/output
+demo_base_url: http://localhost:8000
 demo_buffer_size: 10
 demo_expiry_days: 30
-demo_url_override: https://web-demos.pages.dev
+demo_url_override: web-demos.pages.dev
 demos_dir: output
 follow_up_default_days: 3
 leads_dir: leads
@@ -17,4 +17,6 @@ stripe:
   webhook_port: 5050
   webhook_secret: whsec_REMOVED
 template_buffer_size: 5
+template_preview_lead_ids:
+  plumber: 3834
 templates_dir: templates

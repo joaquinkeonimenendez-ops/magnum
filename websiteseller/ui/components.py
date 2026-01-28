@@ -115,17 +115,19 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
 
     if has_demo:
         shortcuts = [
-            ("O", "Open Demo", "white"),
-            ("G", "Google Maps Listing", "bright_yellow"),
-            ("S", "Sold", "green"),
-            ("R", "Rejected", "red"),
-            ("I", "Ignored", "grey62"),
-            ("L", "Later/Follow-up", "blue"),
-            ("P", "Push lead info", "cyan"),
-            ("A", "Agent CLI", "purple"),
-            ("E", "Change Email", "orange1"),
-            ("V", "Variant Regeneration", "yellow"),
-            ("D", "Deploy to webserver", "bright_blue"),
+            ("1", "Open Demo", "white"),
+            ("2", "Open Local Demo", "white"),
+            ("3", "Google Maps Listing", "bright_yellow"),
+            ("4", "Sold", "green"),
+            ("5", "Rejected", "red"),
+            ("6", "Ignored", "grey62"),
+            ("7", "Later/Follow-up", "blue"),
+            ("8", "Push lead info", "cyan"),
+            ("9", "Agent CLI", "purple"),
+            ("10", "Change Email", "orange1"),
+            ("11", "Edit Variants", "bright_cyan"),
+            ("12", "Variant Regeneration", "yellow"),
+            ("13", "Deploy to webserver", "bright_blue"),
         ]
         for i, (key, action, color) in enumerate(shortcuts):
             if i == selected:
@@ -135,7 +137,7 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
     elif position <= 10:
         # Generating (buffer positions 1-10) - can still view Google Maps
         shortcuts = [
-            ("G", "Google Maps Listing", "bright_yellow"),
+            ("1", "Google Maps Listing", "bright_yellow"),
         ]
         for i, (key, action, color) in enumerate(shortcuts):
             if i == selected:
@@ -146,8 +148,8 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
     else:
         # Queued (positions 11+) - can move to top or view Google Maps
         shortcuts = [
-            ("G", "Google Maps Listing", "bright_yellow"),
-            ("M", "Move to Queue #1", "yellow"),
+            ("1", "Google Maps Listing", "bright_yellow"),
+            ("2", "Move to Queue #1", "yellow"),
         ]
         for i, (key, action, color) in enumerate(shortcuts):
             if i == selected:

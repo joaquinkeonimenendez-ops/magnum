@@ -15,7 +15,7 @@ import questionary
 from ..core.config import Config
 from ..database.connection import DatabaseConnection
 from ..database.schema import SchemaManager
-from ..database.repository import LeadRepository, BusinessTypeRepository, DemoRepository, PhotoRepository, DemoSlugRepository
+from ..database.repository import LeadRepository, BusinessTypeRepository, DemoRepository, PhotoRepository, DemoSlugRepository, EnrichedDataRepository
 from ..database.models import BusinessType, LeadStatus
 from .components import create_header, clear_screen, create_stats_table
 from ..utils import open_in_browser
@@ -572,20 +572,19 @@ class MainMenu:
                     # Edit with Codex
                     if os.name == 'nt':
                         proc = subprocess.Popen(
-                            ["cmd", "/k", "codex"],
+                            ["cmd", "/k", "codex", "--search"],
                             cwd=str(master_dir),
                             creationflags=subprocess.CREATE_NEW_CONSOLE
                         )
                     else:
                         proc = subprocess.Popen(
-                            ["codex"],
+                            ["codex", "--search"],
                             cwd=str(master_dir),
                             start_new_session=True
                         )
                     self._spawned_processes.append(proc)
                     self.console.print("[green]Opened Codex editor in new window[/green]")
                     self.console.print()
-                    Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
                     continue
                 elif selected == 3:
                     # Edit with Claude
@@ -604,7 +603,6 @@ class MainMenu:
                     self._spawned_processes.append(proc)
                     self.console.print("[green]Opened Claude editor in new window[/green]")
                     self.console.print()
-                    Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
                     continue
                 elif selected == 4:
                     # Edit prompt - open PROMPT.txt in nano (new window)
@@ -929,13 +927,121 @@ class MainMenu:
                     return  # Refresh - exit and re-enter to get updated variants list
                 selected = new_index
 
+    def _get_preview_lead_id(self, business_type: str) -> Optional[int]:
+        preview_map = self.config.get('template_preview_lead_ids', {})
+        if not isinstance(preview_map, dict):
+            return None
+        lead_id = preview_map.get(business_type)
+        if lead_id is None:
+            return None
+        try:
+            return int(lead_id)
+        except (TypeError, ValueError):
+            return None
+
+    def _set_preview_lead_id(self, business_type: str, lead_id: Optional[int]) -> None:
+        preview_map = self.config.get('template_preview_lead_ids', {})
+        if not isinstance(preview_map, dict):
+            preview_map = {}
+
+        if lead_id is None:
+            if business_type in preview_map:
+                del preview_map[business_type]
+        else:
+            preview_map[business_type] = int(lead_id)
+
+        self.config.set('template_preview_lead_ids', preview_map)
+        self.config.save()
+
+    def _get_preview_lead(self, business_type: str) -> Optional['Lead']:
+        lead_repo = LeadRepository(self.db, business_type)
+        preview_id = self._get_preview_lead_id(business_type)
+
+        if preview_id:
+            lead = lead_repo.get_by_id(preview_id)
+            if lead and lead.status in (LeadStatus.NEW, LeadStatus.IGNORED):
+                return lead
+
+        pending = lead_repo.get_all_pending(limit=10)
+        if pending:
+            self._set_preview_lead_id(business_type, pending[0].id)
+            return pending[0]
+
+        return None
+
+    def _select_preview_lead(self, business_type: str) -> Optional['Lead']:
+        """Select a preview lead from active (new/ignored) leads."""
+        lead_repo = LeadRepository(self.db, business_type)
+        leads = lead_repo.get_all_pending(limit=10)
+
+        if not leads:
+            self.console.print("[yellow]No active leads available.[/yellow]")
+            Prompt.ask("Press Enter to continue")
+            return None
+
+        preview_id = self._get_preview_lead_id(business_type)
+        selected = 0
+        if preview_id:
+            for i, lead in enumerate(leads):
+                if lead.id == preview_id:
+                    selected = i
+                    break
+
+        while True:
+            clear_screen(self.console)
+            self._show_header()
+
+            self.console.print(Panel("Select Preview Lead", box=box.ROUNDED))
+            self.console.print("[dim]Showing the 10 active leads from the seller menu.[/dim]")
+            self.console.print()
+
+            table = Table(show_header=True, box=box.ROUNDED)
+            table.add_column("#", style="dim", width=4)
+            table.add_column("Business", width=28)
+            table.add_column("City", width=16)
+            table.add_column("Status", width=10)
+
+            for i, lead in enumerate(leads):
+                status = lead.status.value
+                if i == selected:
+                    table.add_row(
+                        f"[black on bright_cyan]{i + 1}[/black on bright_cyan]",
+                        f"[black on bright_cyan]{lead.business_name}[/black on bright_cyan]",
+                        f"[black on bright_cyan]{lead.city or 'N/A'}[/black on bright_cyan]",
+                        f"[black on bright_cyan]{status}[/black on bright_cyan]"
+                    )
+                else:
+                    table.add_row(str(i + 1), lead.business_name, lead.city or "N/A", status)
+
+            self.console.print(table)
+            self.console.print()
+            self.console.print("[dim]â†‘/â†“ to move, Enter to select, Esc to cancel[/dim]")
+
+            key = self._get_keypress()
+
+            if key == 'escape':
+                return None
+            elif key == 'up':
+                selected = (selected - 1) % len(leads)
+            elif key == 'down':
+                selected = (selected + 1) % len(leads)
+            elif key == 'enter':
+                chosen = leads[selected]
+                self._set_preview_lead_id(business_type, chosen.id)
+                return chosen
+            elif key.isdigit():
+                idx = int(key) - 1
+                if 0 <= idx < len(leads):
+                    selected = idx
+
     def _edit_current_variant(self, business_type: str, variants: list, variant_index: int):
         """Edit the current variant - view, edit, or refresh demos.
 
         Returns the new variant index if user navigates left/right, or None if they go back.
         """
         from ..database.repository import DemoRepository, TemplateVariantRepository
-        from ..database.models import LeadStatus
+        from ..templates.renderer import TemplateRenderer
+        import shutil
 
         current_index = variant_index
 
@@ -948,8 +1054,15 @@ class MainMenu:
                 Prompt.ask("Press Enter to continue")
                 return None
 
+            preview_lead = self._get_preview_lead(business_type)
+            preview_label = "No preview lead selected"
+            if preview_lead:
+                preview_label = f"{preview_lead.business_name} ({preview_lead.city or 'N/A'})"
+
             options = [
                 "View variant in browser",
+                "View populated template",
+                "Change preview lead",
                 "Edit with Codex",
                 "Edit with Claude",
                 "Refresh demo sites",
@@ -966,6 +1079,7 @@ class MainMenu:
 
                 self.console.print(f"[green]Editing variant:[/green] {variant.variant_name} [dim]({current_index + 1}/{len(variants)})[/dim]")
                 self.console.print(f"[dim]Path: {variant_dir}[/dim]")
+                self.console.print(f"[dim]Preview lead: {preview_label}[/dim]")
                 self.console.print()
 
                 # Build menu table
@@ -998,7 +1112,7 @@ class MainMenu:
                     selected = (selected - 1) % menu_size
                 elif key == 'down':
                     selected = (selected + 1) % menu_size
-                elif key in ('1', '2', '3', '4', '5', '6', '7'):
+                elif key in ('1', '2', '3', '4', '5', '6', '7', '8', '9'):
                     selected = int(key) - 1
                 elif key == 'enter':
                     if selected == 0:
@@ -1011,25 +1125,82 @@ class MainMenu:
                             self.console.print("[red]index.html not found[/red]")
                         continue
                     elif selected == 1:
+                        # View populated template with selected lead
+                        if not preview_lead:
+                            self.console.print("[yellow]No active leads available to preview.[/yellow]")
+                            Prompt.ask("Press Enter to continue")
+                            continue
+
+                        if not variant.folder_path:
+                            variant.folder_path = f"{business_type}/{variant.variant_name}"
+
+                        enriched_repo = EnrichedDataRepository(self.db, business_type)
+                        photo_repo = PhotoRepository(self.db, business_type)
+                        enriched = enriched_repo.get_by_lead(preview_lead.id)
+                        photos = photo_repo.get_by_lead(preview_lead.id)
+
+                        # Only use photos that still exist on disk
+                        valid_photos = []
+                        for photo in photos:
+                            if photo.local_path and Path(photo.local_path).exists():
+                                valid_photos.append(photo)
+
+                        # Always re-render from current template (no caching)
+                        renderer = TemplateRenderer(self.config.templates_dir)
+
+                        preview_root = self.config.demos_dir / "_template_previews" / business_type / variant.variant_name
+                        preview_root.mkdir(parents=True, exist_ok=True)
+
+                        html_content = renderer.render_template(variant, preview_lead, valid_photos, enriched)
+                        preview_file = preview_root / "index.html"
+                        with open(preview_file, 'w', encoding='utf-8') as f:
+                            f.write(html_content)
+                            f.flush()
+                            os.fsync(f.fileno())
+
+                        renderer.copy_static_assets(variant, preview_root)
+
+                        if valid_photos:
+                            photos_dir = preview_root / "photos"
+                            photos_dir.mkdir(exist_ok=True)
+                            for photo in valid_photos:
+                                src = Path(photo.local_path)
+                                if src.exists():
+                                    shutil.copy2(src, photos_dir / src.name)
+                        else:
+                            # Clean old preview photos if none are available
+                            photos_dir = preview_root / "photos"
+                            if photos_dir.exists():
+                                shutil.rmtree(photos_dir)
+
+                        open_in_browser(preview_file.as_uri())
+                        self.console.print("[dim]Opened populated template preview.[/dim]")
+                        continue
+                    elif selected == 2:
+                        # Change preview lead
+                        selected_lead = self._select_preview_lead(business_type)
+                        if selected_lead:
+                            preview_lead = selected_lead
+                        continue
+                    elif selected == 3:
                         # Edit with Codex (--yolo flag)
                         if os.name == 'nt':
                             proc = subprocess.Popen(
-                                ["cmd", "/k", "codex", "--yolo"],
+                                ["cmd", "/k", "codex", "--yolo", "--search"],
                                 cwd=str(variant_dir),
                                 creationflags=subprocess.CREATE_NEW_CONSOLE
                             )
                         else:
                             proc = subprocess.Popen(
-                                ["codex", "--yolo"],
+                                ["codex", "--yolo", "--search"],
                                 cwd=str(variant_dir),
                                 start_new_session=True
                             )
                         self._spawned_processes.append(proc)
                         self.console.print("[green]Opened Codex editor in new window (yolo mode)[/green]")
                         self.console.print()
-                        Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
                         continue
-                    elif selected == 2:
+                    elif selected == 4:
                         # Edit with Claude (--dangerously-skip-permissions flag)
                         if os.name == 'nt':
                             proc = subprocess.Popen(
@@ -1046,17 +1217,16 @@ class MainMenu:
                         self._spawned_processes.append(proc)
                         self.console.print("[green]Opened Claude editor in new window[/green]")
                         self.console.print()
-                        Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
                         continue
-                    elif selected == 3:
+                    elif selected == 5:
                         # Refresh demo sites - recreate all non-sold demo index.html files
                         self._refresh_demo_sites(business_type, variant)
                         continue
-                    elif selected == 4:
+                    elif selected == 6:
                         # Deploy to webserver (Cloudflare) - quick deploy
                         self._quick_deploy_cloudflare()
                         continue
-                    elif selected == 5:
+                    elif selected == 7:
                         # Regenerate variant
                         if Confirm.ask(f"Regenerate {variant.variant_name}? This will delete all files and queue for regeneration.", default=False):
                             import shutil
@@ -1095,7 +1265,7 @@ class MainMenu:
                             Prompt.ask("Press Enter to continue")
                             return None  # Return None to refresh the variants list
                         continue
-                    elif selected == 6:
+                    elif selected == 8:
                         # Back
                         return current_index
 

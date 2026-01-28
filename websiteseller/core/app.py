@@ -564,11 +564,44 @@ class Application:
         """Check if variant generation workers are running."""
         return self.variant_generator.is_running
 
+    def _kill_orphan_claude_processes(self):
+        """Kill any orphan Claude processes from previous sessions."""
+        if sys.platform != 'win32':
+            return
+
+        try:
+            # Find all claude.exe processes
+            result = subprocess.run(
+                'tasklist /FI "IMAGENAME eq claude.exe" /FO CSV /NH',
+                shell=True,
+                capture_output=True,
+                text=True,
+                timeout=10
+            )
+
+            if 'claude.exe' in result.stdout:
+                # Count processes
+                lines = [l for l in result.stdout.strip().split('\n') if 'claude.exe' in l.lower()]
+                if lines:
+                    self.console.print(f"[yellow]Found {len(lines)} orphan Claude process(es) from previous session, killing...[/yellow]")
+                    subprocess.run(
+                        'taskkill /F /IM claude.exe /T',
+                        shell=True,
+                        capture_output=True,
+                        timeout=30
+                    )
+                    self.console.print("[green]Orphan processes killed.[/green]")
+        except Exception as e:
+            logger.debug(f"Error checking for orphan processes: {e}")
+
     def run(self):
         """Run the application."""
         import shutil
 
         try:
+            # Kill any orphan Claude processes from previous session
+            self._kill_orphan_claude_processes()
+
             # Start hosting server
             self.hosting_service.ensure_running()
 

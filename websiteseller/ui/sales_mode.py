@@ -145,8 +145,8 @@ class SalesMode:
             time.sleep(wait_interval)
             waited += wait_interval
 
-        # Buffer worker didn't finish - continue without demo, user can press [O] later
-        self.console.print("[dim]Demo still generating. Press [O] to open when ready.[/dim]")
+        # Buffer worker didn't finish - continue without demo, user can press [1] later
+        self.console.print("[dim]Demo still generating. Press [1] to open when ready.[/dim]")
 
     def _display(self):
         """Display the current lead and controls."""
@@ -353,8 +353,48 @@ class SalesMode:
         """Open demo URL in browser."""
         if self.current_lead.demo_url:
             url = self._transform_url(self.current_lead.demo_url)
+            # Normalize legacy localhost URLs that included /output
+            if url and "localhost" in url and "/output/" in url:
+                url = url.replace("/output/", "/", 1)
             self.console.print(f"[cyan]Opening {url}[/cyan]")
             open_in_browser(url)
+        else:
+            self.console.print("[yellow]No demo URL available for this lead.[/yellow]")
+
+    def _handle_open_local_demo(self):
+        """Open local (localhost) demo URL in browser."""
+        if not self.current_lead or not self.current_lead.demo_id:
+            self.console.print("[yellow]No demo available for this lead.[/yellow]")
+            return
+
+        demo = self.demo_repo.get_by_id(self.current_lead.demo_id)
+        if demo and demo.slug and self.hosting_service:
+            if self.hosting_service.ensure_running():
+                base_slug = demo.slug.replace('-backup', '')
+                url = self.hosting_service.get_demo_url(base_slug)
+                self.console.print(f"[cyan]Opening {url}[/cyan]")
+                self.hosting_service.open_demo(url)
+                return
+            self.console.print("[yellow]Local demo server is not running.[/yellow]")
+
+        if demo and demo.output_folder:
+            demo_index = Path(demo.output_folder) / "index.html"
+            if demo_index.exists():
+                self.console.print(f"[cyan]Opening {demo_index}[/cyan]")
+                open_in_browser(demo_index.as_uri())
+                return
+
+        if demo and demo.local_url:
+            self.console.print(f"[cyan]Opening {demo.local_url}[/cyan]")
+            open_in_browser(demo.local_url)
+            return
+
+        if demo and demo.slug and self.config:
+            base_slug = demo.slug.replace('-backup', '')
+            url = f"{self.config.demo_base_url.rstrip('/')}/{base_slug}/"
+            self.console.print(f"[cyan]Opening {url}[/cyan]")
+            open_in_browser(url)
+            return
 
     def _handle_view_google_maps(self):
         """Open Google Maps listing in browser."""
@@ -394,21 +434,37 @@ class SalesMode:
         try:
             if os.name == 'nt':
                 proc = subprocess.Popen(
-                    ["cmd", "/k", "codex", "--yolo"],
+                    ["cmd", "/k", "codex", "--yolo", "--search"],
                     cwd=str(demo_path),
                     creationflags=subprocess.CREATE_NEW_CONSOLE
                 )
             else:
                 proc = subprocess.Popen(
-                    ["codex", "--yolo"],
+                    ["codex", "--yolo", "--search"],
                     cwd=str(demo_path),
                     start_new_session=True
                 )
             self._spawned_processes.append(proc)
             self.console.print("[green]Codex launched in new terminal.[/green]")
-            self.console.print("[yellow]Remember: Press [D] to deploy when done editing![/yellow]")
+            self.console.print("[yellow]Remember: Press [13] to deploy when done editing![/yellow]")
         except Exception as e:
             self.console.print(f"[red]Failed to launch Codex: {e}[/red]")
+
+    def _handle_edit_variants(self):
+        """Open the variant editor menu from sales mode."""
+        if not self.config:
+            self.console.print("[yellow]Config not available. Use main menu to edit variants.[/yellow]")
+            return
+
+        try:
+            from .main_menu import MainMenu
+        except Exception as exc:
+            self.console.print(f"[red]Failed to open variant editor: {exc}[/red]")
+            return
+
+        menu = MainMenu(self.config, self.db)
+        menu._current_business_type = self.business_type
+        menu._edit_current_variant_menu()
 
     def _handle_sync_cloudflare(self):
         """Sync output folder to Cloudflare Pages."""
@@ -565,6 +621,7 @@ class SalesMode:
         """Get a single keypress, handling arrow keys and escape on Windows."""
         try:
             import msvcrt
+            import time
             key = msvcrt.getch()
             # Escape key
             if key == b'\x1b':
@@ -584,6 +641,18 @@ class SalesMode:
                 elif key2 == b'M':  # Right arrow
                     return 'right'
                 return ''
+            # Combine fast two-digit numbers (e.g., 10-13)
+            if key.isdigit():
+                if key == b'1':
+                    start_time = time.time()
+                    while time.time() - start_time < 0.35:
+                        if msvcrt.kbhit():
+                            key2 = msvcrt.getch()
+                            if key2.isdigit():
+                                return (key + key2).decode('utf-8', errors='ignore')
+                            return key.decode('utf-8', errors='ignore')
+                        time.sleep(0.01)
+                return key.decode('utf-8', errors='ignore')
             return key.decode('utf-8', errors='ignore').lower()
         except ImportError:
             # Fallback for non-Windows
@@ -628,7 +697,7 @@ class SalesMode:
     def _get_action_count(self) -> int:
         """Get the number of available actions based on current state."""
         if self.current_lead and self.current_lead.demo_url:
-            return 11  # O, G, S, R, I, L, P, A, E, V, D
+            return 13  # O, N, G, S, R, I, L, P, A, E, T, V, D
         elif self.current_lead and not self.current_lead.demo_url:
             if self.current_position > 10:
                 return 2  # V, M (queued)
@@ -650,9 +719,10 @@ class SalesMode:
                 self.console.print("[green]Lead moved to queue position 1.[/green]")
             return
 
-        # Actions when demo exists: O, G, S, R, I, L, P, A, E, V, D (indices 0-10)
+        # Actions when demo exists: 1-13 (indices 0-12)
         actions = [
             self._handle_open_demo,
+            self._handle_open_local_demo,
             self._handle_view_google_maps,
             self._handle_sold,
             self._handle_rejected,
@@ -661,6 +731,7 @@ class SalesMode:
             self._handle_push_to_discord,
             self._handle_edit_with_codex,
             self._handle_edit_owner_email,
+            self._handle_edit_variants,
             self._handle_retire_variant,
             self._handle_sync_cloudflare,
         ]
@@ -670,7 +741,7 @@ class SalesMode:
     def _handle_input(self) -> bool:
         """Handle user input. Returns False if user wants to exit."""
         self.console.print()
-        self.console.print("[dim]←/→ browse leads, ↑/↓ select action, Enter confirm, Esc back[/dim] ", end="")
+        self.console.print("[dim]←/→ browse leads, ↑/↓ select action, 1-13 quick select (type 10-13 quickly), Enter confirm, Esc back[/dim] ", end="")
 
         # Poll for input while also checking for demo URL updates
         choice = self._get_keypress_with_refresh()
@@ -701,18 +772,32 @@ class SalesMode:
         if not self.current_lead:
             return choice != 'escape'
 
-        # Letter keys select the action (don't execute)
-        key_to_action = {'o': 0, 'g': 1, 's': 2, 'r': 3, 'i': 4, 'l': 5, 'p': 6, 'a': 7, 'e': 8, 'v': 9, 'd': 10}
+        # Number keys select the action (don't execute)
+        key_to_action = {
+            '1': 0,
+            '2': 1,
+            '3': 2,
+            '4': 3,
+            '5': 4,
+            '6': 5,
+            '7': 6,
+            '8': 7,
+            '9': 8,
+            '10': 9,
+            '11': 10,
+            '12': 11,
+            '13': 12,
+        }
         if self.current_lead.demo_url and choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True
         elif not self.current_lead.demo_url:
-            # No demo yet - G for Google Maps, M for move to queue (if queued)
-            if choice == 'g':
-                self.selected_action = 0  # G is first option when no demo
+            # No demo yet - 1 for Google Maps, 2 for move to queue (if queued)
+            if choice == '1':
+                self.selected_action = 0  # 1 is first option when no demo
                 return True
-            elif self.current_position > 10 and choice == 'm':
-                self.selected_action = 1  # M is second option when queued
+            elif self.current_position > 10 and choice == '2':
+                self.selected_action = 1  # 2 is second option when queued
                 return True
 
         # Enter executes selected action
@@ -902,14 +987,14 @@ class FollowUpMode:
         table.add_column("Action", width=15)
 
         shortcuts = [
-            ("O", "Open Demo", "white"),
-            ("G", "Google Maps Listing", "bright_yellow"),
-            ("S", "Sold", "green"),
-            ("R", "Rejected", "red"),
-            ("I", "Ignored", "grey62"),
-            ("A", "Agent CLI", "purple"),
-            ("E", "Change Email", "orange1"),
-            ("D", "Deploy to webserver", "bright_blue"),
+            ("1", "Open Demo", "white"),
+            ("2", "Google Maps Listing", "bright_yellow"),
+            ("3", "Sold", "green"),
+            ("4", "Rejected", "red"),
+            ("5", "Ignored", "grey62"),
+            ("6", "Agent CLI", "purple"),
+            ("7", "Change Email", "orange1"),
+            ("8", "Deploy to webserver", "bright_blue"),
         ]
 
         for i, (key, action, color) in enumerate(shortcuts):
@@ -1017,19 +1102,19 @@ class FollowUpMode:
         try:
             if os.name == 'nt':
                 proc = subprocess.Popen(
-                    ["cmd", "/k", "codex", "--yolo"],
+                    ["cmd", "/k", "codex", "--yolo", "--search"],
                     cwd=str(demo_path),
                     creationflags=subprocess.CREATE_NEW_CONSOLE
                 )
             else:
                 proc = subprocess.Popen(
-                    ["codex", "--yolo"],
+                    ["codex", "--yolo", "--search"],
                     cwd=str(demo_path),
                     start_new_session=True
                 )
             self._spawned_processes.append(proc)
             self.console.print("[green]Codex launched in new terminal.[/green]")
-            self.console.print("[yellow]Remember: Press [D] to deploy when done editing![/yellow]")
+            self.console.print("[yellow]Remember: Press [8] to deploy when done editing![/yellow]")
         except Exception as e:
             self.console.print(f"[red]Failed to launch Codex: {e}[/red]")
 
@@ -1107,7 +1192,7 @@ class FollowUpMode:
         if not self.current_lead:
             return
 
-        # Actions: O, G, S, R, I, A, E, D (indices 0-7)
+        # Actions: 1-8 (indices 0-7)
         actions = [
             self._handle_open_demo,
             self._handle_view_google_maps,
@@ -1138,7 +1223,7 @@ class FollowUpMode:
             return True
 
         # Action selection with up/down
-        action_count = 8  # O, G, S, R, I, A, E, D
+        action_count = 8  # 1-8
         if choice == 'up':
             self.selected_action = (self.selected_action - 1) % action_count
             return True
@@ -1152,8 +1237,8 @@ class FollowUpMode:
         if not self.current_lead:
             return choice != 'escape'
 
-        # Letter keys select the action (don't execute)
-        key_to_action = {'o': 0, 'g': 1, 's': 2, 'r': 3, 'i': 4, 'a': 5, 'e': 6, 'd': 7}
+        # Number keys select the action (don't execute)
+        key_to_action = {'1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7}
         if choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True

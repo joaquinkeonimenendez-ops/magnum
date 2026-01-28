@@ -292,7 +292,7 @@ class BusinessTypeSetup:
                         elif selected == 2:
                             # Edit with Codex - open headed agent in new window
                             subprocess.Popen(
-                                ["cmd", "/k", "codex"],
+                                ["cmd", "/k", "codex", "--search"],
                                 cwd=str(master_dir),
                                 creationflags=subprocess.CREATE_NEW_CONSOLE
                             )
