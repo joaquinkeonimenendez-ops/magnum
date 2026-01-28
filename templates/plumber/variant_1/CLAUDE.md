@@ -66,6 +66,13 @@ Wrap optional variables in conditionals:
 {% endif %}
 ```
 
+### IMPORTANT: 24/7 References
+Any reference to "24/7", "24 hours", "around the clock", or similar MUST be conditional:
+```jinja2
+{% if is_24_7 %}24/7 Emergency Service{% endif %}
+```
+NOT all businesses are open 24/7 - hardcoding this would be inaccurate.
+
 ### Real Customer Reviews Section
 If including a reviews section, use this pattern with dynamic star ratings:
 ```jinja2

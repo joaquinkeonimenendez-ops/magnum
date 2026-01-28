@@ -754,6 +754,14 @@ class SalesMode:
 
         try:
             while self.running:
+                # Flush any buffered input before display
+                try:
+                    import msvcrt
+                    while msvcrt.kbhit():
+                        msvcrt.getch()
+                except ImportError:
+                    pass
+
                 self.current_position = self.current_index + 1
                 self._display()
 
@@ -900,6 +908,7 @@ class FollowUpMode:
             ("R", "Rejected", "red"),
             ("I", "Ignored", "grey62"),
             ("A", "Agent CLI", "purple"),
+            ("E", "Change Email", "orange1"),
             ("D", "Deploy to webserver", "bright_blue"),
         ]
 
@@ -1046,6 +1055,35 @@ class FollowUpMode:
         else:
             self.console.print(f"[red]Sync failed: {result.message}[/red]")
 
+    def _handle_edit_owner_email(self):
+        """Edit the owner.txt file for this demo's contact form."""
+        if not self.current_lead.demo_id:
+            self.console.print("[yellow]No demo available for this lead.[/yellow]")
+            return
+
+        demo = self.demo_repo.get_by_id(self.current_lead.demo_id)
+        if not demo or not demo.output_folder:
+            self.console.print("[yellow]Demo folder not found.[/yellow]")
+            return
+
+        demo_path = Path(demo.output_folder)
+        owner_file = demo_path / "owner.txt"
+
+        # Show current email if exists
+        current_email = ""
+        if owner_file.exists():
+            current_email = owner_file.read_text().strip()
+            self.console.print(f"[dim]Current email: {current_email}[/dim]")
+
+        # Prompt for new email
+        new_email = Prompt.ask("Enter owner email", default=current_email)
+
+        if new_email.strip():
+            owner_file.write_text(new_email.strip())
+            self.console.print(f"[green]Updated owner.txt to: {new_email.strip()}[/green]")
+        else:
+            self.console.print("[yellow]No email entered, keeping existing value.[/yellow]")
+
     def _handle_sold(self):
         """Mark lead as sold."""
         notes = Prompt.ask("Notes (optional)", default="")
@@ -1069,7 +1107,7 @@ class FollowUpMode:
         if not self.current_lead:
             return
 
-        # Actions: O, G, S, R, I, A, D (indices 0-6)
+        # Actions: O, G, S, R, I, A, E, D (indices 0-7)
         actions = [
             self._handle_open_demo,
             self._handle_view_google_maps,
@@ -1077,6 +1115,7 @@ class FollowUpMode:
             self._handle_rejected,
             self._handle_ignored,
             self._handle_edit_with_codex,
+            self._handle_edit_owner_email,
             self._handle_sync_cloudflare,
         ]
         if 0 <= self.selected_action < len(actions):
@@ -1099,7 +1138,7 @@ class FollowUpMode:
             return True
 
         # Action selection with up/down
-        action_count = 5  # O, S, R, I, A
+        action_count = 8  # O, G, S, R, I, A, E, D
         if choice == 'up':
             self.selected_action = (self.selected_action - 1) % action_count
             return True
@@ -1114,7 +1153,7 @@ class FollowUpMode:
             return choice != 'escape'
 
         # Letter keys select the action (don't execute)
-        key_to_action = {'o': 0, 'g': 1, 's': 2, 'r': 3, 'i': 4, 'a': 5, 'd': 6}
+        key_to_action = {'o': 0, 'g': 1, 's': 2, 'r': 3, 'i': 4, 'a': 5, 'e': 6, 'd': 7}
         if choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True
@@ -1156,6 +1195,14 @@ class FollowUpMode:
 
         try:
             while self.running:
+                # Flush any buffered input before display
+                try:
+                    import msvcrt
+                    while msvcrt.kbhit():
+                        msvcrt.getch()
+                except ImportError:
+                    pass
+
                 self._display()
 
                 if not self._handle_input():

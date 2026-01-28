@@ -1,6 +1,7 @@
 """Background worker for pre-generating demos for upcoming leads."""
 
 import threading
+import time
 from pathlib import Path
 from typing import Optional
 import logging
@@ -284,10 +285,9 @@ def _enrich_lead(lead, photos_dir, business_type, lead_repo, photo_repo, enriche
         race_log(worker_id, "SCRAPE_END", lead.id)
 
         if not result.success:
-            # Mark lead as ignored and skip it
-            lead_repo.mark_ignored(lead.id, notes="Scrape failed")
-            print(f"Failed to scrape {lead.business_name}, auto-ignored")
-            return None, True  # Return ignored flag
+            # Scrape failed - skip this lead for now but don't auto-ignore
+            print(f"[Scrape failed] {lead.business_name} - will retry later")
+            return None, False  # Not ignored, just skipped
 
         # Save enriched data
         # Convert Review objects to dicts for JSON storage
@@ -328,10 +328,9 @@ def _enrich_lead(lead, photos_dir, business_type, lead_repo, photo_repo, enriche
         return enriched, False
 
     except Exception as e:
-        # Mark lead as ignored on any error
-        lead_repo.mark_ignored(lead.id, notes="Scrape failed")
-        print(f"Failed to scrape {lead.business_name}, auto-ignored")
-        return None, True
+        # Scrape failed - skip this lead for now but don't auto-ignore
+        print(f"[Scrape error] {lead.business_name}: {e}")
+        return None, False  # Not ignored, just skipped
 
 
 class DemoBufferManager:
@@ -368,23 +367,31 @@ class DemoBufferManager:
 
         for i in range(self.num_workers):
             thread = threading.Thread(
-                target=demo_buffer_worker,
-                kwargs={
-                    'db': self.db,
-                    'business_type': self.business_type,
-                    'builder': self.builder,
-                    'target_size': self.target_size,
-                    'stop_event': self._stop_event,
-                    'photos_dir': self.photos_dir,
-                    'worker_id': i,
-                    'num_workers': self.num_workers,
-                    'stripe_client': self.stripe_client,
-                },
+                target=self._start_worker_delayed,
+                args=(i, i * 2),  # 2 second stagger between each worker
                 daemon=True,
                 name=f"demo-pregen-{self.business_type}-{i}"
             )
             self._worker_threads.append(thread)
             thread.start()
+
+    def _start_worker_delayed(self, worker_id: int, delay: float):
+        """Start a worker after a delay (non-blocking stagger)."""
+        if delay > 0 and not self._stop_event.wait(delay):
+            pass  # Wait completed, wasn't stopped
+
+        if not self._stop_event.is_set():
+            demo_buffer_worker(
+                db=self.db,
+                business_type=self.business_type,
+                builder=self.builder,
+                target_size=self.target_size,
+                stop_event=self._stop_event,
+                photos_dir=self.photos_dir,
+                worker_id=worker_id,
+                num_workers=self.num_workers,
+                stripe_client=self.stripe_client,
+            )
 
     def stop(self, timeout: float = 5.0) -> None:
         """Stop all workers."""

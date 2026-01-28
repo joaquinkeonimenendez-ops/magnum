@@ -123,6 +123,7 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
             ("L", "Later/Follow-up", "blue"),
             ("P", "Push lead info", "cyan"),
             ("A", "Agent CLI", "purple"),
+            ("E", "Change Email", "orange1"),
             ("V", "Variant Regeneration", "yellow"),
             ("D", "Deploy to webserver", "bright_blue"),
         ]

@@ -1,1 +1,81 @@
-Debug variant variant_2 created
+PLUMBER TEMPLATE VARIANT 2 - STYLE CHANGES
+
+This variant features a bold, industrial-modern design with creative elements that dramatically differ from typical plumber websites:
+
+COLOR SCHEME:
+- Primary: Bold red (#d32f2f) instead of blue
+- Secondary: Navy blue (#0d47a1)
+- Accent: Striking gold (#ffc107)
+- Base: Charcoal and steel gray tones
+- Creates a strong, professional industrial aesthetic
+
+TYPOGRAPHY:
+- Headlines: Bebas Neue (bold, condensed sans-serif)
+- Body: Barlow (modern geometric sans-serif)
+- Accent text: Crimson Text (elegant serif for contrast)
+- All uppercase headings with increased letter-spacing
+
+UNIQUE DESIGN ELEMENTS:
+
+1. NAVIGATION:
+   - Centered logo with decorative gold bars
+   - Split navigation (left and right of logo)
+   - Sticky header with subtle shadow effects
+   - Floating call button (FAB) in bottom right
+
+2. HERO SECTION:
+   - Diagonal split design with angled background image
+   - Dark gradient overlay on left, image on right
+   - Glass-morphism effects on buttons
+   - Animated stat cards with backdrop blur
+
+3. SERVICES:
+   - Interactive flip cards with 3D hover effect
+   - Rotated diamond icon containers
+   - Front/back design reveals detailed info on hover
+   - Bold borders and shadow effects
+
+4. TRUST INDICATORS:
+   - Dark banner with rotated diamond icons
+   - High contrast white text on charcoal
+   - Uppercase text with wide letter spacing
+
+5. WHY CHOOSE SECTION:
+   - Vertical timeline design
+   - Alternating left/right content blocks
+   - Connected by red vertical line with gold dots
+   - Material design shadows
+
+6. ABOUT SECTION:
+   - Split background (off-white/white)
+   - Tilted image with experience badge overlay
+   - Grid-based feature list with red square icons
+
+7. REVIEWS:
+   - Carousel-style cards with large quotation marks
+   - Rotated diamond avatars
+   - Serif italic text for testimonials
+   - Heavy shadow effects
+
+8. CONTACT:
+   - Dark/light contrast layout
+   - Charcoal info panel with gold accents
+   - Unique underline-only form fields
+   - No rounded corners throughout
+
+9. EMERGENCY BANNER:
+   - Animated diagonal stripe pattern
+   - Gold gradient background
+   - Bold uppercase typography
+
+CREATIVE CHOICES:
+- Avoided typical blue color schemes
+- Used geometric shapes (diamonds/squares) instead of circles
+- Implemented interactive elements (flip cards)
+- Created high contrast between sections
+- Used angular/sharp design vs rounded corners
+- Added material design shadows throughout
+- Incorporated mixed typography (sans + serif)
+- Created unique centered logo navigation
+
+All static text has been rephrased while maintaining the same meaning, and 24/7 references are properly wrapped in conditionals.

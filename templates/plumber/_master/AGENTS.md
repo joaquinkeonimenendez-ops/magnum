@@ -34,8 +34,13 @@ These are available but not required:
 - `{{ description }}` - Business description
 - `{{ categories }}` - List of business categories
 - `{{ hours }}` - Business hours dict (e.g., `{"Monday": "8AM-5PM"}`)
+- `{{ is_24_7 }}` - Boolean, true if business operates 24/7 (based on scraped hours)
 - `{{ photos }}` - List of up to 6 photo objects with `local_path` attribute
 - `{{ has_photos }}` - Boolean, true if photos available
+- `{{ reviews }}` - List of 3 real customer review objects, each with:
+  - `name` - Reviewer's name
+  - `rating` - Star rating (integer 1-5)
+  - `text` - Review text
 
 ### Using Conditionals
 Wrap optional variables in conditionals:
@@ -54,6 +59,38 @@ Wrap optional variables in conditionals:
   {% for day, time in hours.items() %}
     <p>{{ day }}: {{ time }}</p>
   {% endfor %}
+{% endif %}
+
+{% if is_24_7 %}
+  <p>24/7 Emergency Service Available</p>
+{% endif %}
+```
+
+### IMPORTANT: 24/7 References
+Any reference to "24/7", "24 hours", "around the clock", or similar MUST be conditional:
+```jinja2
+{% if is_24_7 %}24/7 Emergency Service{% endif %}
+```
+NOT all businesses are open 24/7 - hardcoding this would be inaccurate.
+
+### Real Customer Reviews Section
+If including a reviews section, use this pattern with dynamic star ratings:
+```jinja2
+{% if reviews and reviews|length > 0 %}
+{% for review in reviews %}
+<div class="testimonial-card">
+    <div class="testimonial-stars">
+        {% for i in range(review.rating|int) %}<span>★</span>{% endfor %}{% for i in range(5 - review.rating|int) %}<span style="opacity: 0.3;">★</span>{% endfor %}
+    </div>
+    <p class="testimonial-text">{{ review.text }}</p>
+    <div class="testimonial-author">
+        <div class="testimonial-avatar">{{ review.name[:2]|upper }}</div>
+        <div class="testimonial-name">{{ review.name }}</div>
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<!-- Fallback placeholder reviews -->
 {% endif %}
 ```
 

@@ -1,1 +1,55 @@
-Debug variant variant_9 created
+Dark Industrial Theme Variant - Complete Transformation
+
+Design Philosophy:
+- Transformed from a bright, modern design to a dark, industrial aesthetic
+- Created a sophisticated, high-tech appearance with dark backgrounds and electric accents
+
+Key Changes Made:
+
+1. NAVIGATION:
+   - Centered logo with split navigation (links on both sides)
+   - Logo has decorative lines on both sides
+   - Glass-morphism effect with backdrop blur
+   - Orange emergency button with unique polygon clip-path
+
+2. COLOR SCHEME:
+   - Primary: Dark grays (#1a1a1a, #2d2d2d, #3a3a3a)
+   - Accent: Electric blue (#00a8ff) and orange (#ff6b35)
+   - Text: White and light gray variations
+   - Glass effects with transparent overlays
+
+3. TYPOGRAPHY:
+   - Changed from Inter/Poppins to Roboto/Oswald
+   - All headings uppercase with letter spacing
+   - Oswald for bold headings, Roboto for body text
+
+4. HERO SECTION:
+   - Full-height with parallax scrolling effect
+   - New plumber image: actual plumber at work (not generic)
+   - Hero stats section with dynamic numbers
+   - Animated gradient overlay
+
+5. LAYOUT CHANGES:
+   - Card-based design with glassmorphism effects
+   - Numbered features with large background numbers
+   - Asymmetric shapes using clip-path polygons
+   - Grid layouts with hover animations
+
+6. UNIQUE ELEMENTS:
+   - Animated CTA banner with sliding diagonal stripes
+   - Experience badge with clipped corner design
+   - Service boxes with gradient borders on hover
+   - Testimonials with large quotation marks
+
+7. CONTENT REPHRASING:
+   - All headings and text completely rewritten
+   - Professional tone maintained but with different wording
+   - Service descriptions use different terminology
+
+8. TECHNICAL FEATURES:
+   - Smooth cubic-bezier transitions
+   - Parallax hero background
+   - Mobile-optimized with custom hamburger menu
+   - Form validation with styled status messages
+
+This variant achieves a completely different aesthetic that would never be recognized as the same template, with industrial/tech vibes perfect for a modern plumbing service.

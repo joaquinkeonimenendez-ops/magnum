@@ -1,0 +1,6 @@
+data/
+templates/
+output/
+logs/
+__pycache__/
+*.pyc

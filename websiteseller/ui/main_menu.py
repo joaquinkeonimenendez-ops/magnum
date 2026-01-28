@@ -148,10 +148,18 @@ class MainMenu:
         ]
         for i, opt in enumerate(options):
             num = i + 1
-            if i == selected:
-                table.add_row(f"[black on bright_cyan]\\[{num}][/black on bright_cyan]", f"[black on bright_cyan]{opt}[/black on bright_cyan]")
+            # Show 0 for option 10, - for option 11
+            if num == 10:
+                key_label = "0"
+            elif num == 11:
+                key_label = "-"
             else:
-                table.add_row(f"[cyan]\\[{num}][/cyan]", f"{opt}")
+                key_label = str(num)
+
+            if i == selected:
+                table.add_row(f"[black on bright_cyan]\\[{key_label}][/black on bright_cyan]", f"[black on bright_cyan]{opt}[/black on bright_cyan]")
+            else:
+                table.add_row(f"[cyan]\\[{key_label}][/cyan]", f"{opt}")
 
         self.console.print(table)
 
@@ -170,6 +178,15 @@ class MainMenu:
             self.console.print()
         self.console.print(create_stats_table(stats))
         self.console.print()
+
+    def _flush_input(self):
+        """Flush any buffered keyboard input."""
+        try:
+            import msvcrt
+            while msvcrt.kbhit():
+                msvcrt.getch()
+        except ImportError:
+            pass
 
     def handle_input(self, choice: str) -> None:
         """Handle menu input."""
@@ -908,8 +925,9 @@ class MainMenu:
             elif key == 'enter':
                 # Pass all variants and index so user can navigate with left/right
                 new_index = self._edit_current_variant(bt.name, variants, selected)
-                if new_index is not None:
-                    selected = new_index
+                if new_index is None:
+                    return  # Refresh - exit and re-enter to get updated variants list
+                selected = new_index
 
     def _edit_current_variant(self, business_type: str, variants: list, variant_index: int):
         """Edit the current variant - view, edit, or refresh demos.
@@ -936,7 +954,7 @@ class MainMenu:
                 "Edit with Claude",
                 "Refresh demo sites",
                 "Deploy to webserver",
-                "Reset to master template",
+                "Regenerate variant",
                 "Back",
             ]
             selected = 0
@@ -1039,8 +1057,8 @@ class MainMenu:
                         self._quick_deploy_cloudflare()
                         continue
                     elif selected == 5:
-                        # Reset to master template
-                        if Confirm.ask(f"Reset {variant.variant_name} to master template? This will delete all files and queue for regeneration.", default=False):
+                        # Regenerate variant
+                        if Confirm.ask(f"Regenerate {variant.variant_name}? This will delete all files and queue for regeneration.", default=False):
                             import shutil
                             master_dir = self.config.templates_dir / business_type / "_master"
                             master_index = master_dir / "index.html"
@@ -1064,10 +1082,18 @@ class MainMenu:
                             variant_repo = TemplateVariantRepository(self.db, business_type)
                             variant_repo.delete(variant.id)
 
-                            self.console.print(f"[green]Reset {variant.variant_name} to master template.[/green]")
-                            self.console.print("[dim]Use 'Manage variant generation' to regenerate.[/dim]")
+                            # Queue this variant for regeneration
+                            from ..database.repository import VariantGenerationQueueRepository
+                            queue_repo = VariantGenerationQueueRepository(self.db)
+                            queue_repo.enqueue(
+                                business_type=business_type,
+                                variant_name=variant.variant_name,
+                                style_index=0
+                            )
+
+                            self.console.print(f"[green]{variant.variant_name} queued for regeneration.[/green]")
                             Prompt.ask("Press Enter to continue")
-                            return current_index
+                            return None  # Return None to refresh the variants list
                         continue
                     elif selected == 6:
                         # Back
@@ -1524,7 +1550,42 @@ class MainMenu:
             if Confirm.ask("Unretire all variants?", default=False):
                 self._unretire_variants(bt.name, variant_repo)
 
+        # --- UNFINISHED VARIANTS (folder exists but no completed.txt or not in database) ---
+        unfinished_folders = []
+        if templates_dir.exists():
+            # Get all variant names in database
+            db_variants = set()
+            try:
+                rows = variant_repo.db.fetchall(f"SELECT variant_name FROM template_variants_{bt.name}")
+                db_variants = {row['variant_name'] for row in rows}
+            except:
+                pass
+
+            for folder in variant_folders:
+                completed_file = folder / "completed.txt"
+                # Unfinished if: no completed.txt OR not in database
+                if not completed_file.exists() or folder.name not in db_variants:
+                    unfinished_folders.append(folder)
+
+        if unfinished_folders:
+            self.console.print(f"\n[cyan]Unfinished variants:[/cyan] {len(unfinished_folders)} folders without completed.txt or missing from database")
+            if Confirm.ask("Delete unfinished variant folders?", default=False):
+                self._delete_unfinished_variants(unfinished_folders)
+                # Update variant_folders list to exclude deleted ones
+                variant_folders = [f for f in variant_folders if f not in unfinished_folders]
+
+        # --- VARIANT QUEUE ONLY (separate from deleting actual variants) ---
+        if queue_count > 0:
+            self.console.print(f"\n[cyan]Variant generation queue:[/cyan] {queue_count} jobs pending/in-progress")
+            if Confirm.ask("Clear variant generation queue (keeps existing variants)?", default=False):
+                deleted_queue = queue_repo.delete_for_business_type(bt.name)
+                self.console.print(f"[green]Cleared {deleted_queue} queued jobs.[/green]")
+                queue_count = 0  # Update count
+
         # --- VARIANTS ---
+        # Recalculate has_variants after potential deletions
+        variant_db_count = variant_repo.count()
+        has_variants = len(variant_folders) > 0 or variant_db_count > 0 or queue_count > 0
         if has_variants:
             self.console.print(f"\n[cyan]Variants:[/cyan] {len(variant_folders)} folders, {variant_db_count} in db, {queue_count} queued")
             if Confirm.ask("Delete all variants?", default=False):
@@ -1629,6 +1690,40 @@ class MainMenu:
         self.console.print(f"[green]Deleted {deleted_folders} variant folders[/green]")
         self.console.print(f"[green]Deleted {deleted_db} variants from database[/green]")
         self.console.print(f"[green]Deleted {deleted_queue} queued jobs[/green]")
+
+    def _delete_unfinished_variants(self, unfinished_folders: list):
+        """Delete unfinished variant folders (no completed.txt or not in database)."""
+        import shutil
+        import time
+
+        # Stop variant workers first to release file handles
+        if self._stop_variant_workers_callback:
+            self.console.print("[dim]Stopping variant workers...[/dim]")
+            self._stop_variant_workers_callback()
+            time.sleep(2)
+
+        deleted_count = 0
+        failed_folders = []
+        for folder in unfinished_folders:
+            success = False
+            for attempt in range(3):
+                try:
+                    shutil.rmtree(folder)
+                    deleted_count += 1
+                    success = True
+                    break
+                except Exception:
+                    if attempt < 2:
+                        time.sleep(1)
+            if not success:
+                failed_folders.append(folder)
+
+        if failed_folders:
+            self.console.print(f"[yellow]Could not delete {len(failed_folders)} folder(s) - files may be in use.[/yellow]")
+            for f in failed_folders:
+                self.console.print(f"[dim]  - {f.name}[/dim]")
+
+        self.console.print(f"[green]Deleted {deleted_count} unfinished variant folders.[/green]")
 
     def _unretire_variants(self, business_type: str, variant_repo):
         """Unretire all variants - update database and rename folders back."""
@@ -2014,6 +2109,7 @@ class MainMenu:
         esc_pressed = False
 
         while True:
+            self._flush_input()  # Clear any buffered keypresses
             self.show(selected)
             self.console.print()
             if esc_pressed:
@@ -2042,10 +2138,17 @@ class MainMenu:
             elif key == 'enter':
                 self.handle_input(str(selected + 1))
             elif key in ('1', '2', '3', '4', '5', '6', '7', '8', '9'):
-                selected = int(key) - 1  # Just highlight, don't execute
+                # Direct execute on number key press
+                self.handle_input(key)
+                selected = int(key) - 1
             elif key == '0':
-                selected = 9  # Option 10 (0-indexed as 9)
-            # Other keys ignored
+                # 0 = option 10
+                self.handle_input('10')
+                selected = 9
+            elif key == '-':
+                # - = option 11
+                self.handle_input('11')
+                selected = 10
 
         self._cleanup_spawned_processes()
         self.console.print("\n[cyan]Goodbye![/cyan]\n")

@@ -184,9 +184,10 @@ class GoogleMapsScraper:
             page = await browser.new_page(viewport={'width': 1920, 'height': 1080})
             page.set_default_timeout(30000)
 
+            # Initial page load - wait for h1 instead of networkidle
             await page.goto(maps_url)
-            await page.wait_for_load_state('networkidle', timeout=15000)
-            await asyncio.sleep(1)
+            await page.wait_for_selector('h1', timeout=10000)
+            await asyncio.sleep(2)
 
             # Click to expand hours before refresh (required for full hours data)
             expand = await page.query_selector('.OMl5r[aria-expanded="false"]')
@@ -196,15 +197,15 @@ class GoogleMapsScraper:
 
             # Refresh the page - Google Maps needs this to load full hours data
             await page.reload()
-            await page.wait_for_load_state('networkidle', timeout=15000)
-            await asyncio.sleep(2)
+            await page.wait_for_selector('h1', timeout=10000)
+            await asyncio.sleep(1)
 
             # Extract all data
             result.hours = await self._extract_hours(page)
             result.is_24_7 = is_24_7(result.hours)
             result.description = await self._extract_description(page)
             result.categories = await self._extract_categories(page)
-            result.photo_urls = await self._extract_photo_urls(page, lead_id)
+            result.photo_urls = await self._extract_photo_urls(page, lead_id, maps_url)
             result.website = await self._extract_website(page)
             result.reviews = await self._extract_reviews(page, maps_url, lead_id)
 
@@ -219,11 +220,14 @@ class GoogleMapsScraper:
     async def _extract_hours(self, page) -> Optional[Dict[str, str]]:
         """Extract business hours for all days of the week."""
         try:
-            # Click to expand hours if collapsed
+            # Click to expand hours if collapsed (after refresh)
             expand = await page.query_selector('.OMl5r[aria-expanded="false"]')
             if expand:
                 await expand.click()
                 await asyncio.sleep(2)
+
+            # Wait for hours table
+            await page.wait_for_selector('tr.y0skZc', timeout=5000)
 
             # Get all hour rows
             rows = await page.query_selector_all('tr.y0skZc')
@@ -267,10 +271,17 @@ class GoogleMapsScraper:
     async def _extract_description(self, page) -> Optional[str]:
         """Extract business description."""
         try:
+            # Scroll sidebar to reveal description if needed
+            sidebar = await page.query_selector('div.m6QErb.DxyBCb')
+            if sidebar:
+                await sidebar.evaluate('el => el.scrollTop += 300')
+                await asyncio.sleep(0.5)
+
             selectors = [
                 '[data-item-id="merchant-description"]',
                 '.PYvSYb',
-                '[aria-label*="About"]',
+                'div[aria-label*="About"] span',
+                '.WeS02d.fontBodyMedium',
             ]
             for selector in selectors:
                 element = await page.query_selector(selector)
@@ -301,15 +312,8 @@ class GoogleMapsScraper:
             pass
         return []
 
-    async def _extract_photo_urls(self, page, lead_id: int = None) -> List[str]:
-        """Extract photos from Google Maps by downloading actual image URLs.
-
-        Clicks into the photos section, scrolls to load images, then downloads
-        up to 6 unique photos using every-other selection for variety.
-        Skips first image (usually a logo).
-
-        Returns list of local file paths to the saved photos.
-        """
+    async def _extract_photo_urls(self, page, lead_id: int, maps_url: str) -> List[str]:
+        """Extract photos using two-pass approach: every-other first, then sequential if needed."""
         photo_paths = []
 
         try:
@@ -325,10 +329,9 @@ class GoogleMapsScraper:
 
             # If we didn't get 6, refresh and try sequential method
             if len(photo_paths) < 6:
-                current_url = page.url
-                await page.goto(current_url)
-                await page.wait_for_load_state('networkidle', timeout=15000)
-                await asyncio.sleep(2)
+                await page.goto(maps_url)
+                await page.wait_for_selector('h1', timeout=10000)
+                await asyncio.sleep(1)
                 photo_paths = await self._collect_photos(page, lead_dir, every_other=False)
 
         except:
@@ -337,7 +340,7 @@ class GoogleMapsScraper:
         return photo_paths
 
     async def _collect_photos(self, page, lead_dir: Path, every_other: bool = True) -> List[str]:
-        """Collect photos from the current page state."""
+        """Collect photos from the current page state with scroll-until-enough approach."""
         photo_paths = []
 
         # Click on the photos section
@@ -346,64 +349,85 @@ class GoogleMapsScraper:
             return []
 
         await photo_preview.click()
-        await asyncio.sleep(4)
+        await asyncio.sleep(3)
 
-        # Scroll the sidebar to load more photos
         sidebar = await page.query_selector('div.m6QErb.DxyBCb')
-        if sidebar:
-            for _ in range(5):
-                await sidebar.evaluate('el => el.scrollTop += 800')
-                await asyncio.sleep(0.8)
-        else:
-            await page.evaluate('window.scrollBy(0, 1000)')
-            await asyncio.sleep(1)
-
-        # Find all divs with background-image that are 200px+
-        divs_with_bg = await page.query_selector_all('div[style*="background-image"]')
-
-        # Collect all valid photo URLs (always skip first one - it's a logo)
-        all_photos = []
         seen_base_urls = set()
         first_skipped = False
+        all_photos = []
+        scroll_num = 0
+        max_scrolls = 15
+        no_new_count = 0
 
-        for div in divs_with_bg:
-            style = await div.get_attribute('style') or ""
-            match = re.search(r'url\(["\']?(https://[^"\']+googleusercontent[^"\']+)["\']?\)', style)
-            if not match:
-                continue
+        # Keep scrolling until we have enough photos
+        target = 12 if every_other else 6
+        while len(all_photos) < target and scroll_num < max_scrolls:
+            scroll_num += 1
+            photos_before = len(all_photos)
 
-            src = match.group(1)
-            box = await div.bounding_box()
-            if not box or box['width'] < 200:
-                continue
+            if sidebar:
+                await sidebar.evaluate('el => el.scrollTop += 600')
+            else:
+                await page.evaluate('window.scrollBy(0, 600)')
 
-            base_url = re.sub(r'=w\d+.*$', '', src)
-            base_url = re.sub(r'=s\d+.*$', '', base_url)
+            # Wait for high quality images to load
+            await asyncio.sleep(1)
 
-            if base_url in seen_base_urls:
-                continue
+            # Find all divs with background-image
+            divs_with_bg = await page.query_selector_all('div[style*="background-image"]')
 
-            # Always skip the first image (logo) - NEVER include it
-            if not first_skipped:
-                first_skipped = True
+            for div in divs_with_bg:
+                style = await div.get_attribute('style') or ""
+                match = re.search(r'url\(["\']?(https://[^"\']+googleusercontent[^"\']+)["\']?\)', style)
+                if not match:
+                    continue
+
+                src = match.group(1)
+                box = await div.bounding_box()
+                if not box or box['width'] < 200:
+                    continue
+
+                # Check if actually visible in viewport
+                viewport = page.viewport_size
+                if box['y'] < 0 or box['y'] > viewport['height']:
+                    continue
+
+                base_url = re.sub(r'=w\d+.*$', '', src)
+                base_url = re.sub(r'=s\d+.*$', '', base_url)
+
+                if base_url in seen_base_urls:
+                    continue
+
+                # Always skip the first image (logo) - NEVER include it
+                if not first_skipped:
+                    first_skipped = True
+                    seen_base_urls.add(base_url)
+                    continue
+
                 seen_base_urls.add(base_url)
-                continue
+                all_photos.append(src)
 
-            seen_base_urls.add(base_url)
-            all_photos.append(src)
+            # Stop if no new photos found for 3 scrolls in a row
+            photos_found = len(all_photos) - photos_before
+            if photos_found == 0:
+                no_new_count += 1
+                if no_new_count >= 3:
+                    break
+            else:
+                no_new_count = 0
 
         # Select photos based on method
         if every_other:
-            photos_to_download = [p for i, p in enumerate(all_photos) if i % 2 == 0]
+            photos_to_download = [p for i, p in enumerate(all_photos) if i % 2 == 0][:6]
         else:
-            photos_to_download = all_photos
+            photos_to_download = all_photos[:6]
 
-        # Download up to 6
+        # Download photos
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
 
-        for i, src in enumerate(photos_to_download[:6]):
+        for i, src in enumerate(photos_to_download):
             filepath = lead_dir / f"photo_{i + 1}.jpg"
             try:
                 with urllib.request.urlopen(src, context=ctx, timeout=10) as response:
@@ -427,27 +451,22 @@ class GoogleMapsScraper:
         return None
 
     async def _extract_reviews(self, page, maps_url: str, lead_id: int = None) -> List[Review]:
-        """Extract up to 3 short, high-rated reviews from Google Maps.
-
-        Clicks on Reviews tab, sorts by highest rating, scrolls to load reviews,
-        then returns the 3 shortest 5-star (or 4-star fallback) reviews.
-        """
+        """Extract up to 3 short, high-rated reviews from Google Maps."""
         logger = _get_scraper_logger()
         reviews = []
         log_prefix = f"lead={lead_id}" if lead_id else "lead=?"
 
         try:
-            # Fresh page load to reset state after photo extraction
+            # Full page reload for reviews (back button is unreliable)
             await page.goto(maps_url)
-            await page.wait_for_load_state('networkidle', timeout=15000)
-            await asyncio.sleep(2)
+            await page.wait_for_selector('button[role="tab"]:has-text("Reviews")', timeout=10000)
 
             # Click on the Reviews tab
             reviews_tab = page.locator('button[role="tab"]:has-text("Reviews")')
             try:
                 await reviews_tab.wait_for(state='visible', timeout=5000)
                 await reviews_tab.click()
-                await asyncio.sleep(1)
+                await page.wait_for_selector('div[data-review-id], div.jftiEf', timeout=5000)
             except Exception as e:
                 logger.warning(f"{log_prefix} | Reviews tab not found: {e}")
                 return []
@@ -463,7 +482,7 @@ class GoogleMapsScraper:
                 await page.keyboard.press('ArrowDown')
                 await page.keyboard.press('ArrowDown')
                 await page.keyboard.press('Enter')
-                await asyncio.sleep(1.5)
+                await asyncio.sleep(0.5)
             except Exception as e:
                 # Sorting failed, continue without sorting (not critical)
                 logger.debug(f"{log_prefix} | Sort failed (continuing): {e}")
@@ -501,11 +520,12 @@ class GoogleMapsScraper:
                     if rating_num < 4:
                         continue
 
+                    # Scroll into view
+                    await review.scroll_into_view_if_needed()
+
                     # Extract review text
                     review_text = ''
                     try:
-                        await review.scroll_into_view_if_needed()
-
                         # Try to expand "More" button
                         try:
                             more_button = review.locator('button.w8nwRe').first

@@ -563,8 +563,12 @@ def generate_variant(
 
     prompt = f"""Transform this {display_name} website template into a visually distinct variant.
 
-BUSINESS CONTEXT:
-This is a template for {display_name} businesses. Your design choices (colors, typography, imagery) should match the vibe and professionalism expected in this industry.
+⚠️ CRITICAL - VIBES MUST MATCH THE INDUSTRY ⚠️
+This is a {display_name} website. The colors, fonts, and overall aesthetic MUST feel like a {display_name} business.
+
+Think: What vibes do real {display_name} websites give off? Match that feeling.
+
+Your design will be REJECTED if the vibes don't match what a {display_name} business would actually use.
 
 YOUR TASK:
 Transform index.html into a COMPLETELY DIFFERENT website. This should look like it was built by a different designer, not just restyled.
@@ -601,12 +605,22 @@ HERO SECTION REQUIREMENTS:
 - You MUST replace the current hero background image with a DIFFERENT relevant placeholder image
 
 HERO IMAGE RELEVANCE - THIS IS CRITICAL:
-The hero image MUST be directly relevant to the {display_name} industry. Do NOT use generic business/office images.
-- Search for images specifically related to {display_name} work, tools, or services
-- Examples of GOOD images for a {display_name}: actual {display_name} work being done, {display_name} tools/equipment, completed {display_name} projects
-- Examples of BAD images: generic handshakes, office buildings, random people smiling, abstract backgrounds
-- The image should make it IMMEDIATELY obvious what industry this business is in
-- When searching Unsplash, use specific terms like "{display_name}" or "{display_name} work" not generic terms like "business" or "professional"
+The hero image MUST show {display_name} work. Not generic. Not abstract. Someone should look at ONLY the hero image and immediately think "this is a {display_name} website".
+
+GOOD hero images for {display_name}:
+- A {display_name} actively doing their job
+- {display_name} tools and equipment in use
+- Completed {display_name} projects/work
+- Close-up of {display_name}-specific materials or fixtures
+
+BAD hero images (DO NOT USE):
+- Handshakes, office buildings, people in suits
+- Random smiling people, abstract patterns
+- Generic "business" or "professional" stock photos
+- Anything where you can't tell it's {display_name}-related
+
+Search Unsplash with specific terms: "{display_name}", "{display_name} work", "{display_name} tools", "{display_name} repair"
+If you can't find a clearly relevant image after 3 tries, use a solid color gradient instead of a wrong image.
 
 - The hero background image MUST be clearly visible - this is critical for visual impact
 - DO NOT hallucinate or guess image URLs - use WebFetch to verify the image actually loads (HTTP 200)
@@ -701,6 +715,12 @@ JINJA2 SYNTAX - CRITICAL:
 - Example: {{% for photo in photos[:6] %}} is CORRECT
 - Example: {{% for photo in photos|slice:":6" %}} is WRONG and will cause errors
 - Do NOT invent new Jinja2 variables. Only use the ones listed above.
+
+BEFORE FINISHING - SELF CHECK:
+1. HERO IMAGE: Does it CLEARLY show {display_name} work/tools/services? Would someone know this is a {display_name} site from ONLY the image?
+2. DESIGN VIBE: Does this look like a {display_name} website? Does it match what real {display_name} websites look like?
+
+If NO to either, fix it before continuing.
 
 WHEN FINISHED:
 Create a file called completed.txt with a brief description of the style changes you made.
