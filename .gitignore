@@ -12,3 +12,4 @@ venv/
 .venv/
 .vscode/
 .idea/
+config.yaml
