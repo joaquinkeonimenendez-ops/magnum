@@ -2,6 +2,8 @@ data/
 templates/
 output/
 logs/
+debug_dumps/
+leads/
 __pycache__/
 *.pyc
 inProgressLeads/
@@ -13,3 +15,7 @@ venv/
 .vscode/
 .idea/
 config.yaml
+.claude/
+.wrangler/
+proxies.txt
+nul
