@@ -115,6 +115,13 @@ def variant_generation_worker(
                         if is_valid:
                             logger.info(f"Variant {job.variant_name} exists on disk, registering without regenerating")
 
+                            # Inject variant comment at top of index.html if not present
+                            if index_file.exists():
+                                html_content = index_file.read_text(encoding='utf-8')
+                                variant_comment = f"<!-- VARIANT: {job.variant_name} -->\n"
+                                if not html_content.startswith("<!-- VARIANT:"):
+                                    index_file.write_text(variant_comment + html_content, encoding='utf-8')
+
                             # Ensure guidance files exist (AGENTS.md and CLAUDE.md)
                             from ..agents.claude_runner import get_agents_md_content
                             guidance_content = get_agents_md_content(job.business_type)
@@ -159,6 +166,14 @@ def variant_generation_worker(
 
                 if success:
                     try:
+                        # Inject variant comment at top of index.html for debugging
+                        index_file = variant_path / "index.html"
+                        if index_file.exists():
+                            html_content = index_file.read_text(encoding='utf-8')
+                            variant_comment = f"<!-- VARIANT: {job.variant_name} -->\n"
+                            if not html_content.startswith("<!-- VARIANT:"):
+                                index_file.write_text(variant_comment + html_content, encoding='utf-8')
+
                         # Register variant in database
                         variant_repo = TemplateVariantRepository(db, job.business_type)
                         # folder_path should be relative to templates_dir (e.g., "plumber/variant_11")

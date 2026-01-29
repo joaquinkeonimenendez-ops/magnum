@@ -74,11 +74,7 @@ class TemplateRenderer:
         template_path = f"{variant.folder_path}/index.html"
         template = self.env.get_template(template_path)
         context = self.get_template_context(lead, photos, enriched)
-        html_content = template.render(**context)
-
-        # Prepend variant info comment for debugging
-        variant_comment = f"<!-- VARIANT: {variant.variant_name} | ID: {variant.id} | PATH: {variant.folder_path} -->\n"
-        return variant_comment + html_content
+        return template.render(**context)
 
     def copy_static_assets(self, variant: TemplateVariant, output_dir: Path) -> None:
         """Copy CSS and other static assets to output directory."""
