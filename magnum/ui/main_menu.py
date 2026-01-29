@@ -1907,8 +1907,8 @@ class MainMenu:
             photo_folders = [d for d in photos_dir.iterdir() if d.is_dir()]
             total_photos = sum(len(list(d.glob("*.jpg"))) for d in photo_folders)
             if photo_folders or total_photos > 0:
-                self.console.print(f"\n[cyan]Source photos:[/cyan] {total_photos} photos in {len(photo_folders)} folders (temporary data)")
-                if Confirm.ask("Delete all source photos?", default=True):
+                self.console.print(f"\n[cyan]Temporary data:[/cyan] {total_photos} photos in {len(photo_folders)} folders")
+                if Confirm.ask("Delete all temporary data?", default=True):
                     deleted_photos = 0
                     deleted_folders = 0
                     for folder in photo_folders:
@@ -2080,8 +2080,8 @@ class MainMenu:
             if 'claude.exe' in result.stdout:
                 lines = [l for l in result.stdout.strip().split('\n') if 'claude.exe' in l.lower()]
                 if lines:
-                    self.console.print(f"\n[cyan]Orphan Claude processes:[/cyan] {len(lines)} claude.exe process(es) running")
-                    if Confirm.ask("Kill orphan Claude processes?", default=False):
+                    self.console.print(f"\n[cyan]Potential orphan Claude processes:[/cyan] {len(lines)} claude.exe process(es) running")
+                    if Confirm.ask("Kill potential orphan Claude processes?", default=False):
                         subprocess.run(
                             'taskkill /F /IM claude.exe /T',
                             shell=True,
@@ -2313,10 +2313,11 @@ class MainMenu:
         self._create_business_type()
 
     def _check_payment_mismatches(self):
-        """Check for leads with Stripe subscriptions but not marked as sold."""
+        """Sync with Stripe and check for leads with payments but not marked as sold."""
         try:
             import stripe
             import yaml
+            import time
 
             # Load Stripe API key
             with open('config.yaml') as f:
@@ -2326,6 +2327,9 @@ class MainMenu:
                 return
 
             stripe.api_key = api_key
+
+            # First, sync recent payments from Stripe (in case webhooks were missed)
+            self._sync_stripe_payments(stripe)
 
             # Check all business types for mismatches
             business_types = self.bt_repo.get_all()
@@ -2362,28 +2366,79 @@ class MainMenu:
             if mismatches:
                 self.console.print()
                 self.console.print(Panel(
-                    f"[yellow]⚠ Found {len(mismatches)} paid customer(s) not marked as sold![/yellow]",
+                    f"[yellow]⚠ Found {len(mismatches)} paid customer(s) not marked as sold![/yellow]\n\n"
+                    f"[white]Please mark as sold in the Seller menu to properly retire the variant.[/white]",
                     box=box.ROUNDED
                 ))
                 for m in mismatches:
                     self.console.print(f"  • {m['business_name']} (Stripe: {m['stripe_status']}, Local: {m['current_status']})")
-
-                if Confirm.ask("\nMark as sold?", default=True):
-                    for m in mismatches:
-                        self.db.execute(f"""
-                            UPDATE leads_{m['business_type']}
-                            SET status = 'sold',
-                                setup_fee_paid = 1,
-                                setup_fee_paid_at = COALESCE(setup_fee_paid_at, datetime('now')),
-                                status_updated_at = datetime('now')
-                            WHERE id = ?
-                        """, (m['lead_id'],))
-                    self.db.commit()
-                    self.console.print(f"[green]Marked {len(mismatches)} lead(s) as sold![/green]")
-                    Prompt.ask("Press Enter to continue")
+                Prompt.ask("\nPress Enter to continue")
 
         except Exception as e:
             # Silently fail - don't block menu if Stripe check fails
+            pass
+
+    def _sync_stripe_payments(self, stripe):
+        """Sync recent completed checkout sessions from Stripe to catch missed webhooks."""
+        import time
+        from ..database.repository import LeadRepository
+
+        try:
+            # Get checkout sessions from last 7 days
+            seven_days_ago = int(time.time()) - (7 * 24 * 60 * 60)
+
+            sessions = stripe.checkout.Session.list(
+                limit=100,
+                created={'gte': seven_days_ago},
+            )
+
+            synced_count = 0
+            for session in sessions.data:
+                # Only process completed sessions
+                if session.status != 'complete':
+                    continue
+
+                # Get lead_id and business_type from metadata
+                metadata = session.metadata or {}
+                lead_id = metadata.get('lead_id')
+                business_type = metadata.get('business_type')
+
+                if not lead_id or not business_type:
+                    continue
+
+                try:
+                    lead_id = int(lead_id)
+                except (ValueError, TypeError):
+                    continue
+
+                # Check if this lead exists and needs updating
+                lead_repo = LeadRepository(self.db, business_type)
+                lead = lead_repo.get_by_id(lead_id)
+
+                if not lead:
+                    continue
+
+                # Skip if already marked as paid
+                if lead.setup_fee_paid:
+                    continue
+
+                # Update lead with payment info
+                customer_id = session.customer
+                subscription_id = session.subscription
+
+                lead_repo.update_payment_status(
+                    lead_id=lead_id,
+                    customer_id=customer_id,
+                    subscription_id=subscription_id,
+                    setup_fee_paid=True
+                )
+                synced_count += 1
+
+            if synced_count > 0:
+                self.console.print(f"[green]Synced {synced_count} payment(s) from Stripe[/green]")
+
+        except Exception as e:
+            # Silently fail - this is a best-effort sync
             pass
 
     def _get_keypress(self) -> str:

@@ -17,9 +17,12 @@ class StripePaymentClient:
     """Handles Stripe payment link generation and management."""
 
     # Pricing constants
-    SETUP_FEE = 49900  # $499.00 in cents
-    MONTHLY_SUBSCRIPTION = 3999  # $39.99 in cents
-    TRIAL_DAYS = 30  # 30-day trial before subscription starts
+    # SETUP_FEE = 49900  # $499.00 in cents
+    # MONTHLY_SUBSCRIPTION = 3999  # $39.99 in cents
+    # TRIAL_DAYS = 30  # 30-day trial before subscription starts
+
+    # Launch discount pricing - one-time payment only
+    SETUP_FEE = 29900  # $299.00 in cents
 
     def __init__(self, api_key: str):
         """Initialize Stripe client with API key."""
@@ -37,9 +40,7 @@ class StripePaymentClient:
         """
         Create a Stripe payment link for a business lead.
 
-        The link includes:
-        - $499 setup fee (immediate charge)
-        - $39.99/month subscription (starts after 30-day trial)
+        Launch pricing: $299 one-time payment (no subscription)
 
         Args:
             business_name: Name of the business
@@ -58,10 +59,11 @@ class StripePaymentClient:
                 description="One-time website setup and customization"
             )
 
-            subscription_product = self._get_or_create_product(
-                name="Website Hosting & Maintenance",
-                description="Monthly website hosting, updates, and support"
-            )
+            # Subscription product commented out for launch pricing
+            # subscription_product = self._get_or_create_product(
+            #     name="Website Hosting & Maintenance",
+            #     description="Monthly website hosting, updates, and support"
+            # )
 
             # Create prices
             setup_price = self._get_or_create_price(
@@ -71,25 +73,27 @@ class StripePaymentClient:
                 type="one_time"
             )
 
-            subscription_price = self._get_or_create_price(
-                product_id=subscription_product.id,
-                amount=self.MONTHLY_SUBSCRIPTION,
-                currency="usd",
-                type="recurring",
-                recurring_interval="month"
-            )
+            # Subscription price commented out for launch pricing
+            # subscription_price = self._get_or_create_price(
+            #     product_id=subscription_product.id,
+            #     amount=self.MONTHLY_SUBSCRIPTION,
+            #     currency="usd",
+            #     type="recurring",
+            #     recurring_interval="month"
+            # )
 
-            # Create payment link with both setup fee and subscription
+            # Create payment link - one-time payment only for launch
             payment_link = stripe.PaymentLink.create(
                 line_items=[
                     {
                         "price": setup_price.id,
                         "quantity": 1,
                     },
-                    {
-                        "price": subscription_price.id,
-                        "quantity": 1,
-                    },
+                    # Subscription commented out for launch pricing
+                    # {
+                    #     "price": subscription_price.id,
+                    #     "quantity": 1,
+                    # },
                 ],
                 metadata={
                     "lead_id": str(lead_id),
@@ -112,14 +116,15 @@ class StripePaymentClient:
                 allow_promotion_codes=True,
                 billing_address_collection="required",
                 phone_number_collection={"enabled": True},
-                subscription_data={
-                    "trial_period_days": self.TRIAL_DAYS,
-                    "description": f"Website hosting for {business_name}",
-                    "metadata": {
-                        "lead_id": str(lead_id),
-                        "business_name": business_name,
-                    }
-                }
+                # Subscription data commented out for launch pricing
+                # subscription_data={
+                #     "trial_period_days": self.TRIAL_DAYS,
+                #     "description": f"Website hosting for {business_name}",
+                #     "metadata": {
+                #         "lead_id": str(lead_id),
+                #         "business_name": business_name,
+                #     }
+                # }
             )
 
             return PaymentLinkResult(

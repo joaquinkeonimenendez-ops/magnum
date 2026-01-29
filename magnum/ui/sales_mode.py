@@ -169,20 +169,9 @@ class SalesMode:
             ))
             return
 
-        # Check enriched data for website anomaly
+        # Check enriched data for website anomaly (used for bottom warning)
         enriched_repo = EnrichedDataRepository(self.db, self.business_type.name)
         enriched = enriched_repo.get_by_lead(self.current_lead.id)
-        if enriched and enriched.website:
-            self.console.print(Panel(
-                f"[bold white on red] ANOMALY DETECTED [/bold white on red]\n\n"
-                f"[bold yellow]Lead already has a website:[/bold yellow]\n"
-                f"[cyan]{enriched.website}[/cyan]",
-                title="[bold red]WARNING[/bold red]",
-                box=box.HEAVY,
-                border_style="red",
-                padding=(1, 2)
-            ))
-            self.console.print()
 
         # Get available variants count (all non-retired variants)
         available_variants = self.variant_repo.db.fetchone(f"""
@@ -223,7 +212,7 @@ class SalesMode:
         self.console.print()
         self.console.print(shortcuts_panel)
 
-        # Show warning again at bottom in case user isn't full-screened
+        # Show anomaly warning at bottom if lead already has a website
         if enriched and enriched.website:
             self.console.print()
             self.console.print(Panel(
