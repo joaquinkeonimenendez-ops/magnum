@@ -4,7 +4,7 @@
     "allow": [
       "Bash(pip install:*)",
       "Bash(python -c:*)",
-      "Bash(copy \"C:\\\\Users\\\\joaqu\\\\OneDrive\\\\Desktop\\\\generatorTool\\\\plumbingLeads.csv\" \"C:\\\\Users\\\\joaqu\\\\OneDrive\\\\Desktop\\\\generatorTool\\\\leads\\\\plumbingLeads.csv\")",
+      "Bash(copy \"C:\\\\Users\\\\joaqu\\\\OneDrive\\\\Desktop\\\\magnum\\\\plumbingLeads.csv\" \"C:\\\\Users\\\\joaqu\\\\OneDrive\\\\Desktop\\\\magnum\\\\leads\\\\plumbingLeads.csv\")",
       "Bash(python main.py:*)",
       "Bash(python:*)",
       "Bash(findstr:*)",

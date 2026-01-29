@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-WebsiteSeller - Lead Management & Demo Generation System
+Magnum - Lead Management & Demo Generation System
 
 A terminal-based sales automation tool for selling websites to local businesses.
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 project_root = Path(__file__).parent
 sys.path.insert(0, str(project_root))
 
-from websiteseller.agents.process_manager import get_process_manager
+from magnum.agents.process_manager import get_process_manager
 
 # Configure logging
 logging.basicConfig(
@@ -24,7 +24,7 @@ logging.basicConfig(
     datefmt='%H:%M:%S'
 )
 
-from websiteseller.core.app import create_app
+from magnum.core.app import create_app
 
 # Global app reference for signal handler
 _app = None

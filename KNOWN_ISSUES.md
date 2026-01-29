@@ -8,17 +8,17 @@ Last updated: 2026-01-22
 **Status:** Resolved 2026-01-22
 
 All Codex/editor subprocess calls now use list-style arguments without `shell=True`:
-- `websiteseller/ui/main_menu.py`
-- `websiteseller/ui/sales_mode.py`
-- `websiteseller/core/setup.py`
+- `magnum/ui/main_menu.py`
+- `magnum/ui/sales_mode.py`
+- `magnum/core/setup.py`
 
 ---
 
 ### 2. Bare `except:` Clauses
 **Files:**
-- `websiteseller/core/app.py:193-196`
-- `websiteseller/ui/main_menu.py:1086`
-- `websiteseller/database/repository.py:41-42, 566-567`
+- `magnum/core/app.py:193-196`
+- `magnum/ui/main_menu.py:1086`
+- `magnum/database/repository.py:41-42, 566-567`
 
 Bare `except:` catches `SystemExit`, `KeyboardInterrupt`, masking real errors and preventing proper shutdown.
 
@@ -30,15 +30,15 @@ Bare `except:` catches `SystemExit`, `KeyboardInterrupt`, masking real errors an
 **Status:** Resolved 2026-01-22
 
 Codex editor subprocesses are now tracked in `_spawned_processes` list and cleaned up on exit:
-- `websiteseller/ui/main_menu.py` - tracks processes, cleanup on menu exit
-- `websiteseller/ui/sales_mode.py` - SalesMode and FollowUpMode both track and cleanup
+- `magnum/ui/main_menu.py` - tracks processes, cleanup on menu exit
+- `magnum/ui/sales_mode.py` - SalesMode and FollowUpMode both track and cleanup
 
 ---
 
 ## Medium Priority
 
 ### 4. Off-by-One Error in Queue Positioning
-**File:** `websiteseller/database/repository.py:365-395`
+**File:** `magnum/database/repository.py:365-395`
 
 In `move_to_queue_position()`, if `target_position` exceeds row count, `rows[target_position - 1]` raises `IndexError`.
 
@@ -47,7 +47,7 @@ In `move_to_queue_position()`, if `target_position` exceeds row count, `rows[tar
 ---
 
 ### 5. mark_deployed() Doesn't Update Status
-**File:** `websiteseller/database/repository.py:314-320`
+**File:** `magnum/database/repository.py:314-320`
 
 Only sets `deployed = 1` but doesn't change the `status` field, leaving state inconsistent.
 
@@ -56,7 +56,7 @@ Only sets `deployed = 1` but doesn't change the `status` field, leaving state in
 ---
 
 ### 6. Hardcoded Nano Path
-**File:** `websiteseller/ui/main_menu.py:522`
+**File:** `magnum/ui/main_menu.py:522`
 
 ```python
 nano_path = r"C:\Program Files\Git\usr\bin\nano.exe"
@@ -69,7 +69,7 @@ Won't work on different Git installations or non-Windows systems.
 ---
 
 ### 7. Silent Migration Errors
-**File:** `websiteseller/database/repository.py:41-42, 566-567`
+**File:** `magnum/database/repository.py:41-42, 566-567`
 
 ```python
 try:
@@ -89,7 +89,7 @@ Could hide permission issues, corrupted database, or schema problems.
 ### ~~8. Race Condition: Stale Variant in Demo Buffer Worker~~ ✅ FIXED
 **Status:** Resolved 2026-01-22
 
-**File:** `websiteseller/workers/demo_buffer.py`
+**File:** `magnum/workers/demo_buffer.py`
 
 The demo buffer worker would fetch the active variant at the start of a loop iteration, then potentially take 30+ seconds for enrichment. If a sale happened during this time, the worker would still use the stale variant reference to create demos, resulting in demos using retired variants.
 
@@ -100,7 +100,7 @@ The demo buffer worker would fetch the active variant at the start of a loop ite
 ### ~~9. Variant Rotation Affected Sold Demos~~ ✅ FIXED
 **Status:** Resolved 2026-01-22
 
-**File:** `websiteseller/variants/rotation.py`
+**File:** `magnum/variants/rotation.py`
 
 When a sale triggered variant rotation, the code would delete ALL primary demos including those belonging to already-sold leads. This caused sold customers' demo sites to be rotated to a different variant, which is undesirable - sold sites should keep their original design.
 
@@ -109,21 +109,21 @@ When a sale triggered variant rotation, the code would delete ALL primary demos 
 ---
 
 ### 10. TOCTOU Race in Demo URL Polling
-**File:** `websiteseller/ui/sales_mode.py:110-137`
+**File:** `magnum/ui/sales_mode.py:110-137`
 
 Between checking if `demo_url` exists and using it, another thread could change it. Unlikely to cause issues in practice.
 
 ---
 
 ### 11. No Backups if No Next Variant
-**File:** `websiteseller/variants/rotation.py:143`
+**File:** `magnum/variants/rotation.py:143`
 
 If no next variant is available during rotation, backups won't be generated, leaving leads without backup demos.
 
 ---
 
 ### 12. Duplicate Variant Numbering Regex
-**Files:** `websiteseller/core/app.py:490-509`, `websiteseller/ui/sales_mode.py:253-278`
+**Files:** `magnum/core/app.py:490-509`, `magnum/ui/sales_mode.py:253-278`
 
 Same regex pattern duplicated:
 ```python
@@ -135,14 +135,14 @@ match = re.search(r'variant_(\d+)', v['variant_name'])
 ---
 
 ### 13. Missing Type Hints
-**File:** `websiteseller/database/repository.py`
+**File:** `magnum/database/repository.py`
 
 Many methods lack proper return type hints (e.g., `count_by_status() -> dict` should be `dict[str, int]`).
 
 ---
 
 ### 14. Silent Errors in Bulk Import
-**File:** `websiteseller/database/repository.py:472-487`
+**File:** `magnum/database/repository.py:472-487`
 
 Non-duplicate exceptions are added to errors list but not logged, reducing visibility.
 

@@ -4,3 +4,11 @@ output/
 logs/
 __pycache__/
 *.pyc
+inProgressLeads/
+*.py[cod]
+*.pyo
+.env
+venv/
+.venv/
+.vscode/
+.idea/

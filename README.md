@@ -1,4 +1,4 @@
-# WebsiteSeller
+# Magnum
 
 Lead management and demo generation system for selling websites to local businesses.
 

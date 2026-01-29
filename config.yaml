@@ -2,7 +2,7 @@ auto_reject_ignore_count: 3
 cloudflare:
   project_name: web-demos
 current_business_type: plumber
-db_path: data/websiteseller.db
+db_path: data/magnum.db
 default_sort: priority_score
 demo_base_url: http://localhost:8000
 demo_buffer_size: 10

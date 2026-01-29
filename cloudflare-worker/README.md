@@ -26,13 +26,13 @@ npx wrangler secret put RESEND_API_KEY
 npx wrangler deploy
 ```
 
-You'll get a URL like: `https://websiteseller-email-api.<your-subdomain>.workers.dev`
+You'll get a URL like: `https://magnum-email-api.<your-subdomain>.workers.dev`
 
 ## Usage
 
 ### From JavaScript (frontend)
 ```javascript
-const response = await fetch('https://websiteseller-email-api.YOUR_SUBDOMAIN.workers.dev', {
+const response = await fetch('https://magnum-email-api.YOUR_SUBDOMAIN.workers.dev', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
