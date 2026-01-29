@@ -215,30 +215,7 @@ class MainMenu:
         bt = self.current_business_type
         queue_repo = VariantGenerationQueueRepository(self.db)
 
-        # Detect and auto-queue incomplete variants
-        templates_dir = self.config.templates_dir / bt.name
-        queued_variants = set()
-        queued_jobs = queue_repo.get_jobs_for_business_type(bt.name)
-        for job in queued_jobs:
-            if job.status in (GenerationStatus.PENDING, GenerationStatus.IN_PROGRESS):
-                queued_variants.add(job.variant_name)
-
-        incomplete_variants = []
-        if templates_dir.exists():
-            for item in templates_dir.iterdir():
-                if item.is_dir() and item.name.startswith("variant_"):
-                    if item.name in queued_variants:
-                        continue
-                    has_index = (item / "index.html").exists()
-                    has_completed = (item / "completed.txt").exists()
-                    if has_index and not has_completed:
-                        incomplete_variants.append(item.name)
-
-        # Auto-queue incomplete variants
-        if incomplete_variants:
-            self.console.print(f"[yellow]Found {len(incomplete_variants)} incomplete variant(s), queueing for regeneration...[/yellow]")
-            jobs = [(v, 0) for v in incomplete_variants]
-            queue_repo.enqueue_batch(bt.name, jobs)
+        # Do not auto-queue incomplete variants on startup.
 
         # Start workers if there are any pending jobs (new or existing)
         pending_count = queue_repo.get_pending_count(bt.name)
@@ -672,6 +649,7 @@ class MainMenu:
                     # Leave note for variants - edit noteForVariants.txt
                     note_path = master_dir / "noteForVariants.txt"
                     if not note_path.exists():
+                        # Create file for legacy templates that don't have it
                         note_path.write_text("# Note for Variant Generation\n# Add guidance here to help the variant generator avoid mistakes.\n# This note will be included in the variant generation prompt.\n\n", encoding='utf-8')
                     nano_path = r"C:\Program Files\Git\usr\bin\nano.exe"
                     subprocess.Popen(
@@ -706,6 +684,12 @@ class MainMenu:
 
                     setup_repo = SetupStatusRepository(self.db)
                     setup_repo.set_master_generated(bt.name, str(master_dir))
+
+                    # Ensure noteForVariants.txt exists
+                    note_path = master_dir / "noteForVariants.txt"
+                    if not note_path.exists():
+                        note_path.write_text("# Note for Variant Generation\n# Add guidance here to help the variant generator avoid mistakes.\n# This note will be included in the variant generation prompt.\n\n", encoding='utf-8')
+
                     self.console.print("[green]Template confirmed and saved![/green]")
 
                     # Check if variants need to be generated
@@ -794,7 +778,8 @@ class MainMenu:
         ]
         # Also check DB-registered variants that are missing on disk
         for variant in variant_repo.get_all():
-            if variant.status == "retired":
+            variant_status = variant.status.value if hasattr(variant.status, "value") else variant.status
+            if variant_status == "retired":
                 continue
             if variant.variant_name in queued_variants:
                 continue
@@ -955,6 +940,8 @@ class MainMenu:
         if templates_dir.exists():
             for item in templates_dir.iterdir():
                 if item.is_dir() and item.name.startswith("variant_"):
+                    if item.name.endswith("_retired"):
+                        continue
                     if item.name in db_names:
                         continue
                     has_completed = (item / "completed.txt").exists()
@@ -1980,8 +1967,10 @@ class MainMenu:
                 failed_folders.append(folder)
 
         if failed_folders:
-            self.console.print(f"[yellow]Could not delete {len(failed_folders)} folder(s) - files may be in use.[/yellow]")
-            self.console.print("[dim]Try closing any programs that might have the files open.[/dim]")
+            self.console.print(f"[yellow]Could not delete {len(failed_folders)} folder(s) - files may be in use or corrupted by nul file.[/yellow]")
+            for f in failed_folders:
+                self.console.print(f"[dim]  - {f.name}[/dim]")
+                self.console.print(f"[dim]    Try: del \"\\\\?\\{f}\\nul\"[/dim]")
 
         # Delete from database
         deleted_db = variant_repo.delete_all()
@@ -2034,9 +2023,10 @@ class MainMenu:
                 failed_folders.append(folder)
 
         if failed_folders:
-            self.console.print(f"[yellow]Could not delete {len(failed_folders)} folder(s) - files may be in use.[/yellow]")
+            self.console.print(f"[yellow]Could not delete {len(failed_folders)} folder(s) - files may be in use or corrupted by nul file.[/yellow]")
             for f in failed_folders:
                 self.console.print(f"[dim]  - {f.name}[/dim]")
+                self.console.print(f"[dim]    Try: del \"\\\\?\\{f}\\nul\"[/dim]")
 
         self.console.print(f"[green]Deleted {deleted_count} unfinished variant folders.[/green]")
 
@@ -2420,10 +2410,33 @@ class MainMenu:
                 if session.status != 'complete':
                     continue
 
-                # Get lead_id and business_type from metadata
                 metadata = session.metadata or {}
                 lead_id = metadata.get('lead_id')
                 business_type = metadata.get('business_type')
+                payment_link_id = getattr(session, 'payment_link', None)
+                payment_link_url = None
+
+                # Try to backfill metadata from the payment link (standard or discount)
+                if payment_link_id:
+                    try:
+                        payment_link = stripe.PaymentLink.retrieve(payment_link_id)
+                        payment_link_url = payment_link.url
+                        if not lead_id:
+                            link_metadata = dict(payment_link.metadata) if payment_link.metadata else {}
+                            lead_id = link_metadata.get('lead_id')
+                            business_type = link_metadata.get('business_type')
+                    except Exception:
+                        pass
+
+                # If still missing, try to resolve by payment link URL across business types
+                if (not lead_id or not business_type) and payment_link_url:
+                    for bt in self.bt_repo.get_all():
+                        lead_repo = LeadRepository(self.db, bt.name)
+                        lead = lead_repo.get_lead_by_payment_link(payment_link_url)
+                        if lead:
+                            lead_id = lead.id
+                            business_type = bt.name
+                            break
 
                 if not lead_id or not business_type:
                     continue
@@ -2440,13 +2453,12 @@ class MainMenu:
                 if not lead:
                     continue
 
-                # Skip if already marked as paid
-                if lead.setup_fee_paid:
-                    continue
-
-                # Update lead with payment info
                 customer_id = session.customer
                 subscription_id = session.subscription
+
+                # Skip if already marked as paid and subscription linkage is already present
+                if lead.setup_fee_paid and lead.stripe_customer_id and (not subscription_id or lead.stripe_subscription_id):
+                    continue
 
                 lead_repo.update_payment_status(
                     lead_id=lead_id,
@@ -2459,7 +2471,7 @@ class MainMenu:
             if synced_count > 0:
                 self.console.print(f"[green]Synced {synced_count} payment(s) from Stripe[/green]")
 
-        except Exception as e:
+        except Exception:
             # Silently fail - this is a best-effort sync
             pass
 

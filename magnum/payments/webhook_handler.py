@@ -92,14 +92,18 @@ class StripeWebhookHandler:
         customer_id = session.get('customer')
         subscription_id = session.get('subscription')
         metadata = session.get('metadata', {})
+        payment_link_id = session.get('payment_link')
+        payment_link_url = None
 
         # If no metadata, try to get it from the payment link
-        if not metadata.get('lead_id') and session.get('payment_link'):
+        if payment_link_id:
             try:
-                payment_link = stripe.PaymentLink.retrieve(session['payment_link'])
+                payment_link = stripe.PaymentLink.retrieve(payment_link_id)
+                payment_link_url = payment_link.url
                 # Stripe objects need .metadata attribute access, not .get()
-                metadata = dict(payment_link.metadata) if payment_link.metadata else {}
-                logger.info(f"Retrieved metadata from payment link: {metadata}")
+                if not metadata.get('lead_id'):
+                    metadata = dict(payment_link.metadata) if payment_link.metadata else {}
+                    logger.info(f"Retrieved metadata from payment link: {metadata}")
             except Exception as e:
                 logger.error(f"Failed to fetch payment link metadata: {e}")
 
@@ -112,6 +116,9 @@ class StripeWebhookHandler:
             "subscription_id": subscription_id,
             "lead_id": metadata.get('lead_id'),
             "metadata": metadata,
+            "payment_link_id": payment_link_id,
+            "payment_link_url": payment_link_url,
+            "pricing_tier": metadata.get('pricing_tier'),
         }
 
     def _handle_payment_succeeded(self, payment_intent: Dict, event: stripe.Event) -> Dict[str, Any]:

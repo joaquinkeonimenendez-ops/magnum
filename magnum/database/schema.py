@@ -166,6 +166,7 @@ class SchemaManager:
                     ignore_history TEXT,
                     import_batch_id TEXT,
                     stripe_payment_link TEXT,
+                    stripe_payment_link_discount TEXT,
                     stripe_customer_id TEXT,
                     stripe_subscription_id TEXT,
                     setup_fee_paid INTEGER DEFAULT 0,
@@ -407,6 +408,7 @@ class SchemaManager:
             # Add payment columns if missing
             payment_columns = [
                 ("stripe_payment_link", "TEXT"),
+                ("stripe_payment_link_discount", "TEXT"),
                 ("stripe_customer_id", "TEXT"),
                 ("stripe_subscription_id", "TEXT"),
                 ("setup_fee_paid", "INTEGER DEFAULT 0"),

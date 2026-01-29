@@ -75,6 +75,7 @@ class Lead:
     ignore_history: List[str] = field(default_factory=list)
     import_batch_id: Optional[str] = None
     stripe_payment_link: Optional[str] = None
+    stripe_payment_link_discount: Optional[str] = None
     stripe_customer_id: Optional[str] = None
     stripe_subscription_id: Optional[str] = None
     setup_fee_paid: bool = False
@@ -126,6 +127,7 @@ class Lead:
             ignore_history=json.loads(row.get('ignore_history') or '[]'),
             import_batch_id=row.get('import_batch_id'),
             stripe_payment_link=row.get('stripe_payment_link'),
+            stripe_payment_link_discount=row.get('stripe_payment_link_discount'),
             stripe_customer_id=row.get('stripe_customer_id'),
             stripe_subscription_id=row.get('stripe_subscription_id'),
             setup_fee_paid=bool(row.get('setup_fee_paid', 0)),

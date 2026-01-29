@@ -269,12 +269,39 @@ class LeadRepository:
         self.db.commit()
 
     def update_payment_link(self, lead_id: int, payment_link: str) -> None:
-        """Update lead with Stripe payment link."""
+        """Update lead with standard Stripe payment link."""
+        self.update_payment_links(lead_id, standard_link=payment_link)
+
+    def update_payment_links(
+        self,
+        lead_id: int,
+        standard_link: Optional[str] = None,
+        discount_link: Optional[str] = None
+    ) -> None:
+        """Update lead with Stripe payment links."""
+        updates = []
+        params = []
+
+        if standard_link is not None:
+            updates.append("stripe_payment_link = ?")
+            params.append(standard_link)
+
+        if discount_link is not None:
+            updates.append("stripe_payment_link_discount = ?")
+            params.append(discount_link)
+
+        if not updates:
+            return
+
+        updates.append("updated_at = ?")
+        params.append(datetime.now().isoformat())
+        params.append(lead_id)
+
         self.db.execute(f"""
             UPDATE {self.table}
-            SET stripe_payment_link = ?, updated_at = ?
+            SET {', '.join(updates)}
             WHERE id = ?
-        """, (payment_link, datetime.now().isoformat(), lead_id))
+        """, tuple(params))
         self.db.commit()
 
     def update_payment_status(
@@ -373,10 +400,18 @@ class LeadRepository:
         """Get all leads that have payment information."""
         rows = self.db.fetchall(f"""
             SELECT * FROM {self.table}
-            WHERE stripe_payment_link IS NOT NULL
+            WHERE stripe_payment_link IS NOT NULL OR stripe_payment_link_discount IS NOT NULL
             ORDER BY created_at DESC
         """)
         return [Lead.from_row(row) for row in rows]
+
+    def get_lead_by_payment_link(self, payment_link: str) -> Optional[Lead]:
+        """Get lead by Stripe payment link URL."""
+        row = self.db.fetchone(f"""
+            SELECT * FROM {self.table}
+            WHERE stripe_payment_link = ? OR stripe_payment_link_discount = ?
+        """, (payment_link, payment_link))
+        return Lead.from_row(row) if row else None
 
     def get_lead_by_customer_id(self, customer_id: str) -> Optional[Lead]:
         """Get lead by Stripe customer ID."""
@@ -1027,19 +1062,9 @@ class TemplateVariantRepository:
                 self.db.commit()
                 results['queue_cancelled'] += 1
 
-        # Queue incomplete variants for regeneration (if not already queued)
+        # NOTE: Do not auto-queue incomplete variants here.
+        # Incomplete variants should only be queued via the Manage Variants menu.
         results['incomplete_queued'] = 0
-        queued_variant_names = {job['variant_name'] for job in pending_jobs}
-        for variant_name in incomplete_variants:
-            if variant_name not in queued_variant_names:
-                # Queue for regeneration
-                self.db.execute("""
-                    INSERT INTO variant_generation_queue
-                    (business_type, variant_name, style_index, status)
-                    VALUES (?, ?, 0, 'pending')
-                """, (self.business_type, variant_name))
-                self.db.commit()
-                results['incomplete_queued'] += 1
 
         return results
 

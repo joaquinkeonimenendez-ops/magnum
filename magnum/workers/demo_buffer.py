@@ -247,28 +247,48 @@ def demo_buffer_worker(
 
 
 def _generate_payment_link(lead, demo, stripe_client, lead_repo, business_type):
-    """Generate Stripe payment link for a lead after demo is created."""
+    """Generate Stripe payment links for a lead after demo is created."""
     if not stripe_client:
         return  # No Stripe client configured
 
-    # Skip if lead already has a payment link
-    if lead.stripe_payment_link:
+    # Skip if lead already has both payment links
+    if lead.stripe_payment_link and lead.stripe_payment_link_discount:
         return
 
     try:
-        result = stripe_client.create_payment_link(
-            business_name=lead.business_name,
-            city=lead.city,
-            lead_id=lead.id,
-            business_type=business_type,
-            demo_url=demo.local_url if demo else None
-        )
+        demo_url = demo.local_url if demo else None
 
-        if result.success and result.payment_link:
-            lead_repo.update_payment_link(lead.id, result.payment_link)
-            logger.info(f"Generated payment link for lead {lead.id}: {lead.business_name}")
-        else:
-            logger.error(f"Failed to generate payment link for lead {lead.id}: {result.error}")
+        if not lead.stripe_payment_link:
+            standard = stripe_client.create_payment_link(
+                business_name=lead.business_name,
+                city=lead.city,
+                lead_id=lead.id,
+                business_type=business_type,
+                demo_url=demo_url,
+                setup_fee_cents=stripe_client.SETUP_FEE_STANDARD,
+                pricing_tier="standard",
+            )
+            if standard.success and standard.payment_link:
+                lead_repo.update_payment_links(lead.id, standard_link=standard.payment_link)
+                logger.info(f"Generated standard payment link for lead {lead.id}: {lead.business_name}")
+            else:
+                logger.error(f"Failed to generate standard payment link for lead {lead.id}: {standard.error}")
+
+        if not lead.stripe_payment_link_discount:
+            discount = stripe_client.create_payment_link(
+                business_name=lead.business_name,
+                city=lead.city,
+                lead_id=lead.id,
+                business_type=business_type,
+                demo_url=demo_url,
+                setup_fee_cents=stripe_client.SETUP_FEE_DISCOUNT,
+                pricing_tier="discount",
+            )
+            if discount.success and discount.payment_link:
+                lead_repo.update_payment_links(lead.id, discount_link=discount.payment_link)
+                logger.info(f"Generated discount payment link for lead {lead.id}: {lead.business_name}")
+            else:
+                logger.error(f"Failed to generate discount payment link for lead {lead.id}: {discount.error}")
 
     except Exception as e:
         logger.error(f"Error generating payment link for lead {lead.id}: {e}")

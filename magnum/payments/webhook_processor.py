@@ -78,6 +78,11 @@ class WebhookProcessor:
         if subscription_id:
             return self.lead_repo.get_lead_by_subscription_id(subscription_id)
 
+        # Try to get lead by payment link URL (standard or discount)
+        payment_link_url = event_data.get('payment_link_url')
+        if payment_link_url:
+            return self.lead_repo.get_lead_by_payment_link(payment_link_url)
+
         return None
 
     def _handle_checkout_completed(self, event_data: Dict[str, Any]) -> None:

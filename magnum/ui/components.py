@@ -69,9 +69,12 @@ def create_lead_panel(lead: Lead, position: int, total: int, business_type: str,
         table.add_row("Available variants:", variant_display)
 
     # Show payment information if available
-    if lead.stripe_payment_link:
+    if lead.stripe_payment_link or lead.stripe_payment_link_discount:
         table.add_row("", "")  # Blank row for spacing
-        table.add_row("Payment Link:", f"[link={lead.stripe_payment_link}]{lead.stripe_payment_link}[/link]")
+        if lead.stripe_payment_link:
+            table.add_row("Payment (Std):", f"[link={lead.stripe_payment_link}]{lead.stripe_payment_link}[/link]")
+        if lead.stripe_payment_link_discount:
+            table.add_row("Payment (Disc):", f"[link={lead.stripe_payment_link_discount}]{lead.stripe_payment_link_discount}[/link]")
 
         # Show payment status indicators
         if lead.setup_fee_paid:

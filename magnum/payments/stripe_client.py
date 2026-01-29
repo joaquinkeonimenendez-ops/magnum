@@ -13,16 +13,23 @@ class PaymentLinkResult:
     error: Optional[str] = None
 
 
+@dataclass
+class PaymentLinksResult:
+    """Result of creating both standard and discount payment links."""
+    success: bool
+    standard_link: Optional[str] = None
+    discount_link: Optional[str] = None
+    error: Optional[str] = None
+
+
 class StripePaymentClient:
     """Handles Stripe payment link generation and management."""
 
     # Pricing constants
-    # SETUP_FEE = 49900  # $499.00 in cents
-    # MONTHLY_SUBSCRIPTION = 3999  # $39.99 in cents
-    # TRIAL_DAYS = 30  # 30-day trial before subscription starts
-
-    # Launch discount pricing - one-time payment only
-    SETUP_FEE = 29900  # $299.00 in cents
+    SETUP_FEE_STANDARD = 39900  # $399.00 in cents
+    SETUP_FEE_DISCOUNT = 24900  # $249.00 in cents (negotiation)
+    MONTHLY_SUBSCRIPTION = 2999  # $29.99 in cents
+    TRIAL_DAYS = 30  # 30-day trial before subscription starts
 
     def __init__(self, api_key: str):
         """Initialize Stripe client with API key."""
@@ -35,12 +42,14 @@ class StripePaymentClient:
         city: str,
         lead_id: int,
         business_type: str,
-        demo_url: Optional[str] = None
+        demo_url: Optional[str] = None,
+        setup_fee_cents: Optional[int] = None,
+        pricing_tier: str = "standard",
     ) -> PaymentLinkResult:
         """
         Create a Stripe payment link for a business lead.
 
-        Launch pricing: $299 one-time payment (no subscription)
+        Pricing: setup fee + $29.99/month (30-day trial)
 
         Args:
             business_name: Name of the business
@@ -59,41 +68,39 @@ class StripePaymentClient:
                 description="One-time website setup and customization"
             )
 
-            # Subscription product commented out for launch pricing
-            # subscription_product = self._get_or_create_product(
-            #     name="Website Hosting & Maintenance",
-            #     description="Monthly website hosting, updates, and support"
-            # )
+            subscription_product = self._get_or_create_product(
+                name="Website Hosting & Maintenance",
+                description="Monthly website hosting, updates, and support"
+            )
 
             # Create prices
+            setup_amount = setup_fee_cents if setup_fee_cents is not None else self.SETUP_FEE_STANDARD
             setup_price = self._get_or_create_price(
                 product_id=setup_product.id,
-                amount=self.SETUP_FEE,
+                amount=setup_amount,
                 currency="usd",
                 type="one_time"
             )
 
-            # Subscription price commented out for launch pricing
-            # subscription_price = self._get_or_create_price(
-            #     product_id=subscription_product.id,
-            #     amount=self.MONTHLY_SUBSCRIPTION,
-            #     currency="usd",
-            #     type="recurring",
-            #     recurring_interval="month"
-            # )
+            subscription_price = self._get_or_create_price(
+                product_id=subscription_product.id,
+                amount=self.MONTHLY_SUBSCRIPTION,
+                currency="usd",
+                type="recurring",
+                recurring_interval="month"
+            )
 
-            # Create payment link - one-time payment only for launch
+            # Create payment link for setup + subscription
             payment_link = stripe.PaymentLink.create(
                 line_items=[
                     {
                         "price": setup_price.id,
                         "quantity": 1,
                     },
-                    # Subscription commented out for launch pricing
-                    # {
-                    #     "price": subscription_price.id,
-                    #     "quantity": 1,
-                    # },
+                    {
+                        "price": subscription_price.id,
+                        "quantity": 1,
+                    },
                 ],
                 metadata={
                     "lead_id": str(lead_id),
@@ -101,6 +108,8 @@ class StripePaymentClient:
                     "city": city,
                     "business_type": business_type,
                     "demo_url": demo_url or "",
+                    "pricing_tier": pricing_tier,
+                    "setup_fee_cents": str(setup_amount),
                 },
                 custom_text={
                     "submit": {
@@ -116,15 +125,15 @@ class StripePaymentClient:
                 allow_promotion_codes=True,
                 billing_address_collection="required",
                 phone_number_collection={"enabled": True},
-                # Subscription data commented out for launch pricing
-                # subscription_data={
-                #     "trial_period_days": self.TRIAL_DAYS,
-                #     "description": f"Website hosting for {business_name}",
-                #     "metadata": {
-                #         "lead_id": str(lead_id),
-                #         "business_name": business_name,
-                #     }
-                # }
+                subscription_data={
+                    "trial_period_days": self.TRIAL_DAYS,
+                    "description": f"Website hosting for {business_name}",
+                    "metadata": {
+                        "lead_id": str(lead_id),
+                        "business_name": business_name,
+                        "pricing_tier": pricing_tier,
+                    }
+                }
             )
 
             return PaymentLinkResult(
@@ -142,6 +151,45 @@ class StripePaymentClient:
                 success=False,
                 error=f"Unexpected error: {str(e)}"
             )
+
+    def create_payment_links(
+        self,
+        business_name: str,
+        city: str,
+        lead_id: int,
+        business_type: str,
+        demo_url: Optional[str] = None
+    ) -> PaymentLinksResult:
+        """Create both standard and discount payment links."""
+        standard = self.create_payment_link(
+            business_name=business_name,
+            city=city,
+            lead_id=lead_id,
+            business_type=business_type,
+            demo_url=demo_url,
+            setup_fee_cents=self.SETUP_FEE_STANDARD,
+            pricing_tier="standard",
+        )
+        if not standard.success or not standard.payment_link:
+            return PaymentLinksResult(success=False, error=standard.error or "Failed to create standard payment link")
+
+        discount = self.create_payment_link(
+            business_name=business_name,
+            city=city,
+            lead_id=lead_id,
+            business_type=business_type,
+            demo_url=demo_url,
+            setup_fee_cents=self.SETUP_FEE_DISCOUNT,
+            pricing_tier="discount",
+        )
+        if not discount.success or not discount.payment_link:
+            return PaymentLinksResult(success=False, error=discount.error or "Failed to create discount payment link")
+
+        return PaymentLinksResult(
+            success=True,
+            standard_link=standard.payment_link,
+            discount_link=discount.payment_link,
+        )
 
     def _get_or_create_product(self, name: str, description: str) -> stripe.Product:
         """Get existing product or create new one."""

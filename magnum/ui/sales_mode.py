@@ -587,8 +587,11 @@ class SalesMode:
         if lead.demo_url:
             embed["fields"].append({"name": "Demo", "value": demo_url, "inline": False})
 
-        if lead.stripe_payment_link:
-            embed["fields"].append({"name": "Payment", "value": lead.stripe_payment_link, "inline": False})
+        if lead.stripe_payment_link or lead.stripe_payment_link_discount:
+            if lead.stripe_payment_link:
+                embed["fields"].append({"name": "Payment (Standard)", "value": lead.stripe_payment_link, "inline": False})
+            if lead.stripe_payment_link_discount:
+                embed["fields"].append({"name": "Payment (Discount)", "value": lead.stripe_payment_link_discount, "inline": False})
 
         # Add message templates
         text_spoke = f"Hey— Josh here.\nHere's the website link we just talked about:\n{demo_url}\nLet me know what you think — I can make adjustments if needed."
@@ -603,6 +606,7 @@ class SalesMode:
         embed["fields"].append({"name": "📱 Text (cold)", "value": f"```{text_cold}```", "inline": False})
         embed["fields"].append({"name": "📧 Email (spoke to owner)", "value": f"```{email_spoke}```", "inline": False})
         embed["fields"].append({"name": "📧 Email (cold)", "value": f"```{email_cold}```", "inline": False})
+        embed["fields"].append({"name": "📞 Call Script", "value": "https://docs.google.com/document/d/1VFbpSF5FsJJSJ0gPFw5GutZNDwvzc5rGdNT24nKPiAE/edit?usp=sharing", "inline": False})
 
         try:
             response = requests.post(
@@ -1088,6 +1092,35 @@ class FollowUpMode:
             variant_display += " [cyan](Generating...)[/cyan]"
         table.add_row("Available variants:", variant_display)
 
+        # Show payment information if available
+        if lead.stripe_payment_link or lead.stripe_payment_link_discount:
+            table.add_row("", "")  # Blank row for spacing
+            if lead.stripe_payment_link:
+                table.add_row("Payment (Std):", f"[link={lead.stripe_payment_link}]{lead.stripe_payment_link}[/link]")
+            if lead.stripe_payment_link_discount:
+                table.add_row("Payment (Disc):", f"[link={lead.stripe_payment_link_discount}]{lead.stripe_payment_link_discount}[/link]")
+
+            if lead.setup_fee_paid:
+                table.add_row("Setup Fee:", "[green]✓ Paid[/green]")
+            else:
+                table.add_row("Setup Fee:", "[yellow]Pending[/yellow]")
+
+            if lead.subscription_status:
+                status_colors = {
+                    'active': 'green',
+                    'trialing': 'cyan',
+                    'past_due': 'yellow',
+                    'canceled': 'red',
+                    'unpaid': 'red',
+                }
+                status_color = status_colors.get(lead.subscription_status, 'white')
+                table.add_row("Subscription:", f"[{status_color}]{lead.subscription_status.title()}[/{status_color}]")
+
+            if lead.last_payment_failed:
+                table.add_row("Last Payment:", "[red]Failed[/red]")
+            elif lead.last_payment_date:
+                table.add_row("Last Payment:", f"[green]{lead.last_payment_date}[/green]")
+
         title = f"[Follow-Up] #{self.current_index + 1} of {self.total_follow_ups}"
         return Panel(table, title=title, box=box.ROUNDED, padding=(1, 2))
 
@@ -1356,8 +1389,11 @@ class FollowUpMode:
         if lead.demo_url:
             embed["fields"].append({"name": "Demo", "value": demo_url, "inline": False})
 
-        if lead.stripe_payment_link:
-            embed["fields"].append({"name": "Payment", "value": lead.stripe_payment_link, "inline": False})
+        if lead.stripe_payment_link or lead.stripe_payment_link_discount:
+            if lead.stripe_payment_link:
+                embed["fields"].append({"name": "Payment (Standard)", "value": lead.stripe_payment_link, "inline": False})
+            if lead.stripe_payment_link_discount:
+                embed["fields"].append({"name": "Payment (Discount)", "value": lead.stripe_payment_link_discount, "inline": False})
 
         # Add message templates
         text_spoke = f"Hey— Josh here.\nHere's the website link we just talked about:\n{demo_url}\nLet me know what you think — I can make adjustments if needed."
@@ -1372,6 +1408,7 @@ class FollowUpMode:
         embed["fields"].append({"name": "📱 Text (cold)", "value": f"```{text_cold}```", "inline": False})
         embed["fields"].append({"name": "📧 Email (spoke to owner)", "value": f"```{email_spoke}```", "inline": False})
         embed["fields"].append({"name": "📧 Email (cold)", "value": f"```{email_cold}```", "inline": False})
+        embed["fields"].append({"name": "📞 Call Script", "value": "https://docs.google.com/document/d/1VFbpSF5FsJJSJ0gPFw5GutZNDwvzc5rGdNT24nKPiAE/edit?usp=sharing", "inline": False})
 
         try:
             response = requests.post(
