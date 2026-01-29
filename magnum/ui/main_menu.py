@@ -840,9 +840,6 @@ class MainMenu:
 
         if Confirm.ask("Edit variants now?", default=False):
             self._edit_current_variant_menu()
-            return
-
-        Prompt.ask("\nPress Enter to continue")
 
     def _edit_current_variant_menu(self):
         """Browse and edit active variants (not retired)."""
@@ -1847,6 +1844,9 @@ class MainMenu:
                             self.console.print(f"[red]Failed to delete {folder.name}: {e}[/red]")
                     self.console.print(f"[green]Deleted {deleted_photos} photos from {deleted_folders} folders.[/green]")
 
+        # --- ORPHAN CLAUDE PROCESSES ---
+        self._offer_kill_orphan_claude_processes()
+
         Prompt.ask("\nPress Enter to continue")
 
     def _delete_variants(self, business_type: str, variant_folders: list, variant_repo, queue_repo):
@@ -1980,6 +1980,39 @@ class MainMenu:
         if renamed_count > 0:
             self.console.print(f"[green]Renamed {renamed_count} folder(s) back to original names[/green]")
         self.console.print(f"[green]Assigned {assigned_count} variants to queue positions 1-10[/green]")
+
+    def _offer_kill_orphan_claude_processes(self):
+        """Offer to kill orphan Claude processes from previous sessions."""
+        import sys
+        import subprocess
+
+        if sys.platform != 'win32':
+            return
+
+        try:
+            # Find all claude.exe processes
+            result = subprocess.run(
+                'tasklist /FI "IMAGENAME eq claude.exe" /FO CSV /NH',
+                shell=True,
+                capture_output=True,
+                text=True,
+                timeout=10
+            )
+
+            if 'claude.exe' in result.stdout:
+                lines = [l for l in result.stdout.strip().split('\n') if 'claude.exe' in l.lower()]
+                if lines:
+                    self.console.print(f"\n[cyan]Orphan Claude processes:[/cyan] {len(lines)} claude.exe process(es) running")
+                    if Confirm.ask("Kill orphan Claude processes?", default=False):
+                        subprocess.run(
+                            'taskkill /F /IM claude.exe /T',
+                            shell=True,
+                            capture_output=True,
+                            timeout=30
+                        )
+                        self.console.print("[green]Orphan processes killed.[/green]")
+        except Exception:
+            pass
 
     def _switch_business_type(self):
         """Switch to a different business type or create a new one."""
