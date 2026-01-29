@@ -1,5 +1,5 @@
 data/
-templates/
+/templates/
 output/
 logs/
 debug_dumps/

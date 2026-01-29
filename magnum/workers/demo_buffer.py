@@ -111,23 +111,24 @@ def demo_buffer_worker(
                                 # Build primary demo if needed
                                 primary_failed = False
                                 if not primary_demo:
-                                    # Re-validate variant is still active (prevents race condition with sales)
+                                    # Re-fetch active variant right before use (prevents race condition with sales)
                                     current_active = variant_repo.get_active()
-                                    if not current_active or current_active.id != active_variant.id:
-                                        # Variant was rotated during enrichment, skip this iteration
-                                        logger.info(f"Variant rotated during processing for lead {lead.id}, skipping")
+                                    if not current_active:
+                                        # No active variant available, skip this iteration
+                                        logger.info(f"No active variant available for lead {lead.id}, skipping")
                                         continue
 
                                     try:
                                         race_log(worker_id, "BUILD_PRIMARY", lead.id)
-                                        primary_demo = builder.build_demo(lead, active_variant, photos, enriched, demo_type='primary')
+                                        # Use freshly fetched variant, not stale reference
+                                        primary_demo = builder.build_demo(lead, current_active, photos, enriched, demo_type='primary')
                                         if primary_demo is None:
                                             # Another worker is handling this lead - skip
                                             race_log(worker_id, "BUILD_SKIPPED", lead.id)
                                             continue
                                         demo_id = demo_repo.create(primary_demo)
                                         lead_repo.update_demo(lead.id, demo_id, primary_demo.local_url)
-                                        variant_repo.mark_used(active_variant.id)
+                                        variant_repo.mark_used(current_active.id)
                                         race_log(worker_id, "BUILD_DONE", lead.id)
 
                                         # Generate Stripe payment link if client is available
@@ -148,19 +149,20 @@ def demo_buffer_worker(
                                     backup_demo = demo_repo.get_backup_for_lead(lead.id)
 
                                     if primary_demo and not backup_demo:
-                                        # Re-validate backup variant is still in queue
+                                        # Re-fetch backup variant right before use
                                         current_backup = variant_repo.get_next()
-                                        if not current_backup or current_backup.id != backup_variant.id:
-                                            # Backup variant changed, skip backup creation
-                                            logger.info(f"Backup variant rotated for lead {lead.id}, skipping backup")
+                                        if not current_backup:
+                                            # No backup variant available, skip backup creation
+                                            logger.info(f"No backup variant available for lead {lead.id}, skipping backup")
                                             continue
 
                                         try:
                                             race_log(worker_id, "BUILD_BACKUP", lead.id)
-                                            backup_demo = builder.build_demo(lead, backup_variant, photos, enriched, demo_type='backup', primary_demo=primary_demo)
+                                            # Use freshly fetched variant, not stale reference
+                                            backup_demo = builder.build_demo(lead, current_backup, photos, enriched, demo_type='backup', primary_demo=primary_demo)
                                             if backup_demo:
                                                 demo_repo.create(backup_demo)
-                                                variant_repo.mark_used(backup_variant.id)
+                                                variant_repo.mark_used(current_backup.id)
                                                 race_log(worker_id, "BUILD_DONE", lead.id)
                                         except Exception as e:
                                             # Handle duplicate key error gracefully (race condition between workers)
@@ -176,23 +178,24 @@ def demo_buffer_worker(
                         # Build primary demo if needed
                         primary_failed = False
                         if not primary_demo:
-                            # Re-validate variant is still active (prevents race condition with sales)
+                            # Re-fetch active variant right before use (prevents race condition with sales)
                             current_active = variant_repo.get_active()
-                            if not current_active or current_active.id != active_variant.id:
-                                # Variant was rotated, skip this iteration
-                                logger.info(f"Variant rotated for lead {lead.id}, skipping")
+                            if not current_active:
+                                # No active variant available, skip this iteration
+                                logger.info(f"No active variant available for lead {lead.id}, skipping")
                                 continue
 
                             try:
                                 race_log(worker_id, "BUILD_PRIMARY", lead.id)
-                                primary_demo = builder.build_demo(lead, active_variant, photos, None, demo_type='primary')
+                                # Use freshly fetched variant, not stale reference
+                                primary_demo = builder.build_demo(lead, current_active, photos, None, demo_type='primary')
                                 if primary_demo is None:
                                     # Another worker is handling this lead - skip
                                     race_log(worker_id, "BUILD_SKIPPED", lead.id)
                                     continue
                                 demo_id = demo_repo.create(primary_demo)
                                 lead_repo.update_demo(lead.id, demo_id, primary_demo.local_url)
-                                variant_repo.mark_used(active_variant.id)
+                                variant_repo.mark_used(current_active.id)
                                 race_log(worker_id, "BUILD_DONE", lead.id)
 
                                 # Generate Stripe payment link if client is available
@@ -213,19 +216,20 @@ def demo_buffer_worker(
                             backup_demo = demo_repo.get_backup_for_lead(lead.id)
 
                             if primary_demo and not backup_demo:
-                                # Re-validate backup variant is still in queue
+                                # Re-fetch backup variant right before use
                                 current_backup = variant_repo.get_next()
-                                if not current_backup or current_backup.id != backup_variant.id:
-                                    # Backup variant changed, skip backup creation
-                                    logger.info(f"Backup variant rotated for lead {lead.id}, skipping backup")
+                                if not current_backup:
+                                    # No backup variant available, skip backup creation
+                                    logger.info(f"No backup variant available for lead {lead.id}, skipping backup")
                                     continue
 
                                 try:
                                     race_log(worker_id, "BUILD_BACKUP", lead.id)
-                                    backup_demo = builder.build_demo(lead, backup_variant, photos, None, demo_type='backup', primary_demo=primary_demo)
+                                    # Use freshly fetched variant, not stale reference
+                                    backup_demo = builder.build_demo(lead, current_backup, photos, None, demo_type='backup', primary_demo=primary_demo)
                                     if backup_demo:
                                         demo_repo.create(backup_demo)
-                                        variant_repo.mark_used(backup_variant.id)
+                                        variant_repo.mark_used(current_backup.id)
                                         race_log(worker_id, "BUILD_DONE", lead.id)
                                 except Exception as e:
                                     # Handle duplicate key error gracefully (race condition between workers)
