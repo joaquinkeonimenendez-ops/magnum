@@ -205,8 +205,8 @@ class GoogleMapsScraper:
             result.is_24_7 = is_24_7(result.hours)
             result.description = await self._extract_description(page)
             result.categories = await self._extract_categories(page)
+            result.website = await self._extract_website(page)  # Must be before photos (photos navigates away)
             result.photo_urls = await self._extract_photo_urls(page, lead_id, maps_url)
-            result.website = await self._extract_website(page)
             result.reviews = await self._extract_reviews(page, maps_url, lead_id)
 
             result.success = True
@@ -441,11 +441,22 @@ class GoogleMapsScraper:
     async def _extract_website(self, page) -> Optional[str]:
         """Extract business website URL."""
         try:
+            # Try data-item-id="authority" first
             website_elem = await page.query_selector('[data-item-id="authority"]')
             if website_elem:
                 link = await website_elem.query_selector('a')
                 if link:
                     return await link.get_attribute('href')
+
+            # Fallback: find first external link on page (not google)
+            links = await page.query_selector_all('a[href^="http"]')
+            for link in links:
+                try:
+                    href = await link.get_attribute('href') or ""
+                    if 'google' not in href.lower():
+                        return href
+                except:
+                    pass
         except:
             pass
         return None

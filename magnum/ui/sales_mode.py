@@ -18,6 +18,7 @@ from ..database.repository import (
     DemoRepository,
     TemplateVariantRepository,
     VariantGenerationQueueRepository,
+    EnrichedDataRepository,
 )
 from ..database.models import Lead, LeadStatus, BusinessType
 from ..leads.status import StatusManager
@@ -168,6 +169,21 @@ class SalesMode:
             ))
             return
 
+        # Check enriched data for website anomaly
+        enriched_repo = EnrichedDataRepository(self.db, self.business_type.name)
+        enriched = enriched_repo.get_by_lead(self.current_lead.id)
+        if enriched and enriched.website:
+            self.console.print(Panel(
+                f"[bold white on red] ANOMALY DETECTED [/bold white on red]\n\n"
+                f"[bold yellow]Lead already has a website:[/bold yellow]\n"
+                f"[cyan]{enriched.website}[/cyan]",
+                title="[bold red]WARNING[/bold red]",
+                box=box.HEAVY,
+                border_style="red",
+                padding=(1, 2)
+            ))
+            self.console.print()
+
         # Get available variants count (all non-retired variants)
         available_variants = self.variant_repo.db.fetchone(f"""
             SELECT COUNT(*) as count FROM template_variants_{self.business_type.name}
@@ -206,6 +222,19 @@ class SalesMode:
         self.console.print(lead_panel)
         self.console.print()
         self.console.print(shortcuts_panel)
+
+        # Show warning again at bottom in case user isn't full-screened
+        if enriched and enriched.website:
+            self.console.print()
+            self.console.print(Panel(
+                f"[bold white on red] ANOMALY DETECTED [/bold white on red]\n\n"
+                f"[bold yellow]Lead already has a website:[/bold yellow]\n"
+                f"[cyan]{enriched.website}[/cyan]",
+                title="[bold red]WARNING[/bold red]",
+                box=box.HEAVY,
+                border_style="red",
+                padding=(1, 2)
+            ))
 
     def _handle_sold(self):
         """Handle marking lead as sold."""
@@ -719,7 +748,7 @@ class SalesMode:
             return input().strip().lower()
 
     def _get_keypress_with_refresh(self) -> str:
-        """Get keypress while polling for demo URL and payment status updates."""
+        """Get keypress while polling for demo URL, payment status, and enriched data updates."""
         import time
         try:
             import msvcrt
@@ -728,6 +757,10 @@ class SalesMode:
             # Track payment status for live updates
             old_subscription_status = self.current_lead.subscription_status if self.current_lead else None
             old_setup_fee_paid = self.current_lead.setup_fee_paid if self.current_lead else None
+            # Track enriched data website for anomaly detection
+            enriched_repo = EnrichedDataRepository(self.db, self.business_type.name)
+            old_enriched = enriched_repo.get_by_lead(self.current_lead.id) if self.current_lead else None
+            had_website = bool(old_enriched and old_enriched.website)
 
             while True:
                 # Check if key is available
@@ -749,6 +782,10 @@ class SalesMode:
                                 fresh.setup_fee_paid != old_setup_fee_paid):
                                 self.current_lead = fresh
                                 return '_refresh'
+                        # Check if enriched data website appeared (anomaly detection)
+                        new_enriched = enriched_repo.get_by_lead(self.current_lead.id)
+                        if not had_website and new_enriched and new_enriched.website:
+                            return '_refresh'
 
                 time.sleep(0.05)  # Small sleep to avoid busy-waiting
         except ImportError:
