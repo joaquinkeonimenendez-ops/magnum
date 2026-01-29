@@ -200,6 +200,11 @@ class BusinessTypeSetup:
                 # Create owner.txt for contact form email routing
                 (master_dir / "owner.txt").write_text('joshfromkeonidesign@gmail.com', encoding='utf-8')
 
+                # Create noteForVariants.txt for variant generation guidance
+                note_path = master_dir / "noteForVariants.txt"
+                if not note_path.exists():
+                    note_path.write_text("# Note for Variant Generation\n# Add guidance here to help the variant generator avoid mistakes.\n# This note will be included in the variant generation prompt.\n\n", encoding='utf-8')
+
                 # Template generated - ask user what to do next
                 console.print(f"[green]✓ Master template validated successfully![/green]")
                 console.print()
@@ -385,8 +390,6 @@ class BusinessTypeSetup:
                         elif selected == 6:
                             # Leave note for variants - edit noteForVariants.txt
                             note_path = master_dir / "noteForVariants.txt"
-                            if not note_path.exists():
-                                note_path.write_text("# Note for Variant Generation\n# Add guidance here to help the variant generator avoid mistakes.\n# This note will be included in the variant generation prompt.\n\n", encoding='utf-8')
                             nano_path = r"C:\Program Files\Git\usr\bin\nano.exe"
                             subprocess.Popen(
                                 ["cmd", "/k", nano_path, str(note_path)],
