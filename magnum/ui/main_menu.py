@@ -2553,12 +2553,10 @@ class MainMenu:
             elif key == 'enter':
                 self.handle_input(str(selected + 1))
             elif key in ('1', '2', '3', '4', '5', '6', '7', '8', '9'):
-                # Direct execute on number key press
-                self.handle_input(key)
+                # Select option; require Enter to execute
                 selected = int(key) - 1
             elif key == '0':
-                # Use 0 as shortcut for option 10
-                self.handle_input('10')
+                # Use 0 as shortcut for option 10 (select only)
                 selected = 9
 
         self._cleanup_spawned_processes()

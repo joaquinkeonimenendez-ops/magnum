@@ -7,7 +7,7 @@ from typing import Optional, List
 from pathlib import Path
 
 from rich.console import Console
-from rich.prompt import Prompt
+from rich.prompt import Prompt, Confirm
 from rich.panel import Panel
 from rich.table import Table
 from rich import box
@@ -227,6 +227,9 @@ class SalesMode:
 
     def _handle_sold(self):
         """Handle marking lead as sold."""
+        if not Confirm.ask("Are you sure you want to mark lead as SOLD?", default=False):
+            self.console.print("[dim]Cancelled.[/dim]")
+            return
         notes = Prompt.ask("Notes (optional)", default="")
         if self.status_manager.mark_sold(self.current_lead.id, notes or None):
             self.console.print("[yellow]Marked as SOLD![/yellow]")
@@ -319,6 +322,9 @@ class SalesMode:
 
     def _handle_rejected(self):
         """Handle marking lead as rejected."""
+        if not Confirm.ask("Are you sure you want to mark lead as REJECTED?", default=False):
+            self.console.print("[dim]Cancelled.[/dim]")
+            return
         notes = Prompt.ask("Notes (optional)", default="")
         if self.status_manager.mark_rejected(self.current_lead.id, notes or None):
             self.console.print("[red]Marked as REJECTED.[/red]")
@@ -327,6 +333,9 @@ class SalesMode:
 
     def _handle_later(self):
         """Handle moving to follow-up list."""
+        if not Confirm.ask("Are you sure you want to mark lead as FOLLOW-UP?", default=False):
+            self.console.print("[dim]Cancelled.[/dim]")
+            return
         notes = Prompt.ask("Notes (optional)", default="")
 
         if self.status_manager.mark_follow_up(self.current_lead.id, notes or None):
@@ -363,12 +372,18 @@ class SalesMode:
 
         if will_auto_reject:
             self.console.print(f"[red]This will AUTO-REJECT (ignored {current_count + 1} times)[/red]")
+            if not Confirm.ask("Are you sure you want to mark lead as IGNORED and AUTO-REJECT?", default=False):
+                self.console.print("[dim]Cancelled.[/dim]")
+                return
             notes = Prompt.ask("Notes (optional)", default="")
             reject_notes = f"Auto rejected - {notes}" if notes else "Auto rejected"
             self.lead_repo.mark_ignored(self.current_lead.id, notes or None)
             self.lead_repo.auto_reject(self.current_lead.id, reject_notes)
             self.console.print(f"[red]Auto-REJECTED.[/red]")
         else:
+            if not Confirm.ask("Are you sure you want to mark lead as IGNORED?", default=False):
+                self.console.print("[dim]Cancelled.[/dim]")
+                return
             notes = Prompt.ask("Notes (optional)", default="")
             new_count, _ = self.lead_repo.mark_ignored(self.current_lead.id, notes or None)
             remaining = self.auto_reject_ignore_count - new_count
@@ -1456,18 +1471,27 @@ class FollowUpMode:
 
     def _handle_sold(self):
         """Mark lead as sold."""
+        if not Confirm.ask("Are you sure you want to mark lead as SOLD?", default=False):
+            self.console.print("[dim]Cancelled.[/dim]")
+            return
         notes = Prompt.ask("Notes (optional)", default="")
         if self.status_manager.mark_sold(self.current_lead.id, notes or None):
             self.console.print("[green]Marked as SOLD![/green]")
 
     def _handle_rejected(self):
         """Mark lead as rejected."""
+        if not Confirm.ask("Are you sure you want to mark lead as REJECTED?", default=False):
+            self.console.print("[dim]Cancelled.[/dim]")
+            return
         notes = Prompt.ask("Notes (optional)", default="")
         if self.status_manager.mark_rejected(self.current_lead.id, notes or None):
             self.console.print("[red]Marked as REJECTED.[/red]")
 
     def _handle_ignored(self):
         """Mark lead as ignored."""
+        if not Confirm.ask("Are you sure you want to mark lead as IGNORED?", default=False):
+            self.console.print("[dim]Cancelled.[/dim]")
+            return
         notes = Prompt.ask("Notes (optional)", default="")
         self.lead_repo.mark_ignored(self.current_lead.id, notes or None)
         self.console.print("[grey62]Marked as IGNORED.[/grey62]")
