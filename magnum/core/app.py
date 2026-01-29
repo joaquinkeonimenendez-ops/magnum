@@ -157,26 +157,35 @@ class Application:
 
         # Wait for webhook secret in output (with timeout)
         webhook_secret = None
+        secret_found = threading.Event()
         start_time = time.time()
         timeout = 15  # seconds
 
         def read_output():
             nonlocal webhook_secret
-            for line in iter(self._stripe_listen_process.stdout.readline, ''):
-                # Look for the webhook secret line
-                match = re.search(r'whsec_[a-zA-Z0-9]+', line)
-                if match:
-                    webhook_secret = match.group(0)
-                    break
-                # Check for ready message
-                if 'Ready!' in line:
-                    break
-                if time.time() - start_time > timeout:
-                    break
+            try:
+                for line in iter(self._stripe_listen_process.stdout.readline, ''):
+                    if not line:
+                        break
+                    # Look for the webhook secret line (before we have it)
+                    if not secret_found.is_set():
+                        match = re.search(r'whsec_[a-zA-Z0-9]+', line)
+                        if match:
+                            webhook_secret = match.group(0)
+                            secret_found.set()
+                        # Check for ready message
+                        elif 'Ready!' in line:
+                            secret_found.set()
+                    # Keep reading to drain the pipe buffer (prevents CLI from blocking)
+            except Exception:
+                pass  # Process terminated
 
+        # Start reader thread - runs for lifetime of process to drain stdout
         reader_thread = threading.Thread(target=read_output, daemon=True)
         reader_thread.start()
-        reader_thread.join(timeout=timeout)
+
+        # Wait for secret with timeout
+        secret_found.wait(timeout=timeout)
 
         if webhook_secret:
             self.console.print(f"[green]Stripe CLI started[/green] [dim](webhook secret: {webhook_secret[:20]}...)[/dim]")
@@ -202,10 +211,10 @@ class Application:
         """Initialize Stripe payment client and webhook server if configured."""
         try:
             stripe_config = self.config.get('stripe', {})
-            api_key = stripe_config.get('api_key')
+            api_key = stripe_config.get('api_key') or self.config.get('stripe_api_key')
             webhook_port = stripe_config.get('webhook_port', 5050)
 
-            if not api_key or api_key == 'sk_test_your_stripe_api_key_here':
+            if not api_key or api_key in ('sk_test_your_stripe_api_key_here', 'sk_test_your_key_here'):
                 logger.info("Stripe not configured - payment features disabled")
                 return
 
@@ -381,6 +390,7 @@ class Application:
 
         # Launch sales mode
         discord_config = self.config.get('discord') or {}
+        discord_webhook_url = discord_config.get('webhook_url') or self.config.get('discord_webhook_url')
         sales_mode = SalesMode(
             self.db,
             bt,
@@ -389,7 +399,7 @@ class Application:
             hosting_service=self.hosting_service,
             builder=builder,
             variant_generator=self.variant_generator,
-            discord_webhook_url=discord_config.get('webhook_url'),
+            discord_webhook_url=discord_webhook_url,
             config=self.config
         )
         sales_mode.run()
@@ -399,7 +409,9 @@ class Application:
         follow_up_mode = FollowUpMode(
             self.db,
             self.current_business_type,
-            hosting_service=self.hosting_service
+            hosting_service=self.hosting_service,
+            discord_webhook_url=self.config.get('discord_webhook_url'),
+            config=self.config
         )
         follow_up_mode.run()
 
@@ -600,9 +612,6 @@ class Application:
         import shutil
 
         try:
-            # Kill any orphan Claude processes from previous session
-            self._kill_orphan_claude_processes()
-
             # Start hosting server
             self.hosting_service.ensure_running()
 

@@ -14,9 +14,136 @@ import signal
 import sys
 import os
 import shutil
+import logging
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
+
+
+# Debug logging for HTML structure changes
+debug_logger = None
+debug_logging_active = False
+debug_log_lock = threading.Lock()
+anomaly_halt_triggered = False
+anomaly_halt_lock = threading.Lock()
+
+
+def setup_debug_logger():
+    """Set up file-based debug logger for HTML structure issues"""
+    global debug_logger
+    if debug_logger is not None:
+        return debug_logger
+
+    debug_logger = logging.getLogger("scraper_debug")
+    debug_logger.setLevel(logging.DEBUG)
+
+    # Create logs directory if it doesn't exist
+    os.makedirs("logs", exist_ok=True)
+
+    # File handler with timestamp in filename
+    log_filename = f"logs/scraper_debug_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
+    file_handler = logging.FileHandler(log_filename, encoding="utf-8")
+    file_handler.setLevel(logging.DEBUG)
+
+    # Detailed format for debug logs
+    formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
+    file_handler.setFormatter(formatter)
+
+    debug_logger.addHandler(file_handler)
+    debug_logger.propagate = False  # Don't print to console
+
+    return debug_logger
+
+
+def activate_debug_logging(worker_id: int, city: str, lead_count: int, total_count: int):
+    """Activate debug logging when 100% lead detection is detected"""
+    global debug_logging_active
+
+    with debug_log_lock:
+        if not debug_logging_active:
+            debug_logging_active = True
+            logger = setup_debug_logger()
+            logger.warning("=" * 80)
+            logger.warning("DEBUG LOGGING ACTIVATED - 100% LEAD DETECTION ANOMALY")
+            logger.warning(f"Worker {worker_id} in {city}: {lead_count}/{total_count} new listings are leads")
+            logger.warning("This may indicate HTML structure changes - logging listing HTML for diagnosis")
+            logger.warning("=" * 80)
+            print(f"\n[DEBUG] 100% lead detection anomaly! Debug logging activated - check logs/ folder")
+
+
+def log_listing_html(listing, worker_id: int, business_name: str, has_website: bool):
+    """Log the HTML structure of a listing for debugging"""
+    global debug_logger
+
+    if not debug_logging_active or debug_logger is None:
+        return
+
+    try:
+        # Get outer HTML of the listing
+        outer_html = listing.evaluate("el => el.outerHTML")
+
+        # Log a truncated version (first 2000 chars) to avoid huge logs
+        truncated_html = outer_html[:2000] + "..." if len(outer_html) > 2000 else outer_html
+
+        debug_logger.debug("-" * 60)
+        debug_logger.debug(f"Worker {worker_id} | Business: {business_name} | Has Website: {has_website}")
+        debug_logger.debug(f"HTML Structure:\n{truncated_html}")
+
+        # Also log specific selector checks
+        website_selectors = [
+            'a[data-value="Website"]',
+            'a[aria-label*="Website"]',
+            'a[href*="website"]',
+            'button[data-value="Website"]',
+        ]
+
+        selector_results = []
+        for selector in website_selectors:
+            try:
+                el = listing.query_selector(selector)
+                selector_results.append(f"  {selector}: {'FOUND' if el else 'NOT FOUND'}")
+            except:
+                selector_results.append(f"  {selector}: ERROR")
+
+        debug_logger.debug("Website selector checks:\n" + "\n".join(selector_results))
+
+    except Exception as e:
+        debug_logger.error(f"Error logging listing HTML: {e}")
+
+
+def halt_on_100pct_anomaly(page, worker_id: int, city: str, lead_count: int, total_count: int):
+    """Save a screenshot and halt when consecutive 100% lead ratio scrolls are detected."""
+    global anomaly_halt_triggered
+
+    with anomaly_halt_lock:
+        if anomaly_halt_triggered:
+            return
+        anomaly_halt_triggered = True
+
+    try:
+        os.makedirs("logs", exist_ok=True)
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        safe_city = re.sub(r"[^A-Za-z0-9_-]+", "_", city)
+        screenshot_path = os.path.join(
+            "logs",
+            f"scraper_100pct_anomaly_{safe_city}_W{worker_id}_{timestamp}.png",
+        )
+        page.screenshot(path=screenshot_path, full_page=True)
+        if debug_logger:
+            debug_logger.warning(f"Saved anomaly screenshot: {screenshot_path}")
+        print(f"\n[DEBUG] Saved anomaly screenshot: {screenshot_path}")
+    except Exception as e:
+        if debug_logger:
+            debug_logger.error(f"Failed to save anomaly screenshot: {e}")
+        print(f"\n[DEBUG] Failed to save anomaly screenshot: {e}")
+    finally:
+        if debug_logger:
+            debug_logger.warning(
+                "Halting scraper due to consecutive 100% lead ratio scrolls."
+            )
+        print("\n[DEBUG] Halting scraper due to consecutive 100% lead ratio scrolls.")
+        time.sleep(0.5)
+        os._exit(1)
 
 
 scraping_started = False  # Track if scraping has begun
@@ -55,6 +182,16 @@ def log(message: str):
     """Print timestamped log message"""
     timestamp = datetime.now().strftime("%H:%M:%S")
     print(f"[{timestamp}] {message}")
+
+
+class ProxyTunnelError(Exception):
+    """Raised when Playwright cannot establish a tunnel through the proxy."""
+
+
+def is_proxy_tunnel_failure(error: Exception) -> bool:
+    """Detect Playwright errors that indicate proxy tunnel issues."""
+    msg = str(error)
+    return "ERR_TUNNEL_CONNECTION_FAILED" in msg or "ERR_PROXY_CONNECTION_FAILED" in msg
 
 
 def load_proxies(filepath: str) -> list:
@@ -196,7 +333,7 @@ def reload_proxies():
 
 def test_single_proxy(proxy: dict, timeout: int = 10) -> tuple:
     """Test a single proxy by making a request. Returns (proxy, is_working, response_time)"""
-    test_url = "https://httpbin.org/ip"
+    test_url = "https://www.google.com/generate_204"
 
     try:
         proxies = {
@@ -213,7 +350,7 @@ def test_single_proxy(proxy: dict, timeout: int = 10) -> tuple:
         response = requests.get(test_url, proxies=proxies, timeout=timeout)
         response_time = time.time() - start_time
 
-        if response.status_code == 200:
+        if response.status_code == 204:
             return (proxy, True, response_time)
         else:
             return (proxy, False, 0)
@@ -671,7 +808,14 @@ def scrape_google_maps(business_type: str, city: str, worker_id: int = 1, shared
 
         # Navigate to Google Maps
         wlog("Navigating to Google Maps...")
-        page.goto("https://www.google.com/maps", wait_until="domcontentloaded")
+        try:
+            page.goto("https://www.google.com/maps?hl=en", wait_until="domcontentloaded")
+        except Exception as e:
+            if is_proxy_tunnel_failure(e):
+                wlog(f"ERROR: Proxy tunnel failure ({e})")
+                browser.close()
+                raise ProxyTunnelError(str(e))
+            raise
         wlog("Page loaded, waiting for full render...")
         time.sleep(5)
 
@@ -732,6 +876,10 @@ def scrape_google_maps(business_type: str, city: str, worker_id: int = 1, shared
         max_no_new_listings = 8  # Stop after 8 scrolls with no new listings loaded
         seen_listing_names = set()  # Track all listings we've processed
 
+        # Track lead ratio for anomaly detection
+        consecutive_100pct_scrolls = 0
+        min_listings_for_anomaly = 5  # Need at least 5 new listings to trigger
+
         while True:
             scroll_count += 1
 
@@ -744,6 +892,7 @@ def scrape_google_maps(business_type: str, city: str, worker_id: int = 1, shared
             # Process each listing
             new_leads_this_scroll = 0
             new_listings_this_scroll = 0
+            new_with_website_this_scroll = 0  # Track listings that have websites
 
             for listing in listings:
                 try:
@@ -763,7 +912,10 @@ def scrape_google_maps(business_type: str, city: str, worker_id: int = 1, shared
                     # Check if it has a website
                     website_button = listing.query_selector('a[data-value="Website"]')
                     if website_button:
-                        # Don't log skips to reduce noise with multiple workers
+                        new_with_website_this_scroll += 1
+                        # Log HTML if debug logging is active
+                        if debug_logging_active:
+                            log_listing_html(listing, worker_id, business_name, has_website=True)
                         continue
 
                     # Extract full data for leads without website
@@ -776,6 +928,10 @@ def scrape_google_maps(business_type: str, city: str, worker_id: int = 1, shared
 
                         wlog(f"  LEAD: {data['business_name']} | {data['phone']}")
 
+                        # Log HTML if debug logging is active
+                        if debug_logging_active:
+                            log_listing_html(listing, worker_id, business_name, has_website=False)
+
                         # Append to shared CSV file
                         if shared_filename:
                             append_to_csv(data, shared_filename)
@@ -784,6 +940,34 @@ def scrape_google_maps(business_type: str, city: str, worker_id: int = 1, shared
                     continue
 
             wlog(f"  +{new_listings_this_scroll} listings, +{new_leads_this_scroll} leads (total: {len(collected_leads)})")
+
+            # Check for 100% lead detection anomaly
+            if new_listings_this_scroll >= min_listings_for_anomaly:
+                if new_with_website_this_scroll == 0 and new_leads_this_scroll == new_listings_this_scroll:
+                    # 100% of new listings are leads - suspicious!
+                    consecutive_100pct_scrolls += 1
+
+                    if consecutive_100pct_scrolls >= 2:
+                        # Two consecutive scrolls with 100% leads - activate debug logging
+                        activate_debug_logging(worker_id, city, new_leads_this_scroll, new_listings_this_scroll)
+
+                        # Log a sample of current listings for diagnosis
+                        if debug_logging_active:
+                            debug_logger.info(f"Logging {min(5, len(listings))} sample listings from current scroll:")
+                            for sample_listing in listings[:5]:
+                                try:
+                                    sample_name_el = sample_listing.query_selector(".qBF1Pd.fontHeadlineSmall")
+                                    sample_name = sample_name_el.inner_text().strip() if sample_name_el else "UNKNOWN"
+                                    sample_website = sample_listing.query_selector('a[data-value="Website"]')
+                                    log_listing_html(sample_listing, worker_id, sample_name, has_website=bool(sample_website))
+                                except:
+                                    pass
+                        halt_on_100pct_anomaly(
+                            page, worker_id, city, new_leads_this_scroll, new_listings_this_scroll
+                        )
+                else:
+                    # Reset counter if we find listings with websites
+                    consecutive_100pct_scrolls = 0
 
             # Check if we got new listings (not just leads)
             if new_listings_this_scroll == 0:
@@ -819,6 +1003,18 @@ def scrape_google_maps(business_type: str, city: str, worker_id: int = 1, shared
 
         wlog("-" * 40)
         wlog(f"DONE! {len(collected_leads)} leads found for {city}")
+
+        # Log summary if debug logging is active
+        if debug_logging_active and debug_logger:
+            total_processed = len(seen_listing_names)
+            lead_ratio = (len(collected_leads) / total_processed * 100) if total_processed > 0 else 0
+            debug_logger.info("=" * 60)
+            debug_logger.info(f"CITY COMPLETE: {city}")
+            debug_logger.info(f"  Total listings processed: {total_processed}")
+            debug_logger.info(f"  Leads found: {len(collected_leads)}")
+            debug_logger.info(f"  Lead ratio: {lead_ratio:.1f}%")
+            debug_logger.info(f"  Consecutive 100% scrolls at end: {consecutive_100pct_scrolls}")
+            debug_logger.info("=" * 60)
 
         wlog("Closing browser...")
         time.sleep(2)
@@ -896,6 +1092,7 @@ def worker_task(worker_id: int, business_type: str, city_queue: queue.Queue, sha
             if proxy:
                 proxies_tried_for_city += 1
 
+            proxy_tunnel_error = False
             # Try up to 3 times with this proxy
             for attempt in range(1, max_retries + 1):
                 # Check for pause before each attempt
@@ -912,6 +1109,10 @@ def worker_task(worker_id: int, business_type: str, city_queue: queue.Queue, sha
                     print(f"[W{worker_id}] Completed {city}: {leads_found} leads")
                     success = True
                     break  # Success, exit retry loop
+                except ProxyTunnelError as e:
+                    print(f"[W{worker_id}] PROXY TUNNEL ERROR in {city}: {e}")
+                    proxy_tunnel_error = True
+                    break
                 except Exception as e:
                     print(f"[W{worker_id}] ERROR in {city} (attempt {attempt}/{max_retries}): {e}")
                     if attempt < max_retries:
@@ -922,7 +1123,13 @@ def worker_task(worker_id: int, business_type: str, city_queue: queue.Queue, sha
             if not success:
                 if proxy:
                     mark_proxy_bad(proxy)
-                    proxies_blacklisted_for_city.append(proxy)  # Track for potential revival
+
+                    if proxy_tunnel_error:
+                        # Proxy tunnel error is clearly the proxy's fault, not the city's
+                        # Don't count this attempt against the city and don't track for revival
+                        proxies_tried_for_city -= 1
+                    else:
+                        proxies_blacklisted_for_city.append(proxy)  # Track for potential revival
 
                     # Check if this was the last proxy
                     if all_proxies_exhausted():

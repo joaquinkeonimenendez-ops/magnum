@@ -936,12 +936,16 @@ class FollowUpMode:
         db: DatabaseConnection,
         business_type: BusinessType,
         demo_service=None,
-        hosting_service=None
+        hosting_service=None,
+        discord_webhook_url: str = None,
+        config=None
     ):
         self.db = db
         self.business_type = business_type
         self.demo_service = demo_service
         self.hosting_service = hosting_service
+        self.discord_webhook_url = discord_webhook_url
+        self.config = config
         self.console = Console()
 
         self.lead_repo = LeadRepository(db, business_type.name)
@@ -1001,7 +1005,11 @@ class FollowUpMode:
         table.add_row("Address:", lead.address or "[dim]N/A[/dim]")
 
         if lead.demo_url:
-            table.add_row("Demo URL:", f"[link={lead.demo_url}]{lead.demo_url}[/link]")
+            # Transform localhost URL to live URL for display
+            display_url = lead.demo_url
+            if self.config and hasattr(self.config, 'transform_demo_url'):
+                display_url = self.config.transform_demo_url(lead.demo_url)
+            table.add_row("Demo URL:", f"[link={display_url}]{display_url}[/link]")
         else:
             table.add_row("Demo URL:", "[dim]N/A[/dim]")
 
@@ -1049,16 +1057,17 @@ class FollowUpMode:
         table.add_column("Action", width=15)
 
         shortcuts = [
-            ("1", "Open Demo", "white"),
-            ("2", "Open Google Maps Listing", "white"),
-            ("3", "Mark as Sold", "green"),
-            ("4", "Mark as Rejected", "red"),
-            ("5", "Mark as Ignored", "grey62"),
-            ("6", "Edit with Codex", "purple"),
-            ("7", "Edit with Claude", "purple"),
-            ("8", "Edit Variants", "purple"),
+            ("1", "Open Local Demo", "white"),
+            ("2", "Open Live Demo", "white"),
+            ("3", "Open Google Maps Listing", "white"),
+            ("4", "Mark as Sold", "green"),
+            ("5", "Mark as Rejected", "red"),
+            ("6", "Mark as Ignored", "grey62"),
+            ("7", "Edit with Codex", "purple"),
+            ("8", "Edit with Claude", "purple"),
             ("9", "Edit Contact Email", "purple"),
             ("10", "Sync with webserver", "bright_cyan"),
+            ("11", "Push lead info", "bright_cyan"),
         ]
 
         for i, (key, action, color) in enumerate(shortcuts):
@@ -1128,13 +1137,37 @@ class FollowUpMode:
             return input().strip().lower()
 
     def _handle_open_demo(self):
-        """Open demo URL in browser."""
+        """Open local (localhost) demo URL in browser."""
+        if not self.current_lead or not self.current_lead.demo_id:
+            self.console.print("[yellow]No demo available for this lead.[/yellow]")
+            return
+
+        demo = self.demo_repo.get_by_id(self.current_lead.demo_id)
+        if demo and demo.slug and self.hosting_service:
+            if self.hosting_service.ensure_running():
+                base_slug = demo.slug.replace('-backup', '')
+                url = self.hosting_service.get_demo_url(base_slug)
+                self.console.print(f"[cyan]Opening {url}[/cyan]")
+                self.hosting_service.open_demo(url)
+                return
+            self.console.print("[yellow]Local demo server is not running.[/yellow]")
+
+        if demo and demo.output_folder:
+            from pathlib import Path
+            demo_index = Path(demo.output_folder) / "index.html"
+            if demo_index.exists():
+                self.console.print(f"[cyan]Opening {demo_index}[/cyan]")
+                open_in_browser(demo_index.as_uri())
+
+    def _handle_open_live_demo(self):
+        """Open live (deployed) demo URL in browser."""
         if self.current_lead.demo_url:
-            self.console.print(f"[cyan]Opening {self.current_lead.demo_url}[/cyan]")
-            if self.hosting_service:
-                self.hosting_service.open_demo(self.current_lead.demo_url)
-            else:
-                open_in_browser(self.current_lead.demo_url)
+            url = self.current_lead.demo_url
+            # Transform localhost URL to live URL
+            if self.config and hasattr(self.config, 'transform_demo_url'):
+                url = self.config.transform_demo_url(url)
+            self.console.print(f"[cyan]Opening {url}[/cyan]")
+            open_in_browser(url)
         else:
             self.console.print("[yellow]No demo URL available for this lead.[/yellow]")
 
@@ -1233,6 +1266,10 @@ class FollowUpMode:
         """Sync output folder to Cloudflare Pages."""
         from ..deploy.cloudflare import CloudflareDeployer
 
+        if not self.config:
+            self.console.print("[yellow]Config not available.[/yellow]")
+            return
+
         if not self.config.cloudflare_project:
             self.console.print("[yellow]Cloudflare not configured. Go to main menu option [9].[/yellow]")
             return
@@ -1250,6 +1287,49 @@ class FollowUpMode:
             self.console.print(f"[dim]URL: {result.url}[/dim]")
         else:
             self.console.print(f"[red]Sync failed: {result.message}[/red]")
+
+    def _handle_push_to_discord(self):
+        """Push current lead info to Discord."""
+        if not self.discord_webhook_url:
+            self.console.print("[yellow]Discord webhook not configured.[/yellow]")
+            return
+
+        lead = self.current_lead
+
+        # Build embed
+        embed = {
+            "title": lead.business_name,
+            "color": 0x00ff00,  # Green
+            "fields": [
+                {"name": "Phone", "value": lead.phone or "N/A", "inline": True},
+                {"name": "City", "value": lead.city or "N/A", "inline": True},
+            ]
+        }
+
+        if lead.demo_url:
+            demo_url = lead.demo_url
+            # Transform localhost URL to live URL
+            if self.config and hasattr(self.config, 'transform_demo_url'):
+                demo_url = self.config.transform_demo_url(demo_url)
+            embed["fields"].append({"name": "Demo", "value": demo_url, "inline": False})
+
+        if lead.stripe_payment_link:
+            embed["fields"].append({"name": "Payment", "value": lead.stripe_payment_link, "inline": False})
+
+        try:
+            response = requests.post(
+                self.discord_webhook_url,
+                json={"embeds": [embed]},
+                timeout=5
+            )
+            if response.status_code == 204:
+                self.console.print("[green]Sent![/green]")
+            else:
+                self.console.print(f"[red]Error: {response.status_code}[/red]")
+        except Exception as e:
+            self.console.print(f"[red]Failed to send: {e}[/red]")
+
+        Prompt.ask("[dim]Press Enter to continue[/dim]")
 
     def _handle_edit_owner_email(self):
         """Edit the owner.txt file for this demo's contact form."""
@@ -1303,18 +1383,19 @@ class FollowUpMode:
         if not self.current_lead:
             return
 
-        # Actions: 1-10 (indices 0-9)
+        # Actions: 1-11 (indices 0-10)
         actions = [
             self._handle_open_demo,
+            self._handle_open_live_demo,
             self._handle_view_google_maps,
             self._handle_sold,
             self._handle_rejected,
             self._handle_ignored,
             self._handle_edit_with_codex,
             self._handle_edit_with_claude,
-            self._handle_edit_variants,
             self._handle_edit_owner_email,
             self._handle_sync_cloudflare,
+            self._handle_push_to_discord,
         ]
         if 0 <= self.selected_action < len(actions):
             actions[self.selected_action]()
@@ -1336,7 +1417,7 @@ class FollowUpMode:
             return True
 
         # Action selection with up/down
-        action_count = 10  # 1-10
+        action_count = 11  # 1-11
         if choice == 'up':
             self.selected_action = (self.selected_action - 1) % action_count
             return True
@@ -1351,7 +1432,7 @@ class FollowUpMode:
             return choice != 'escape'
 
         # Number keys select the action (don't execute)
-        key_to_action = {'1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7, '9': 8, '10': 9}
+        key_to_action = {'1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7, '9': 8, '10': 9, '11': 10}
         if choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True

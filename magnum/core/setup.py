@@ -157,6 +157,7 @@ class BusinessTypeSetup:
                         cwd=str(master_dir),
                         timeout=1800,  # 30 minutes for master template
                         input_text=prompt,
+                        context=f"{business_type}/_master",
                     )
                 finally:
                     # Stop timer
@@ -196,6 +197,9 @@ class BusinessTypeSetup:
                 (master_dir / "AGENTS.md").write_text(guidance_content, encoding='utf-8')
                 (master_dir / "CLAUDE.md").write_text(guidance_content, encoding='utf-8')
 
+                # Create owner.txt for contact form email routing
+                (master_dir / "owner.txt").write_text('joaquinkeonimenendez@gmail.com', encoding='utf-8')
+
                 # Template generated - ask user what to do next
                 console.print(f"[green]✓ Master template validated successfully![/green]")
                 console.print()
@@ -224,14 +228,16 @@ class BusinessTypeSetup:
                     console.clear()
 
                 options = [
-                    "View template in browser",
+                    "View raw template",
+                    "View populated template",
                     "Regenerate - create a new template",
                     "Edit with Codex - make changes to template",
+                    "Edit with Claude - make changes to template",
                     "Edit prompt - modify the generation prompt",
                     "Delete template",
                     "Confirm - save and continue",
                 ]
-                selected = 5  # Default to Confirm
+                selected = 7  # Default to Confirm
                 menu_size = len(options)
 
                 while True:
@@ -266,11 +272,11 @@ class BusinessTypeSetup:
                         selected = (selected - 1) % menu_size
                     elif key == 'down':
                         selected = (selected + 1) % menu_size
-                    elif key in ('1', '2', '3', '4', '5', '6'):
+                    elif key in ('1', '2', '3', '4', '5', '6', '7', '8'):
                         selected = int(key) - 1
                     elif key == 'enter':
                         if selected == 0:
-                            # View template in browser
+                            # View raw template in browser
                             index_path = master_dir / "index.html"
                             if not index_path.exists():
                                 index_path = master_dir / "index.html.j2"
@@ -279,6 +285,56 @@ class BusinessTypeSetup:
                                 console.print("[dim]Opened template in browser.[/dim]")
                             continue
                         elif selected == 1:
+                            # View populated template with Keoni Design preview data
+                            from ..templates.renderer import TemplateRenderer
+                            from ..database.models import Lead, TemplateVariant
+
+                            # Import preview data
+                            try:
+                                from templates._preview_data.preview_data import get_preview_lead_data, ensure_placeholder_photos_exist
+                                ensure_placeholder_photos_exist()
+                                preview_data = get_preview_lead_data()
+                            except ImportError:
+                                console.print("[red]Preview data not found. Please check templates/_preview_data/[/red]")
+                                Prompt.ask("Press Enter to continue")
+                                continue
+
+                            # Create a temporary variant object pointing to master
+                            temp_variant = TemplateVariant(
+                                variant_name="_master",
+                                folder_path=f"{business_type}/_master",
+                            )
+
+                            # Render the template
+                            renderer = TemplateRenderer(self.templates_dir)
+
+                            # Create preview directory
+                            preview_root = self.templates_dir.parent / "output" / "_template_previews" / business_type / "_master"
+                            preview_root.mkdir(parents=True, exist_ok=True)
+
+                            # Render with preview data
+                            template_path = f"{temp_variant.folder_path}/index.html"
+                            template = renderer.env.get_template(template_path)
+                            html_content = template.render(**preview_data)
+
+                            preview_file = preview_root / "index.html"
+                            preview_file.write_text(html_content, encoding='utf-8')
+
+                            # Copy placeholder photos
+                            from templates._preview_data.preview_data import PHOTOS_DIR
+                            import shutil
+                            photos_dest = preview_root / "photos"
+                            if photos_dest.exists():
+                                shutil.rmtree(photos_dest)
+                            shutil.copytree(PHOTOS_DIR, photos_dest)
+
+                            # Create owner.txt for contact form
+                            (preview_root / "owner.txt").write_text('joaquinkeonimenendez@gmail.com', encoding='utf-8')
+
+                            open_in_browser(f"file://{preview_file}")
+                            console.print("[dim]Opened populated template preview (Keoni Design) in browser.[/dim]")
+                            continue
+                        elif selected == 2:
                             # Regenerate - delete and restart
                             if Confirm.ask("Delete existing template and regenerate?", default=False):
                                 for f in master_dir.iterdir():
@@ -289,20 +345,27 @@ class BusinessTypeSetup:
                                 # Recurse to regenerate
                                 return self.initialize_business_type(business_type, variant_count, console)
                             continue
-                        elif selected == 2:
+                        elif selected == 3:
                             # Edit with Codex - open headed agent in new window
                             subprocess.Popen(
-                                ["cmd", "/k", "codex", "--search"],
+                                ["cmd", "/k", "codex", "--yolo"],
                                 cwd=str(master_dir),
                                 creationflags=subprocess.CREATE_NEW_CONSOLE
                             )
                             console.print("[green]Opened Codex editor in new window[/green]")
                             console.print()
-                            Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
-                            console.print()
-                            # Loop back to view/confirm
                             continue
-                        elif selected == 3:
+                        elif selected == 4:
+                            # Edit with Claude - open headed agent in new window
+                            subprocess.Popen(
+                                ["cmd", "/k", "claude", "--dangerously-skip-permissions"],
+                                cwd=str(master_dir),
+                                creationflags=subprocess.CREATE_NEW_CONSOLE
+                            )
+                            console.print("[green]Opened Claude editor in new window[/green]")
+                            console.print()
+                            continue
+                        elif selected == 5:
                             # Edit prompt - open PROMPT.txt in nano (new window)
                             from ..agents.claude_runner import ensure_prompt_file, get_prompt_file_path
                             ensure_prompt_file(business_type, master_dir)
@@ -318,7 +381,7 @@ class BusinessTypeSetup:
                             console.print()
                             console.print("[dim]Use Regenerate to apply the new prompt.[/dim]")
                             continue
-                        elif selected == 4:
+                        elif selected == 6:
                             # Delete template
                             if Confirm.ask("Delete the master template?", default=False):
                                 for f in master_dir.iterdir():
@@ -327,7 +390,7 @@ class BusinessTypeSetup:
                                 console.print("[yellow]Template deleted.[/yellow]")
                                 return False
                             continue
-                        elif selected == 5:
+                        elif selected == 7:
                             # Confirm - save and continue
                             self.setup_repo.set_master_generated(business_type, str(master_dir))
                             console.print("[green]Template confirmed and saved![/green]")
@@ -336,29 +399,6 @@ class BusinessTypeSetup:
                 # No console - just create directory and return
                 logger.info(f"Master template directory created at {master_dir}")
                 return False
-
-        # Queue variant generation jobs if needed
-        # Check actual pending jobs in queue, not just the counter
-        pending_jobs = self.queue_repo.get_pending_count(business_type)
-        variant_repo = TemplateVariantRepository(self.db, business_type)
-        existing_variants = count_non_retired_variants(variant_repo)
-
-        print(f"[Setup] Checking variant queue: {existing_variants} existing, {pending_jobs} pending, need {variant_count}")
-
-        # Queue jobs if we don't have enough variants and no pending jobs
-        if existing_variants < variant_count and pending_jobs == 0:
-            if console:
-                console.print(f"[cyan]Queueing {variant_count} variants for generation...[/cyan]")
-
-            # Create variant jobs with simple naming
-            jobs = [(f"variant_{i+1}", 0) for i in range(variant_count)]
-            self.queue_repo.enqueue_batch(business_type, jobs)
-            self.setup_repo.set_variants_queued(business_type, variant_count)
-
-            if console:
-                console.print(f"[green]Queued {variant_count} variants for background generation[/green]")
-        elif pending_jobs > 0 and console:
-            console.print(f"[dim]{pending_jobs} variant jobs already in queue[/dim]")
 
         return True
 

@@ -60,6 +60,7 @@ def run_claude_agent(
             cmd=cmd,
             cwd=str(working_dir),
             timeout=timeout,
+            context=working_dir.name,
         )
 
         if result.returncode == 0:
@@ -194,13 +195,34 @@ PLACEHOLDER IMAGES - CRITICAL:
 - For EVERY image you add, use WebFetch to verify the URL actually returns an image (HTTP 200)
 - If WebFetch fails, TRY A DIFFERENT IMAGE URL and verify again - keep trying until you find one that works
 - If you cannot find a working image for a non-hero section after 3 attempts, DELETE THAT SECTION entirely
-- EXCEPTION: The hero background image is REQUIRED - keep trying until you find a working hero image
 - Common sources: Unsplash (https://images.unsplash.com/photo-[ID]?w=1200), Picsum (https://picsum.photos/1200/800)
 - DO NOT include any image URL unless verified with WebFetch
+
+HERO IMAGE - THIS IS MANDATORY:
+The hero background image is REQUIRED - keep trying until you find a working hero image. This is non-negotiable.
+
+The hero image MUST show {display_name} work. Not generic. Not abstract. Someone should look at ONLY the hero image and immediately think "this is a {display_name} website".
+
+GOOD hero images for {display_name}:
+- A {display_name} actively doing their job
+- {display_name} tools and equipment in use
+- Completed {display_name} projects/work
+- Close-up of {display_name}-specific materials or fixtures
+
+BAD hero images (DO NOT USE):
+- Handshakes, office buildings, people in suits
+- Random smiling people, abstract patterns
+- Generic "business" or "professional" stock photos
+- Anything where you can't tell it's {display_name}-related
+
+Search Unsplash with specific terms: "{display_name}", "{display_name} work", "{display_name} tools", "{display_name} repair"
+If you can't find a clearly relevant image after 5 tries, use a solid color gradient instead of a wrong image.
+
+OTHER VISUAL DESIGN:
 - Modern, clean aesthetic with plenty of whitespace
 - Eye-catching call-to-action buttons
 - Professional color scheme that conveys trust and expertise
-- The BUSINESS NAME ({{ business_name }}) should be the prominent, large headline text in the hero section - this is what catches the eye first
+- The BUSINESS NAME ({{{{ business_name }}}}) should be the prominent, large headline text in the hero section - this is what catches the eye first
 - NO LOGO ICONS in the navbar - just use the business name as text. Generated logo icons look generic and unprofessional. Text-only navbar is cleaner.
 
 REQUIRED SECTIONS (use these exact IDs):
@@ -209,11 +231,55 @@ REQUIRED SECTIONS (use these exact IDs):
 - id="about" - About section, ideally with an image
 - id="contact" - Contact information section (if you include a form, see requirements below)
 
+DO NOT OBSTRUCT THE HERO BACKGROUND IMAGE:
+- NEVER add a solid background or background-color to #hero - this completely blocks the image
+- NEVER add opacity to .hero-bg img - the image must remain at full opacity
+- Keep .hero-overlay opacity reasonable (max 0.7-0.8) so the background image shows through
+- The overlay is for text readability, not for hiding the image
+
 WORKING CONTACT FORM - IF YOU INCLUDE A CONTACT FORM:
-If you decide to include a contact form, it MUST actually work:
+If you decide to include a contact form, it MUST actually work. Follow these steps exactly:
+
 1. Read the file "../../_shared/contact-form-handler.js" (relative to this directory)
 2. Copy the ENTIRE JavaScript code and paste it inside a <script> tag before </body> - do NOT use <script src="...">, the code must be INLINE in index.html
-3. Form fields must use name="name", name="email", name="phone", name="service", name="message" attributes
+
+REQUIRED FORM STRUCTURE:
+The form element MUST have these attributes:
+- id="contactForm" (required - the JS looks for this ID)
+- data-api-url="https://magnum-email-api.joaquinkeonimenendez.workers.dev" (required - the email API endpoint)
+- data-business-name="{{{{ business_name }}}}" (optional - defaults to page title)
+
+REQUIRED FORM FIELDS (use these exact name attributes):
+- name="name" (customer's name) - REQUIRED
+- name="email" (customer's email) - REQUIRED
+- name="message" (customer's message) - REQUIRED
+- name="phone" (customer's phone) - optional
+- name="service" (service type dropdown/select) - optional
+
+FORM STATUS ELEMENT:
+Add an element with id="formStatus" somewhere near the form to show success/error messages:
+<div id="formStatus" class="form-status"></div>
+
+Add CSS for the status element:
+.form-status {{ display: none; padding: 1rem; border-radius: 8px; margin-top: 1rem; }}
+.form-status.success {{ display: block; background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }}
+.form-status.error {{ display: block; background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }}
+
+EXAMPLE FORM STRUCTURE:
+<form id="contactForm" data-api-url="https://magnum-email-api.joaquinkeonimenendez.workers.dev" data-business-name="{{{{ business_name }}}}">
+    <input type="text" name="name" placeholder="Your Name" required>
+    <input type="email" name="email" placeholder="Your Email" required>
+    <input type="tel" name="phone" placeholder="Your Phone">
+    <select name="service">
+        <option value="">Select a Service</option>
+        <option value="Emergency Repair">Emergency Repair</option>
+        <option value="Installation">Installation</option>
+        <option value="Maintenance">Maintenance</option>
+    </select>
+    <textarea name="message" placeholder="How can we help?" required></textarea>
+    <button type="submit">Send Message</button>
+</form>
+<div id="formStatus" class="form-status"></div>
 
 AVAILABLE Jinja2 template variables (use EXACTLY as shown):
 
@@ -235,7 +301,7 @@ Optional variables from Google Maps enrichment:
 - {{{{ categories }}}} - List of business categories (e.g., ["Plumber", "Emergency Service"])
 - {{{{ hours }}}} - Business hours dict (e.g., {{"Monday": "8AM-5PM", "Tuesday": "8AM-5PM", ...}})
 - {{{{ is_24_7 }}}} - Boolean, true if business operates 24/7 (based on scraped hours showing "Open 24 hours" every day)
-- {{{{ photos }}}} - List of up to 6 photo objects, each with 'local_path' attribute (real business photos from Google Maps)
+- {{{{ photos }}}} - List of up to 6 photo objects (recommended), each with 'local_path' attribute (real business photos from Google Maps)
 - {{{{ has_photos }}}} - Boolean, true if photos are available
 - {{{{ reviews }}}} - List of exactly 3 real customer review objects from Google Maps, each with:
   - 'name' - Reviewer's name (string)
@@ -354,7 +420,7 @@ These are available but not required:
 - `{{{{ categories }}}}` - List of business categories
 - `{{{{ hours }}}}` - Business hours dict (e.g., `{{"Monday": "8AM-5PM"}}`)
 - `{{{{ is_24_7 }}}}` - Boolean, true if business operates 24/7 (based on scraped hours)
-- `{{{{ photos }}}}` - List of up to 6 photo objects with `local_path` attribute
+- `{{{{ photos }}}}` - List of up to 6 photo objects (recommended), each with `local_path` attribute
 - `{{{{ has_photos }}}}` - Boolean, true if photos available
 - `{{{{ reviews }}}}` - List of 3 real customer review objects, each with:
   - `name` - Reviewer's name
@@ -645,11 +711,33 @@ These section IDs MUST remain:
 - id="contact"
 
 WORKING CONTACT FORM - IF THE TEMPLATE HAS A CONTACT FORM:
-If the template includes a contact form, it MUST work:
+If the template includes a contact form, it MUST work. Follow these steps exactly:
+
 1. Read the file "../../_shared/contact-form-handler.js" (relative to this directory)
 2. Copy the ENTIRE JavaScript code and paste it inside a <script> tag before </body> - do NOT use <script src="...">, the code must be INLINE in index.html
-3. Form fields must use name="name", name="email", name="phone", name="service", name="message" attributes
-4. If the template already has form JavaScript, REPLACE it with the code from that file.
+3. If the template already has form JavaScript, REPLACE it entirely with the code from that file.
+
+REQUIRED FORM STRUCTURE:
+The form element MUST have these attributes:
+- id="contactForm" (required - the JS looks for this ID)
+- data-api-url="https://magnum-email-api.joaquinkeonimenendez.workers.dev" (required - the email API endpoint)
+- data-business-name="{{{{ business_name }}}}" (optional - defaults to page title)
+
+REQUIRED FORM FIELDS (use these exact name attributes):
+- name="name" (customer's name) - REQUIRED
+- name="email" (customer's email) - REQUIRED
+- name="message" (customer's message) - REQUIRED
+- name="phone" (customer's phone) - optional
+- name="service" (service type dropdown/select) - optional
+
+FORM STATUS ELEMENT:
+Add an element with id="formStatus" near the form for success/error messages:
+<div id="formStatus" class="form-status"></div>
+
+Add CSS for the status element:
+.form-status {{ display: none; padding: 1rem; border-radius: 8px; margin-top: 1rem; }}
+.form-status.success {{ display: block; background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }}
+.form-status.error {{ display: block; background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }}
 
 OPTIONAL JINJA2 VARIABLES YOU MAY USE:
 These are available if you want to add sections or enhance existing ones:
@@ -663,7 +751,7 @@ These are available if you want to add sections or enhance existing ones:
 - {{{{ categories }}}} - List of business categories
 - {{{{ hours }}}} - Business hours dict (e.g., {{"Monday": "8AM-5PM"}})
 - {{{{ is_24_7 }}}} - Boolean, true if business operates 24/7 (based on scraped hours)
-- {{{{ photos }}}} - List of photo objects with 'local_path' attribute
+- {{{{ photos }}}} - List of up to 6 photo objects (recommended), each with 'local_path' attribute
 - {{{{ has_photos }}}} - Boolean, true if photos available
 - {{{{ reviews }}}} - List of 3 real customer review objects from Google Maps, each with:
   - 'name' - Reviewer's name (string)
@@ -736,6 +824,7 @@ Do NOT just describe changes you "would make" - actually make them.
         cwd=str(variant_dir),
         timeout=1500,  # 25 minutes
         input_text=prompt,
+        context=f"{business_type}/{variant_name}",
     )
 
     if result.returncode == 0:
@@ -752,6 +841,9 @@ Do NOT just describe changes you "would make" - actually make them.
             guidance_content = get_agents_md_content(business_type)
             (variant_dir / "AGENTS.md").write_text(guidance_content, encoding='utf-8')
             (variant_dir / "CLAUDE.md").write_text(guidance_content, encoding='utf-8')
+
+            # Create owner.txt for contact form email routing
+            (variant_dir / "owner.txt").write_text('joaquinkeonimenendez@gmail.com', encoding='utf-8')
 
             logger.info(f"Variant {variant_name} generated successfully")
             return True, variant_dir, "Variant generated and validated"

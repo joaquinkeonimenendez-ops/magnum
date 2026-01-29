@@ -463,17 +463,19 @@ class MainMenu:
         index_exists = (master_dir / "index.html").exists() or (master_dir / "index.html.j2").exists()
 
         if not index_exists:
-            # No template exists, trigger creation
+            # No template exists, ask user if they want to create one
+            self.console.print("[yellow]No master template found.[/yellow]")
+            self.console.print()
             if self.setup_manager:
-                self.console.print("[yellow]No master template found. Creating one...[/yellow]")
-                self.console.print()
-                success = self.setup_manager.initialize_business_type(
-                    business_type=bt.name,
-                    console=self.console,
-                )
-                if not success:
-                    self.console.print("[red]Template generation incomplete.[/red]")
-                Prompt.ask("Press Enter to continue")
+                if Confirm.ask("Would you like to create a master template?", default=True):
+                    self.console.print()
+                    success = self.setup_manager.initialize_business_type(
+                        business_type=bt.name,
+                        console=self.console,
+                    )
+                    if not success:
+                        self.console.print("[red]Template generation incomplete.[/red]")
+                    Prompt.ask("Press Enter to continue")
             else:
                 self.console.print("[yellow]Setup manager not configured.[/yellow]")
                 Prompt.ask("Press Enter to continue")
@@ -481,7 +483,8 @@ class MainMenu:
 
         # Template exists, show options menu
         options = [
-            "View template in browser",
+            "View raw template",
+            "View populated template",
             "Regenerate - create a new template",
             "Edit with Codex - make changes to template",
             "Edit with Claude - make changes to template",
@@ -489,7 +492,7 @@ class MainMenu:
             "Delete template",
             "Confirm - save and continue",
         ]
-        selected = 6  # Default to Confirm
+        selected = 7  # Default to Confirm
         menu_size = len(options)
 
         while True:
@@ -525,11 +528,11 @@ class MainMenu:
                 selected = (selected - 1) % menu_size
             elif key == 'down':
                 selected = (selected + 1) % menu_size
-            elif key in ('1', '2', '3', '4', '5', '6', '7'):
+            elif key in ('1', '2', '3', '4', '5', '6', '7', '8'):
                 selected = int(key) - 1
             elif key == 'enter':
                 if selected == 0:
-                    # View template in browser
+                    # View raw template in browser
                     index_path = master_dir / "index.html"
                     if not index_path.exists():
                         index_path = master_dir / "index.html.j2"
@@ -538,6 +541,55 @@ class MainMenu:
                         self.console.print("[dim]Opened template in browser.[/dim]")
                     continue
                 elif selected == 1:
+                    # View populated template with Keoni Design preview data
+                    from ..templates.renderer import TemplateRenderer
+                    from ..database.models import TemplateVariant
+                    import shutil
+
+                    # Import preview data
+                    try:
+                        from templates._preview_data.preview_data import get_preview_lead_data, ensure_placeholder_photos_exist, PHOTOS_DIR
+                        ensure_placeholder_photos_exist()
+                        preview_data = get_preview_lead_data()
+                    except ImportError:
+                        self.console.print("[red]Preview data not found. Please check templates/_preview_data/[/red]")
+                        Prompt.ask("Press Enter to continue")
+                        continue
+
+                    # Create a temporary variant object pointing to master
+                    temp_variant = TemplateVariant(
+                        variant_name="_master",
+                        folder_path=f"{bt.name}/_master",
+                    )
+
+                    # Render the template
+                    renderer = TemplateRenderer(self.config.templates_dir)
+
+                    # Create preview directory
+                    preview_root = self.config.demos_dir / "_template_previews" / bt.name / "_master"
+                    preview_root.mkdir(parents=True, exist_ok=True)
+
+                    # Render with preview data
+                    template_path = f"{temp_variant.folder_path}/index.html"
+                    template = renderer.env.get_template(template_path)
+                    html_content = template.render(**preview_data)
+
+                    preview_file = preview_root / "index.html"
+                    preview_file.write_text(html_content, encoding='utf-8')
+
+                    # Copy placeholder photos
+                    photos_dest = preview_root / "photos"
+                    if photos_dest.exists():
+                        shutil.rmtree(photos_dest)
+                    shutil.copytree(PHOTOS_DIR, photos_dest)
+
+                    # Create owner.txt for contact form
+                    (preview_root / "owner.txt").write_text('joaquinkeonimenendez@gmail.com', encoding='utf-8')
+
+                    open_in_browser(f"file://{preview_file}")
+                    self.console.print("[dim]Opened populated template preview (Keoni Design) in browser.[/dim]")
+                    continue
+                elif selected == 2:
                     # Regenerate - delete and recreate
                     if Confirm.ask("Delete existing template and regenerate?", default=False):
                         for f in master_dir.iterdir():
@@ -560,17 +612,17 @@ class MainMenu:
                             )
                         return
                     continue
-                elif selected == 2:
+                elif selected == 3:
                     # Edit with Codex
                     if os.name == 'nt':
                         proc = subprocess.Popen(
-                            ["cmd", "/k", "codex", "--search"],
+                            ["cmd", "/k", "codex", "--yolo"],
                             cwd=str(master_dir),
                             creationflags=subprocess.CREATE_NEW_CONSOLE
                         )
                     else:
                         proc = subprocess.Popen(
-                            ["codex", "--search"],
+                            ["codex", "--yolo"],
                             cwd=str(master_dir),
                             start_new_session=True
                         )
@@ -578,7 +630,7 @@ class MainMenu:
                     self.console.print("[green]Opened Codex editor in new window[/green]")
                     self.console.print()
                     continue
-                elif selected == 3:
+                elif selected == 4:
                     # Edit with Claude
                     if os.name == 'nt':
                         proc = subprocess.Popen(
@@ -596,7 +648,7 @@ class MainMenu:
                     self.console.print("[green]Opened Claude editor in new window[/green]")
                     self.console.print()
                     continue
-                elif selected == 4:
+                elif selected == 5:
                     # Edit prompt - open PROMPT.txt in nano (new window)
                     from ..agents.claude_runner import ensure_prompt_file, get_prompt_file_path
                     ensure_prompt_file(bt.name, master_dir)
@@ -612,7 +664,7 @@ class MainMenu:
                     self.console.print()
                     self.console.print("[dim]Use Regenerate to apply the new prompt.[/dim]")
                     continue
-                elif selected == 5:
+                elif selected == 6:
                     # Delete template
                     if Confirm.ask("Delete the master template?", default=False):
                         for f in master_dir.iterdir():
@@ -630,7 +682,7 @@ class MainMenu:
                         Prompt.ask("Press Enter to continue")
                         return
                     continue
-                elif selected == 6:
+                elif selected == 7:
                     # Confirm - save template
                     from ..database.repository import SetupStatusRepository, VariantGenerationQueueRepository, TemplateVariantRepository
 
@@ -1116,6 +1168,7 @@ class MainMenu:
         import shutil
 
         current_index = variant_index
+        selected = 0
 
         while True:
             variant = variants[current_index]
@@ -1132,8 +1185,8 @@ class MainMenu:
                 preview_label = f"{preview_lead.business_name} ({preview_lead.city or 'N/A'})"
 
             options = [
-                "View variant in browser",
-                "View populated template",
+                "View raw variant",
+                "View populated variant",
                 "Change preview lead",
                 "Edit with Codex",
                 "Edit with Claude",
@@ -1142,7 +1195,6 @@ class MainMenu:
                 "Regenerate variant",
                 "Back",
             ]
-            selected = 0
             menu_size = len(options)
 
             while True:
@@ -1208,6 +1260,7 @@ class MainMenu:
 
                         enriched_repo = EnrichedDataRepository(self.db, business_type)
                         photo_repo = PhotoRepository(self.db, business_type)
+                        demo_repo = DemoRepository(self.db, business_type)
                         enriched = enriched_repo.get_by_lead(preview_lead.id)
                         photos = photo_repo.get_by_lead(preview_lead.id)
 
@@ -1216,6 +1269,31 @@ class MainMenu:
                         for photo in photos:
                             if photo.local_path and Path(photo.local_path).exists():
                                 valid_photos.append(photo)
+
+                        if not valid_photos:
+                            from ..database.models import Photo
+
+                            demo = demo_repo.get_primary_for_lead(preview_lead.id)
+                            if not demo:
+                                demo = demo_repo.get_backup_for_lead(preview_lead.id)
+
+                            demo_photos_dir = None
+                            if demo and demo.output_folder:
+                                demo_photos_dir = Path(demo.output_folder) / "photos"
+
+                            if demo_photos_dir and demo_photos_dir.exists():
+                                demo_photo_files = [
+                                    p for p in sorted(demo_photos_dir.iterdir())
+                                    if p.is_file() and p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")
+                                ]
+                                for i, photo_path in enumerate(demo_photo_files[:6]):
+                                    valid_photos.append(Photo(
+                                        lead_id=preview_lead.id,
+                                        photo_url='',
+                                        local_path=str(photo_path),
+                                        photo_type='general',
+                                        is_primary=(i == 0)
+                                    ))
 
                         # Always re-render from current template (no caching)
                         renderer = TemplateRenderer(self.config.templates_dir)
@@ -1830,7 +1908,7 @@ class MainMenu:
             total_photos = sum(len(list(d.glob("*.jpg"))) for d in photo_folders)
             if photo_folders or total_photos > 0:
                 self.console.print(f"\n[cyan]Source photos:[/cyan] {total_photos} photos in {len(photo_folders)} folders (temporary data)")
-                if Confirm.ask("Delete all source photos?", default=False):
+                if Confirm.ask("Delete all source photos?", default=True):
                     deleted_photos = 0
                     deleted_folders = 0
                     for folder in photo_folders:

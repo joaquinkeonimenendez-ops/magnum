@@ -82,9 +82,10 @@ class WebhookProcessor:
 
     def _handle_checkout_completed(self, event_data: Dict[str, Any]) -> None:
         """Handle checkout session completion."""
+        logger.info(f"Processing checkout_completed: lead_id={event_data.get('lead_id')}, customer_id={event_data.get('customer_id')}, business_type={self.business_type}")
         lead = self._get_lead_from_event(event_data)
         if not lead:
-            logger.warning(f"Could not find lead for checkout_completed event")
+            logger.warning(f"Could not find lead for checkout_completed event: lead_id={event_data.get('lead_id')}, customer_id={event_data.get('customer_id')}")
             return
 
         customer_id = event_data.get('customer_id')

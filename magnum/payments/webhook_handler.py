@@ -97,11 +97,13 @@ class StripeWebhookHandler:
         if not metadata.get('lead_id') and session.get('payment_link'):
             try:
                 payment_link = stripe.PaymentLink.retrieve(session['payment_link'])
-                metadata = payment_link.get('metadata', {})
+                # Stripe objects need .metadata attribute access, not .get()
+                metadata = dict(payment_link.metadata) if payment_link.metadata else {}
+                logger.info(f"Retrieved metadata from payment link: {metadata}")
             except Exception as e:
                 logger.error(f"Failed to fetch payment link metadata: {e}")
 
-        logger.info(f"Checkout completed for customer {customer_id}, lead_id: {metadata.get('lead_id')}")
+        logger.info(f"Checkout completed for customer {customer_id}, lead_id: {metadata.get('lead_id')}, metadata: {metadata}")
 
         return {
             "status": "success",
