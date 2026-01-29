@@ -737,7 +737,8 @@ class MainMenu:
         # Show status and prompt based on state
         retired_str = f", {retired_count} retired" if retired_count > 0 else ""
 
-        if in_progress > 0 or workers_running:
+        has_queue_activity = (pending + in_progress) > 0
+        if in_progress > 0 or (workers_running and has_queue_activity):
             total_expected = variant_count + pending + in_progress
             self.console.print(f"[cyan]Generating variants... {in_progress} in progress, {pending} pending, {variant_count} complete{retired_str}[/cyan]")
             self.console.print()
