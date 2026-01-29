@@ -28,7 +28,8 @@ def on_sale(
     demo_repo: DemoRepository,
     lead_repo: LeadRepository,
     include_all_leads: bool = False,
-    customer_name: str = None
+    customer_name: str = None,
+    preserve_statuses: tuple = ("sold",),
 ):
     """
     Handle variant rotation when a lead is sold or a variant is retired.
@@ -90,16 +91,20 @@ def on_sale(
             except Exception as e:
                 logger.warning(f"Failed to rename folder {variant.variant_name}: {e}")
 
-    # 3. Delete primary demos for NON-SOLD leads (all unsold leads rotate together)
-    # IMPORTANT: Exclude sold leads - their demos should be preserved
-    logger.info("Deleting primary demos for non-sold leads (preserving sold demos)...")
+    # 3. Delete primary demos for NON-preserved leads (all unsold leads rotate together)
+    # IMPORTANT: Exclude preserved statuses - their demos should be preserved
+    logger.info(f"Deleting primary demos for non-preserved leads (preserving {preserve_statuses})...")
 
     # Get demos for non-sold leads only (join with leads table to check status)
-    demos_to_cleanup = db.fetchall(f"""
+    placeholders = ",".join("?" for _ in preserve_statuses)
+    demos_to_cleanup = db.fetchall(
+        f"""
         SELECT d.* FROM demos_{business_type} d
         JOIN leads_{business_type} l ON d.lead_id = l.id
-        WHERE d.demo_type = 'primary' AND l.status != 'sold'
-    """)
+        WHERE d.demo_type = 'primary' AND l.status NOT IN ({placeholders})
+        """,
+        preserve_statuses,
+    )
 
     # Delete index.html files (keep folders and backup.html)
     for row in demos_to_cleanup:

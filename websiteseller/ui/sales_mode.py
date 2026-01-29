@@ -145,8 +145,8 @@ class SalesMode:
             time.sleep(wait_interval)
             waited += wait_interval
 
-        # Buffer worker didn't finish - continue without demo, user can press [1] later
-        self.console.print("[dim]Demo still generating. Press [1] to open when ready.[/dim]")
+        # Buffer worker didn't finish - continue without demo, user can press [2] later
+        self.console.print("[dim]Demo still generating. Press [2] to open live demo when ready.[/dim]")
 
     def _display(self):
         """Display the current lead and controls."""
@@ -313,6 +313,27 @@ class SalesMode:
 
         if self.status_manager.mark_follow_up(self.current_lead.id, notes or None):
             self.console.print("[blue]Moved to follow-up list.[/blue]")
+
+            # Retire variant and rotate backups (same behavior as sold)
+            if self.builder and self.current_lead.demo_id:
+                try:
+                    self.console.print("[cyan]Processing variant rotation...[/cyan]")
+                    on_sale(
+                        db=self.db,
+                        business_type=self.business_type.name,
+                        lead=self.current_lead,
+                        builder=self.builder,
+                        variant_repo=self.variant_repo,
+                        demo_repo=self.demo_repo,
+                        lead_repo=self.lead_repo,
+                        preserve_statuses=("sold", "follow_up")
+                    )
+                    self.console.print("[green]Variant rotation complete![/green]")
+
+                    # Ensure we keep enough variants available
+                    self._ensure_minimum_variants()
+                except Exception as e:
+                    self.console.print(f"[red]Variant rotation failed: {e}[/red]")
         else:
             self.console.print("[red]Failed to update status.[/red]")
 
@@ -446,9 +467,46 @@ class SalesMode:
                 )
             self._spawned_processes.append(proc)
             self.console.print("[green]Codex launched in new terminal.[/green]")
-            self.console.print("[yellow]Remember: Press [13] to deploy when done editing![/yellow]")
+            self.console.print("[yellow]Remember: Press [14] to deploy when done editing![/yellow]")
         except Exception as e:
             self.console.print(f"[red]Failed to launch Codex: {e}[/red]")
+
+    def _handle_edit_with_claude(self):
+        """Spawn Claude CLI in the demo's directory."""
+        if not self.current_lead.demo_id:
+            self.console.print("[yellow]No demo available for this lead.[/yellow]")
+            return
+
+        demo = self.demo_repo.get_by_id(self.current_lead.demo_id)
+        if not demo or not demo.output_folder:
+            self.console.print("[yellow]Demo folder not found.[/yellow]")
+            return
+
+        demo_path = Path(demo.output_folder)
+        if not demo_path.exists():
+            self.console.print(f"[red]Demo folder does not exist: {demo_path}[/red]")
+            return
+
+        self.console.print(f"[cyan]Launching Claude in {demo_path}...[/cyan]")
+
+        try:
+            if os.name == 'nt':
+                proc = subprocess.Popen(
+                    ["cmd", "/k", "claude", "--dangerously-skip-permissions"],
+                    cwd=str(demo_path),
+                    creationflags=subprocess.CREATE_NEW_CONSOLE
+                )
+            else:
+                proc = subprocess.Popen(
+                    ["claude", "--dangerously-skip-permissions"],
+                    cwd=str(demo_path),
+                    start_new_session=True
+                )
+            self._spawned_processes.append(proc)
+            self.console.print("[green]Claude launched in new terminal.[/green]")
+            self.console.print("[yellow]Remember: Press [14] to deploy when done editing![/yellow]")
+        except Exception as e:
+            self.console.print(f"[red]Failed to launch Claude: {e}[/red]")
 
     def _handle_edit_variants(self):
         """Open the variant editor menu from sales mode."""
@@ -648,6 +706,8 @@ class SalesMode:
                     while time.time() - start_time < 0.35:
                         if msvcrt.kbhit():
                             key2 = msvcrt.getch()
+                            if key2 in (b'0', b'1', b'2', b'3', b'4'):
+                                return (key + key2).decode('utf-8', errors='ignore')
                             if key2.isdigit():
                                 return (key + key2).decode('utf-8', errors='ignore')
                             return key.decode('utf-8', errors='ignore')
@@ -697,7 +757,7 @@ class SalesMode:
     def _get_action_count(self) -> int:
         """Get the number of available actions based on current state."""
         if self.current_lead and self.current_lead.demo_url:
-            return 13  # O, N, G, S, R, I, L, P, A, E, T, V, D
+            return 14  # 1-14 actions when demo exists
         elif self.current_lead and not self.current_lead.demo_url:
             if self.current_position > 10:
                 return 2  # V, M (queued)
@@ -719,20 +779,21 @@ class SalesMode:
                 self.console.print("[green]Lead moved to queue position 1.[/green]")
             return
 
-        # Actions when demo exists: 1-13 (indices 0-12)
+        # Actions when demo exists: 1-14 (indices 0-13)
         actions = [
-            self._handle_open_demo,
             self._handle_open_local_demo,
+            self._handle_open_demo,
             self._handle_view_google_maps,
             self._handle_sold,
             self._handle_rejected,
             self._handle_ignored,
             self._handle_later,
-            self._handle_push_to_discord,
             self._handle_edit_with_codex,
-            self._handle_edit_owner_email,
+            self._handle_edit_with_claude,
             self._handle_edit_variants,
+            self._handle_edit_owner_email,
             self._handle_retire_variant,
+            self._handle_push_to_discord,
             self._handle_sync_cloudflare,
         ]
         if 0 <= self.selected_action < len(actions):
@@ -741,7 +802,7 @@ class SalesMode:
     def _handle_input(self) -> bool:
         """Handle user input. Returns False if user wants to exit."""
         self.console.print()
-        self.console.print("[dim]←/→ browse leads, ↑/↓ select action, 1-13 quick select (type 10-13 quickly), Enter confirm, Esc back[/dim] ", end="")
+        self.console.print("[dim]←/→ browse leads, ↑/↓ select action, 1-14 quick select (type 10-14 quickly), Enter confirm, Esc back[/dim] ", end="")
 
         # Poll for input while also checking for demo URL updates
         choice = self._get_keypress_with_refresh()
@@ -787,6 +848,7 @@ class SalesMode:
             '11': 10,
             '12': 11,
             '13': 12,
+            '14': 13,
         }
         if self.current_lead.demo_url and choice in key_to_action:
             self.selected_action = key_to_action[choice]
@@ -988,13 +1050,15 @@ class FollowUpMode:
 
         shortcuts = [
             ("1", "Open Demo", "white"),
-            ("2", "Google Maps Listing", "bright_yellow"),
-            ("3", "Sold", "green"),
-            ("4", "Rejected", "red"),
-            ("5", "Ignored", "grey62"),
-            ("6", "Agent CLI", "purple"),
-            ("7", "Change Email", "orange1"),
-            ("8", "Deploy to webserver", "bright_blue"),
+            ("2", "Open Google Maps Listing", "white"),
+            ("3", "Mark as Sold", "green"),
+            ("4", "Mark as Rejected", "red"),
+            ("5", "Mark as Ignored", "grey62"),
+            ("6", "Edit with Codex", "purple"),
+            ("7", "Edit with Claude", "purple"),
+            ("8", "Edit Variants", "purple"),
+            ("9", "Edit Contact Email", "purple"),
+            ("10", "Sync with webserver", "bright_cyan"),
         ]
 
         for i, (key, action, color) in enumerate(shortcuts):
@@ -1033,6 +1097,7 @@ class FollowUpMode:
         """Get a single keypress."""
         try:
             import msvcrt
+            import time
             key = msvcrt.getch()
             if key == b'\x1b':
                 return 'escape'
@@ -1049,6 +1114,15 @@ class FollowUpMode:
                 elif key2 == b'M':
                     return 'right'
                 return ''
+            if key.isdigit() and key == b'1':
+                start_time = time.time()
+                while time.time() - start_time < 0.35:
+                    if msvcrt.kbhit():
+                        key2 = msvcrt.getch()
+                        if key2.isdigit():
+                            return (key + key2).decode('utf-8', errors='ignore')
+                        return key.decode('utf-8', errors='ignore')
+                    time.sleep(0.01)
             return key.decode('utf-8', errors='ignore').lower()
         except ImportError:
             return input().strip().lower()
@@ -1114,9 +1188,46 @@ class FollowUpMode:
                 )
             self._spawned_processes.append(proc)
             self.console.print("[green]Codex launched in new terminal.[/green]")
-            self.console.print("[yellow]Remember: Press [8] to deploy when done editing![/yellow]")
+            self.console.print("[yellow]Remember: Press [10] to deploy when done editing![/yellow]")
         except Exception as e:
             self.console.print(f"[red]Failed to launch Codex: {e}[/red]")
+
+    def _handle_edit_with_claude(self):
+        """Spawn Claude CLI in the demo's directory."""
+        if not self.current_lead.demo_id:
+            self.console.print("[yellow]No demo available for this lead.[/yellow]")
+            return
+
+        demo = self.demo_repo.get_by_id(self.current_lead.demo_id)
+        if not demo or not demo.output_folder:
+            self.console.print("[yellow]Demo folder not found.[/yellow]")
+            return
+
+        demo_path = Path(demo.output_folder)
+        if not demo_path.exists():
+            self.console.print(f"[red]Demo folder does not exist: {demo_path}[/red]")
+            return
+
+        self.console.print(f"[cyan]Launching Claude in {demo_path}...[/cyan]")
+
+        try:
+            if os.name == 'nt':
+                proc = subprocess.Popen(
+                    ["cmd", "/k", "claude", "--dangerously-skip-permissions"],
+                    cwd=str(demo_path),
+                    creationflags=subprocess.CREATE_NEW_CONSOLE
+                )
+            else:
+                proc = subprocess.Popen(
+                    ["claude", "--dangerously-skip-permissions"],
+                    cwd=str(demo_path),
+                    start_new_session=True
+                )
+            self._spawned_processes.append(proc)
+            self.console.print("[green]Claude launched in new terminal.[/green]")
+            self.console.print("[yellow]Remember: Press [10] to deploy when done editing![/yellow]")
+        except Exception as e:
+            self.console.print(f"[red]Failed to launch Claude: {e}[/red]")
 
     def _handle_sync_cloudflare(self):
         """Sync output folder to Cloudflare Pages."""
@@ -1192,7 +1303,7 @@ class FollowUpMode:
         if not self.current_lead:
             return
 
-        # Actions: 1-8 (indices 0-7)
+        # Actions: 1-10 (indices 0-9)
         actions = [
             self._handle_open_demo,
             self._handle_view_google_maps,
@@ -1200,6 +1311,8 @@ class FollowUpMode:
             self._handle_rejected,
             self._handle_ignored,
             self._handle_edit_with_codex,
+            self._handle_edit_with_claude,
+            self._handle_edit_variants,
             self._handle_edit_owner_email,
             self._handle_sync_cloudflare,
         ]
@@ -1223,7 +1336,7 @@ class FollowUpMode:
             return True
 
         # Action selection with up/down
-        action_count = 8  # 1-8
+        action_count = 10  # 1-10
         if choice == 'up':
             self.selected_action = (self.selected_action - 1) % action_count
             return True
@@ -1238,7 +1351,7 @@ class FollowUpMode:
             return choice != 'escape'
 
         # Number keys select the action (don't execute)
-        key_to_action = {'1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7}
+        key_to_action = {'1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7, '9': 8, '10': 9}
         if choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True

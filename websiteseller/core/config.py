@@ -115,32 +115,16 @@ class Config:
         self._config['current_business_type'] = value
         self.save()
 
-    @property
-    def demo_url_override(self) -> Optional[str]:
-        """Get the demo URL override (custom domain)."""
-        return self._config.get('demo_url_override')
-
-    @demo_url_override.setter
-    def demo_url_override(self, value: Optional[str]) -> None:
-        """Set or clear the demo URL override."""
-        if value:
-            self._config['demo_url_override'] = value
-        elif 'demo_url_override' in self._config:
-            del self._config['demo_url_override']
-        self.save()
-
     def transform_demo_url(self, url: Optional[str]) -> Optional[str]:
-        """Transform a demo URL using the override if set."""
+        """Transform localhost demo URL to configured webserver URL when available."""
         if not url:
             return url
-        override = self.demo_url_override
-        if not override:
+        cf_project = self.cloudflare_project
+        if not cf_project:
             return url
-        # Replace localhost base with override
-        # e.g., http://localhost:8000/plumber/slug -> https://example.com/plumber/slug
         base = self.demo_base_url  # http://localhost:8000
         if url.startswith(base):
-            return override.rstrip('/') + url[len(base):]
+            return f"https://{cf_project}.pages.dev" + url[len(base):]
         return url
 
     @property

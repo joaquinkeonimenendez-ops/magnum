@@ -112,49 +112,26 @@ class MainMenu:
             master_dir = self.config.templates_dir / bt.name / "_master"
             master_exists = (master_dir / "index.html").exists()
 
-        template_option = "Edit master template" if master_exists else "Create master template"
+        template_option = "Manage master template"
 
-        # Show current URL override if set
-        url_override = self.config.demo_url_override
-        url_option = f"Update demo URL ({url_override})" if url_override else "Update demo URL (localhost)"
+        # Webserver deploy option (Cloudflare or other)
+        cf_option = "Deploy to webserver"
 
-        # Cloudflare deploy option
-        cf_project = self.config.cloudflare_project
-        if cf_project:
-            cf_option = f"Deploy to Cloudflare ({cf_project})"
-        else:
-            cf_option = "Deploy to Cloudflare (not configured)"
-
-        # Check if we have a current variant
-        variant_option = "Edit variants"
-        if bt:
-            from .components import get_current_variant_name
-            current_variant_name = get_current_variant_name(self.db, bt.name)
-            if current_variant_name:
-                variant_option = f"Edit variants (current: {current_variant_name})"
+        variant_option = "Manage variants"
 
         options = [
             "Start selling",
+            "Import leads",
             "View follow-ups",
             "View sold websites",
-            "Switch business type",
-            "Check for new leads",
             template_option,
             variant_option,
-            "Manage variant generation",
-            url_option,
             cf_option,
+            "Switch business type",
             "Clear data from business type",
         ]
         for i, opt in enumerate(options):
-            num = i + 1
-            # Show 0 for option 10, - for option 11
-            if num == 10:
-                key_label = "0"
-            elif num == 11:
-                key_label = "-"
-            else:
-                key_label = str(num)
+            key_label = str(i + 1)
 
             if i == selected:
                 table.add_row(f"[black on bright_cyan]\\[{key_label}][/black on bright_cyan]", f"[black on bright_cyan]{opt}[/black on bright_cyan]")
@@ -193,24 +170,20 @@ class MainMenu:
         if choice == '1':
             self._start_selling()
         elif choice == '2':
-            self._view_follow_ups()
-        elif choice == '3':
-            self._view_sold()
-        elif choice == '4':
-            self._switch_business_type()
-        elif choice == '5':
             self._check_imports()
-        elif choice == '6':
+        elif choice == '3':
+            self._view_follow_ups()
+        elif choice == '4':
+            self._view_sold()
+        elif choice == '5':
             self._edit_master_template()
-        elif choice == '7':
-            self._edit_current_variant_menu()
-        elif choice == '8':
+        elif choice == '6':
             self._manage_variants()
-        elif choice == '9':
-            self._update_demo_url()
-        elif choice == '10':
+        elif choice == '7':
             self._deploy_cloudflare()
-        elif choice == '11':
+        elif choice == '8':
+            self._switch_business_type()
+        elif choice == '9':
             self._clear_data()
 
     def _start_selling(self):
@@ -698,7 +671,7 @@ class MainMenu:
         master_dir = self.config.templates_dir / bt.name / "_master"
         master_exists = (master_dir / "index.html").exists()
 
-        # Check for incomplete variants (have index.html but no completed.txt)
+        # Check for incomplete variants (missing completed.txt or missing files on disk)
         # Exclude variants that are currently in the queue (pending or in_progress)
         from ..database.models import GenerationStatus
         templates_dir = self.config.templates_dir / bt.name
@@ -709,16 +682,36 @@ class MainMenu:
                 queued_variants.add(job.variant_name)
 
         incomplete_variants = []
+        status_by_name = {}
+        for row in variant_repo.db.fetchall(f"SELECT variant_name, status FROM template_variants_{bt.name}"):
+            status_by_name[row['variant_name']] = row['status']
         if templates_dir.exists():
             for item in templates_dir.iterdir():
                 if item.is_dir() and item.name.startswith("variant_"):
+                    # Skip retired folders that were renamed on disk
+                    if item.name.endswith("_retired"):
+                        continue
                     # Skip variants currently being generated
                     if item.name in queued_variants:
                         continue
-                    has_index = (item / "index.html").exists()
                     has_completed = (item / "completed.txt").exists()
-                    if has_index and not has_completed:
+                    if not has_completed:
                         incomplete_variants.append(item.name)
+
+        # Drop any variants that are retired in the DB (folders may be renamed)
+        incomplete_variants = [
+            name for name in incomplete_variants
+            if status_by_name.get(name) != 'retired'
+        ]
+        # Also check DB-registered variants that are missing on disk
+        for variant in variant_repo.get_all():
+            if variant.status == "retired":
+                continue
+            if variant.variant_name in queued_variants:
+                continue
+            variant_dir = templates_dir / variant.variant_name
+            if not variant_dir.exists():
+                incomplete_variants.append(variant.variant_name)
 
         self.console.print()
 
@@ -825,6 +818,10 @@ class MainMenu:
                 if self._start_variant_workers_callback and Confirm.ask("Start generation now?", default=True):
                     self._start_variant_workers_callback()
 
+        if Confirm.ask("Edit variants now?", default=False):
+            self._edit_current_variant_menu()
+            return
+
         Prompt.ask("\nPress Enter to continue")
 
     def _edit_current_variant_menu(self):
@@ -849,19 +846,55 @@ class MainMenu:
 
         if not all_variants:
             self.console.print("[yellow]No variants available.[/yellow]")
-            self.console.print("[dim]Generate variants first using 'Manage variant generation'.[/dim]")
+            self.console.print("[dim]Generate variants first using 'Manage variants'.[/dim]")
             Prompt.ask("Press Enter to continue")
             return
 
         # Sort by variant number
-        def get_variant_num(row):
-            match = re.search(r'variant_(\d+)', row['variant_name'])
+        def get_variant_num(name: str) -> int:
+            match = re.search(r'variant_(\d+)', name)
             return int(match.group(1)) if match else 999
-        all_variants = sorted(all_variants, key=get_variant_num)
+
+        all_variants = sorted(all_variants, key=lambda r: get_variant_num(r['variant_name']))
 
         # Convert to TemplateVariant objects
         from ..database.models import TemplateVariant
-        variants = [TemplateVariant.from_row(row) for row in all_variants]
+        db_variants = [TemplateVariant.from_row(row) for row in all_variants]
+        db_names = {v.variant_name for v in db_variants}
+
+        # Include folder-only variants (no DB entry or incomplete)
+        templates_dir = self.config.templates_dir / bt.name
+        folder_only = []
+        if templates_dir.exists():
+            for item in templates_dir.iterdir():
+                if item.is_dir() and item.name.startswith("variant_"):
+                    if item.name in db_names:
+                        continue
+                    has_completed = (item / "completed.txt").exists()
+                    folder_only.append({
+                        "name": item.name,
+                        "status": "incomplete" if not has_completed else "unregistered",
+                        "selectable": False,
+                    })
+
+        # Build unified list with selectable flag
+        variants = []
+        for v in db_variants:
+            variant_dir = templates_dir / v.variant_name
+            has_completed = (variant_dir / "completed.txt").exists() if variant_dir.exists() else False
+            selectable = bool(has_completed)
+            status = v.status if selectable else "incomplete"
+            variants.append({
+                "variant": v,
+                "name": v.variant_name,
+                "status": status,
+                "selectable": selectable,
+            })
+        for item in sorted(folder_only, key=lambda x: get_variant_num(x["name"])):
+            variants.append(item)
+
+        # Sort combined list by variant number
+        variants.sort(key=lambda v: get_variant_num(v["name"]))
 
         # Get current and backup variant IDs
         current_variant = variant_repo.get_active()
@@ -869,18 +902,30 @@ class MainMenu:
         current_id = current_variant.id if current_variant else None
         backup_id = backup_variant.id if backup_variant else None
 
+        def find_next_selectable(start_idx: int, direction: int) -> int:
+            if not variants:
+                return 0
+            idx = start_idx
+            for _ in range(len(variants)):
+                idx = (idx + direction) % len(variants)
+                if variants[idx].get("selectable", True):
+                    return idx
+            return start_idx
+
         selected = 0
         for i, v in enumerate(variants):
-            if v.id == current_id:
+            if v.get("selectable", True) and v.get("variant") and v["variant"].id == current_id:
                 selected = i
                 break
+        if not variants[selected].get("selectable", True):
+            selected = find_next_selectable(selected, 1)
 
         while True:
             clear_screen(self.console)
             self._show_header()
 
             self.console.print("[green]Edit Variants[/green]")
-            self.console.print("[dim]Select a variant to edit (↑/↓ to navigate, Enter to select, Esc to go back)[/dim]")
+            self.console.print("[dim]Select a variant to edit (up/down to navigate, Enter to select, Esc to go back)[/dim]")
             self.console.print()
 
             # Build variant list
@@ -890,24 +935,26 @@ class MainMenu:
             table.add_column("Status")
 
             for i, v in enumerate(variants):
-                prefix = "→ " if i == selected else "  "
-                name = v.variant_name
+                prefix = "-> " if i == selected else "   "
+                name = v["name"]
 
                 # Add (current) or (backup) label
                 label = ""
-                if v.id == current_id:
+                if v.get("variant") and v["variant"].id == current_id:
                     label = " [cyan](current)[/cyan]"
-                elif v.id == backup_id:
+                elif v.get("variant") and v["variant"].id == backup_id:
                     label = " [yellow](backup)[/yellow]"
 
-                status = f"[dim]{v.status}[/dim]"
+                status_value = v.get("status")
 
-                if i == selected:
+                if not v.get("selectable", True):
+                    table.add_row(prefix, f"[grey62]{name}{label}[/grey62]", f"[grey62]{status_value}[/grey62]")
+                elif i == selected:
                     table.add_row(f"[black on bright_cyan]{prefix}[/black on bright_cyan]",
                                   f"[black on bright_cyan]{name}[/black on bright_cyan]{label}",
-                                  status)
+                                  f"[dim]{status_value}[/dim]")
                 else:
-                    table.add_row(prefix, f"{name}{label}", status)
+                    table.add_row(prefix, f"{name}{label}", f"[dim]{status_value}[/dim]")
 
             self.console.print(table)
             self.console.print()
@@ -917,15 +964,23 @@ class MainMenu:
             if key == 'escape':
                 return
             elif key == 'up':
-                selected = (selected - 1) % len(variants)
+                selected = find_next_selectable(selected, -1)
             elif key == 'down':
-                selected = (selected + 1) % len(variants)
+                selected = find_next_selectable(selected, 1)
             elif key == 'enter':
-                # Pass all variants and index so user can navigate with left/right
-                new_index = self._edit_current_variant(bt.name, variants, selected)
+                if not variants[selected].get("selectable", True):
+                    continue
+                selectable_indices = [i for i, v in enumerate(variants) if v.get("selectable", True)]
+                selectable_variants = [variants[i]["variant"] for i in selectable_indices]
+                try:
+                    selected_selectable = selectable_indices.index(selected)
+                except ValueError:
+                    continue
+                new_index = self._edit_current_variant(bt.name, selectable_variants, selected_selectable)
                 if new_index is None:
                     return  # Refresh - exit and re-enter to get updated variants list
-                selected = new_index
+                if 0 <= new_index < len(selectable_indices):
+                    selected = selectable_indices[new_index]
 
     def _get_preview_lead_id(self, business_type: str) -> Optional[int]:
         preview_map = self.config.get('template_preview_lead_ids', {})
@@ -1248,10 +1303,6 @@ class MainMenu:
                             # Copy index.html from master
                             shutil.copy(master_index, variant_dir / "index.html")
 
-                            # Remove variant from database so it's detected as incomplete
-                            variant_repo = TemplateVariantRepository(self.db, business_type)
-                            variant_repo.delete(variant.id)
-
                             # Queue this variant for regeneration
                             from ..database.repository import VariantGenerationQueueRepository
                             queue_repo = VariantGenerationQueueRepository(self.db)
@@ -1287,7 +1338,7 @@ class MainMenu:
         non_sold_demos = self.db.fetchall(f"""
             SELECT d.* FROM {demos_table} d
             LEFT JOIN {leads_table} l ON d.lead_id = l.id
-            WHERE l.status != 'sold' OR l.id IS NULL
+            WHERE l.status NOT IN ('sold', 'follow_up') OR l.id IS NULL
         """)
 
         deleted = 0
@@ -1421,28 +1472,6 @@ class MainMenu:
             self.console.print(f"[yellow]Warning: Landing pages not deployed:[/yellow] {result.message}")
             self.console.print("[dim]Use 'Deploy to Cloudflare' from the main menu to deploy manually.[/dim]")
 
-    def _update_demo_url(self):
-        """Update the demo URL override."""
-        current = self.config.demo_url_override
-        self.console.print()
-        if current:
-            self.console.print(f"[cyan]Current URL:[/cyan] {current}")
-        else:
-            self.console.print(f"[cyan]Current URL:[/cyan] {self.config.demo_base_url} (localhost)")
-        self.console.print()
-        self.console.print("[dim]Enter a domain (e.g., https://example.com/demos) or leave blank for localhost[/dim]")
-
-        new_url = Prompt.ask("New URL", default="")
-
-        if new_url.strip():
-            self.config.demo_url_override = new_url.strip()
-            self.console.print(f"[green]URL updated to: {new_url.strip()}[/green]")
-        else:
-            self.config.demo_url_override = None
-            self.console.print(f"[green]URL reset to localhost ({self.config.demo_base_url})[/green]")
-
-        Prompt.ask("\nPress Enter to continue")
-
     def _deploy_cloudflare(self):
         """Deploy demos to Cloudflare Pages."""
         from ..deploy.cloudflare import CloudflareDeployer
@@ -1494,13 +1523,6 @@ class MainMenu:
                 return
             self.config.cloudflare_project = project_name
             self.console.print(f"[green]Project name saved: {project_name}[/green]")
-            self.console.print()
-
-            # Also set the demo URL override to point to Cloudflare
-            cf_url = f"https://{project_name}.pages.dev"
-            if Confirm.ask(f"Set demo URL to {cf_url}?", default=True):
-                self.config.demo_url_override = cf_url
-                self.console.print(f"[green]Demo URL updated to: {cf_url}[/green]")
             self.console.print()
 
         # Show deploy options
@@ -1576,11 +1598,6 @@ class MainMenu:
                     if new_name:
                         self.config.cloudflare_project = new_name
                         self.console.print(f"[green]Project name updated to: {new_name}[/green]")
-                        # Update URL override too
-                        cf_url = f"https://{new_name}.pages.dev"
-                        if Confirm.ask(f"Update demo URL to {cf_url}?", default=True):
-                            self.config.demo_url_override = cf_url
-
                 elif selected == 2:
                     # Cancel
                     return
@@ -1725,14 +1742,22 @@ class MainMenu:
         if templates_dir.exists():
             # Get all variant names in database
             db_variants = set()
+            db_status = {}
             try:
-                rows = variant_repo.db.fetchall(f"SELECT variant_name FROM template_variants_{bt.name}")
+                rows = variant_repo.db.fetchall(f"SELECT variant_name, status FROM template_variants_{bt.name}")
                 db_variants = {row['variant_name'] for row in rows}
+                db_status = {row['variant_name']: row['status'] for row in rows}
             except:
                 pass
 
             for folder in variant_folders:
+                # Skip retired folders renamed on disk
+                if folder.name.endswith("_retired"):
+                    continue
                 completed_file = folder / "completed.txt"
+                # Skip variants retired in DB
+                if db_status.get(folder.name) == 'retired':
+                    continue
                 # Unfinished if: no completed.txt OR not in database
                 if not completed_file.exists() or folder.name not in db_variants:
                     unfinished_folders.append(folder)
@@ -2312,13 +2337,7 @@ class MainMenu:
                 self.handle_input(key)
                 selected = int(key) - 1
             elif key == '0':
-                # 0 = option 10
-                self.handle_input('10')
-                selected = 9
-            elif key == '-':
-                # - = option 11
-                self.handle_input('11')
-                selected = 10
+                continue
 
         self._cleanup_spawned_processes()
         self.console.print("\n[cyan]Goodbye![/cyan]\n")

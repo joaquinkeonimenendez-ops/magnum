@@ -115,19 +115,20 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
 
     if has_demo:
         shortcuts = [
-            ("1", "Open Demo", "white"),
-            ("2", "Open Local Demo", "white"),
-            ("3", "Google Maps Listing", "bright_yellow"),
-            ("4", "Sold", "green"),
-            ("5", "Rejected", "red"),
-            ("6", "Ignored", "grey62"),
-            ("7", "Later/Follow-up", "blue"),
-            ("8", "Push lead info", "cyan"),
-            ("9", "Agent CLI", "purple"),
-            ("10", "Change Email", "orange1"),
-            ("11", "Edit Variants", "bright_cyan"),
-            ("12", "Variant Regeneration", "yellow"),
-            ("13", "Deploy to webserver", "bright_blue"),
+            ("1", "Open Local Demo", "white"),
+            ("2", "Open Live Demo", "white"),
+            ("3", "Open Google Maps Listing", "white"),
+            ("4", "Mark as Sold", "green"),
+            ("5", "Mark as Rejected", "red"),
+            ("6", "Mark as Ignored", "grey62"),
+            ("7", "Mark as Follow-up", "blue"),
+            ("8", "Edit with Codex", "purple"),
+            ("9", "Edit with Claude", "purple"),
+            ("10", "Edit Variants", "purple"),
+            ("11", "Edit Contact Email", "purple"),
+            ("12", "Retire Current Variant", "bright_cyan"),
+            ("13", "Push lead info", "bright_cyan"),
+            ("14", "Sync with webserver", "bright_cyan"),
         ]
         for i, (key, action, color) in enumerate(shortcuts):
             if i == selected:
@@ -137,7 +138,7 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
     elif position <= 10:
         # Generating (buffer positions 1-10) - can still view Google Maps
         shortcuts = [
-            ("1", "Google Maps Listing", "bright_yellow"),
+            ("1", "Open Google Maps Listing", "white"),
         ]
         for i, (key, action, color) in enumerate(shortcuts):
             if i == selected:
@@ -148,7 +149,7 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
     else:
         # Queued (positions 11+) - can move to top or view Google Maps
         shortcuts = [
-            ("1", "Google Maps Listing", "bright_yellow"),
+            ("1", "Open Google Maps Listing", "white"),
             ("2", "Move to Queue #1", "yellow"),
         ]
         for i, (key, action, color) in enumerate(shortcuts):

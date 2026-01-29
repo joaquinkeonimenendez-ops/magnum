@@ -7,7 +7,6 @@ default_sort: priority_score
 demo_base_url: http://localhost:8000
 demo_buffer_size: 10
 demo_expiry_days: 30
-demo_url_override: web-demos.pages.dev
 demos_dir: output
 follow_up_default_days: 3
 leads_dir: leads

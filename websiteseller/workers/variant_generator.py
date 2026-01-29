@@ -102,10 +102,9 @@ def variant_generation_worker(
                     queue_repo.complete_job(job.id)
                     continue
 
-                # If registered but incomplete on disk, remove the DB entry so we can regenerate
+                # If registered but incomplete on disk, keep DB entry and regenerate
                 if existing_variant and not is_complete_on_disk:
-                    logger.warning(f"Variant {job.variant_name} registered but incomplete on disk, removing DB entry")
-                    variant_repo.delete(existing_variant.id)
+                    logger.warning(f"Variant {job.variant_name} registered but incomplete on disk, regenerating in place")
 
                 # Check if variant folder exists but is incomplete
                 if variant_dir.exists():
