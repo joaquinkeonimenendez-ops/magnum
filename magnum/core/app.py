@@ -99,7 +99,8 @@ class Application:
             clear_demos=self._clear_demos,
             start_variant_workers=self._start_variant_workers_if_needed,
             stop_variant_workers=self._stop_variant_workers,
-            is_variant_generation_running=self._is_variant_generation_running
+            is_variant_generation_running=self._is_variant_generation_running,
+            stop_buffer_workers=self._stop_buffer_workers
         )
 
         # Initialize template variants from filesystem
@@ -330,7 +331,7 @@ class Application:
         bt = self.main_menu.current_business_type
 
         for pf in pending_files:
-            if Confirm.ask(f"Import [cyan]{pf.filename}[/cyan] ({pf.row_count} leads) into [yellow]{bt.display_name}[/yellow]?"):
+            if Confirm.ask(f"Import [cyan]{pf.filename}[/cyan] ({pf.row_count} leads) into [yellow]{bt.display_name}[/yellow]?", default=False):
                 self._import_file(pf, bt.name)
             else:
                 self.console.print(f"[dim]Skipped {pf.filename}[/dim]")
@@ -459,6 +460,11 @@ class Application:
 
         # Clear slugs for this business type
         slug_repo.clear_for_business_type(business_type)
+
+    def _stop_buffer_workers(self, business_type: str):
+        """Stop buffer workers for a business type."""
+        if business_type in self._buffer_managers:
+            self._buffer_managers[business_type].stop()
 
     def _sync_variants_with_filesystem(self):
         """

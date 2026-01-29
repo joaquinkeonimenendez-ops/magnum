@@ -185,6 +185,10 @@ function buildEmailHTML(businessName, message) {
           <div style="color: #555; line-height: 1.6;">
             ${escapedMessage.replace(/\n/g, '<br>')}
           </div>
+          <p style="margin-top: 20px; padding: 15px; background-color: #e8f4fd; border-left: 4px solid #007bff; border-radius: 4px;">
+            <strong>Want to respond?</strong><br>
+            Simply reply to this email to send a message directly to the customer.
+          </p>
         </div>
       </div>
     </body>

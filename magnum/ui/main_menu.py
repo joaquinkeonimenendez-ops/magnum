@@ -52,6 +52,7 @@ class MainMenu:
         self._start_variant_workers_callback: Optional[Callable] = None
         self._stop_variant_workers_callback: Optional[Callable] = None
         self._is_variant_generation_running_callback: Optional[Callable] = None
+        self._stop_buffer_workers_callback: Optional[Callable] = None
 
     def set_callbacks(
         self,
@@ -62,7 +63,8 @@ class MainMenu:
         clear_demos: Callable = None,
         start_variant_workers: Callable = None,
         stop_variant_workers: Callable = None,
-        is_variant_generation_running: Callable = None
+        is_variant_generation_running: Callable = None,
+        stop_buffer_workers: Callable = None
     ):
         """Set callback functions for menu actions."""
         self._start_selling_callback = start_selling
@@ -73,6 +75,7 @@ class MainMenu:
         self._start_variant_workers_callback = start_variant_workers
         self._stop_variant_workers_callback = stop_variant_workers
         self._is_variant_generation_running_callback = is_variant_generation_running
+        self._stop_buffer_workers_callback = stop_buffer_workers
 
     @property
     def current_business_type(self) -> Optional[BusinessType]:
@@ -585,7 +588,7 @@ class MainMenu:
                     shutil.copytree(PHOTOS_DIR, photos_dest)
 
                     # Create owner.txt for contact form
-                    (preview_root / "owner.txt").write_text('joaquinkeonimenendez@gmail.com', encoding='utf-8')
+                    (preview_root / "owner.txt").write_text('joshfromkeonidesign@gmail.com', encoding='utf-8')
 
                     open_in_browser(f"file://{preview_file}")
                     self.console.print("[dim]Opened populated template preview (Keoni Design) in browser.[/dim]")
@@ -1788,6 +1791,8 @@ class MainMenu:
         if total > 0:
             self.console.print(f"\n[cyan]Leads:[/cyan] {total} leads, {demo_count} demos, {photo_count} photos")
             if Confirm.ask("Delete all leads and websites?", default=False):
+                if self._stop_buffer_workers_callback:
+                    self._stop_buffer_workers_callback(bt.name)
                 if self._clear_demos_callback:
                     self._clear_demos_callback(bt.name)
                 if self._clear_import_history_callback:
@@ -1822,6 +1827,8 @@ class MainMenu:
         if not demos_were_deleted and (demo_count > 0 or len(orphan_demo_folders) > 0):
             self.console.print(f"\n[cyan]Demo sites:[/cyan] {demo_count} demos, {photo_count} photos, {len(orphan_demo_folders)} orphan folders")
             if Confirm.ask("Clear demo sites only (keeps leads)?", default=False):
+                if self._stop_buffer_workers_callback:
+                    self._stop_buffer_workers_callback(bt.name)
                 if self._clear_demos_callback:
                     self._clear_demos_callback(bt.name)
                 # Also delete orphan folders (check exists - some may have been deleted by _clear_demos_callback)

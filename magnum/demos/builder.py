@@ -128,7 +128,7 @@ class DemoBuilder:
             owner_file = demo_output_dir / "owner.txt"
             with open(owner_file, 'w', encoding='utf-8') as f:
                 # Use lead's email if available, otherwise default for testing
-                owner_email = getattr(lead, 'email', None) or 'joaquinkeonimenendez@gmail.com'
+                owner_email = getattr(lead, 'email', None) or 'joshfromkeonidesign@gmail.com'
                 f.write(owner_email)
 
         # Generate URLs (flat structure: /{slug}/)
@@ -209,7 +209,7 @@ class DemoBuilder:
 
         # Create owner.txt for contact form email routing
         owner_file = demo_output_dir / "owner.txt"
-        owner_file.write_text('joaquinkeonimenendez@gmail.com', encoding='utf-8')
+        owner_file.write_text('joshfromkeonidesign@gmail.com', encoding='utf-8')
 
         # Flat URL structure: /{slug}/
         local_url = generate_demo_url(self.demo_base_url, slug)
@@ -253,7 +253,7 @@ class DemoBuilder:
 
         # Update owner.txt with lead's email if available
         owner_file = demo_output_dir / "owner.txt"
-        owner_email = getattr(lead, 'email', None) or 'joaquinkeonimenendez@gmail.com'
+        owner_email = getattr(lead, 'email', None) or 'joshfromkeonidesign@gmail.com'
         owner_file.write_text(owner_email, encoding='utf-8')
 
         # Update demo object

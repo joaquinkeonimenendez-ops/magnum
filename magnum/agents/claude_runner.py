@@ -849,7 +849,7 @@ Do NOT just describe changes you "would make" - actually make them.
             (variant_dir / "CLAUDE.md").write_text(guidance_content, encoding='utf-8')
 
             # Create owner.txt for contact form email routing
-            (variant_dir / "owner.txt").write_text('joaquinkeonimenendez@gmail.com', encoding='utf-8')
+            (variant_dir / "owner.txt").write_text('joshfromkeonidesign@gmail.com', encoding='utf-8')
 
             logger.info(f"Variant {variant_name} generated successfully")
             return True, variant_dir, "Variant generated and validated"

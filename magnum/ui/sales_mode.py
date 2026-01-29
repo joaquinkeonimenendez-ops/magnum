@@ -571,10 +571,12 @@ class SalesMode:
             return
 
         lead = self.current_lead
+        demo_url = self._transform_url(lead.demo_url) if lead.demo_url else "N/A"
+        business_name = lead.business_name
 
         # Build embed
         embed = {
-            "title": lead.business_name,
+            "title": business_name,
             "color": 0x00ff00,  # Green
             "fields": [
                 {"name": "Phone", "value": lead.phone or "N/A", "inline": True},
@@ -583,11 +585,24 @@ class SalesMode:
         }
 
         if lead.demo_url:
-            demo_url = self._transform_url(lead.demo_url)
             embed["fields"].append({"name": "Demo", "value": demo_url, "inline": False})
 
         if lead.stripe_payment_link:
             embed["fields"].append({"name": "Payment", "value": lead.stripe_payment_link, "inline": False})
+
+        # Add message templates
+        text_spoke = f"Hey— Josh here.\nHere's the website link we just talked about:\n{demo_url}\nLet me know what you think — I can make adjustments if needed."
+
+        text_cold = f"Hi, this is Josh.\nI came across {business_name} on Google and noticed there wasn't a website linked, so I put together a demo site to show what one could look like for the business.\n\nHere's the link if you'd like to take a look:\n{demo_url}\n\nIf you have any feedback, I can make adjustments."
+
+        email_spoke = f"Subject: Website we just discussed\n\nHi,\n\nGreat speaking with you just now.\nHere's the link to the website we discussed for {business_name}:\n{demo_url}\n\nLet me know what you think — I can make adjustments if needed.\n\nBest,\nJosh"
+
+        email_cold = f"Subject: Website demo for {business_name}\n\nHello,\n\nI came across {business_name} on Google and didn't see a website linked on the listing, so I put together a demo site to show what one could look like for your business.\n\nHere's the link:\n{demo_url}\n\nIf you have any feedback, I can make adjustments.\n\nBest,\nJosh"
+
+        embed["fields"].append({"name": "📱 Text (spoke to owner)", "value": f"```{text_spoke}```", "inline": False})
+        embed["fields"].append({"name": "📱 Text (cold)", "value": f"```{text_cold}```", "inline": False})
+        embed["fields"].append({"name": "📧 Email (spoke to owner)", "value": f"```{email_spoke}```", "inline": False})
+        embed["fields"].append({"name": "📧 Email (cold)", "value": f"```{email_cold}```", "inline": False})
 
         try:
             response = requests.post(
@@ -1321,10 +1336,16 @@ class FollowUpMode:
             return
 
         lead = self.current_lead
+        business_name = lead.business_name
+
+        # Transform URL
+        demo_url = lead.demo_url or "N/A"
+        if lead.demo_url and self.config and hasattr(self.config, 'transform_demo_url'):
+            demo_url = self.config.transform_demo_url(lead.demo_url)
 
         # Build embed
         embed = {
-            "title": lead.business_name,
+            "title": business_name,
             "color": 0x00ff00,  # Green
             "fields": [
                 {"name": "Phone", "value": lead.phone or "N/A", "inline": True},
@@ -1333,14 +1354,24 @@ class FollowUpMode:
         }
 
         if lead.demo_url:
-            demo_url = lead.demo_url
-            # Transform localhost URL to live URL
-            if self.config and hasattr(self.config, 'transform_demo_url'):
-                demo_url = self.config.transform_demo_url(demo_url)
             embed["fields"].append({"name": "Demo", "value": demo_url, "inline": False})
 
         if lead.stripe_payment_link:
             embed["fields"].append({"name": "Payment", "value": lead.stripe_payment_link, "inline": False})
+
+        # Add message templates
+        text_spoke = f"Hey— Josh here.\nHere's the website link we just talked about:\n{demo_url}\nLet me know what you think — I can make adjustments if needed."
+
+        text_cold = f"Hi, this is Josh.\nI came across {business_name} on Google and noticed there wasn't a website linked, so I put together a demo site to show what one could look like for the business.\n\nHere's the link if you'd like to take a look:\n{demo_url}\n\nIf you have any feedback, I can make adjustments."
+
+        email_spoke = f"Subject: Website we just discussed\n\nHi,\n\nGreat speaking with you just now.\nHere's the link to the website we discussed for {business_name}:\n{demo_url}\n\nLet me know what you think — I can make adjustments if needed.\n\nBest,\nJosh"
+
+        email_cold = f"Subject: Website demo for {business_name}\n\nHello,\n\nI came across {business_name} on Google and didn't see a website linked on the listing, so I put together a demo site to show what one could look like for your business.\n\nHere's the link:\n{demo_url}\n\nIf you have any feedback, I can make adjustments.\n\nBest,\nJosh"
+
+        embed["fields"].append({"name": "📱 Text (spoke to owner)", "value": f"```{text_spoke}```", "inline": False})
+        embed["fields"].append({"name": "📱 Text (cold)", "value": f"```{text_cold}```", "inline": False})
+        embed["fields"].append({"name": "📧 Email (spoke to owner)", "value": f"```{email_spoke}```", "inline": False})
+        embed["fields"].append({"name": "📧 Email (cold)", "value": f"```{email_cold}```", "inline": False})
 
         try:
             response = requests.post(

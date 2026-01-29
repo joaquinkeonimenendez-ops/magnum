@@ -198,7 +198,7 @@ class BusinessTypeSetup:
                 (master_dir / "CLAUDE.md").write_text(guidance_content, encoding='utf-8')
 
                 # Create owner.txt for contact form email routing
-                (master_dir / "owner.txt").write_text('joaquinkeonimenendez@gmail.com', encoding='utf-8')
+                (master_dir / "owner.txt").write_text('joshfromkeonidesign@gmail.com', encoding='utf-8')
 
                 # Template generated - ask user what to do next
                 console.print(f"[green]✓ Master template validated successfully![/green]")
@@ -330,7 +330,7 @@ class BusinessTypeSetup:
                             shutil.copytree(PHOTOS_DIR, photos_dest)
 
                             # Create owner.txt for contact form
-                            (preview_root / "owner.txt").write_text('joaquinkeonimenendez@gmail.com', encoding='utf-8')
+                            (preview_root / "owner.txt").write_text('joshfromkeonidesign@gmail.com', encoding='utf-8')
 
                             open_in_browser(f"file://{preview_file}")
                             console.print("[dim]Opened populated template preview (Keoni Design) in browser.[/dim]")
