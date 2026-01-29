@@ -234,10 +234,11 @@ class BusinessTypeSetup:
                     "Edit with Codex - make changes to template",
                     "Edit with Claude - make changes to template",
                     "Edit prompt - modify the generation prompt",
+                    "Leave note for variants - guidance for variant generation",
                     "Delete template",
                     "Confirm - save and continue",
                 ]
-                selected = 7  # Default to Confirm
+                selected = 8  # Default to Confirm
                 menu_size = len(options)
 
                 while True:
@@ -272,7 +273,7 @@ class BusinessTypeSetup:
                         selected = (selected - 1) % menu_size
                     elif key == 'down':
                         selected = (selected + 1) % menu_size
-                    elif key in ('1', '2', '3', '4', '5', '6', '7', '8'):
+                    elif key in ('1', '2', '3', '4', '5', '6', '7', '8', '9'):
                         selected = int(key) - 1
                     elif key == 'enter':
                         if selected == 0:
@@ -382,6 +383,20 @@ class BusinessTypeSetup:
                             console.print("[dim]Use Regenerate to apply the new prompt.[/dim]")
                             continue
                         elif selected == 6:
+                            # Leave note for variants - edit noteForVariants.txt
+                            note_path = master_dir / "noteForVariants.txt"
+                            if not note_path.exists():
+                                note_path.write_text("# Note for Variant Generation\n# Add guidance here to help the variant generator avoid mistakes.\n# This note will be included in the variant generation prompt.\n\n", encoding='utf-8')
+                            nano_path = r"C:\Program Files\Git\usr\bin\nano.exe"
+                            subprocess.Popen(
+                                ["cmd", "/k", nano_path, str(note_path)],
+                                creationflags=subprocess.CREATE_NEW_CONSOLE
+                            )
+                            console.print("[green]Opened note file in new window[/green]")
+                            console.print()
+                            Prompt.ask("[cyan]Press Enter when done editing[/cyan]")
+                            continue
+                        elif selected == 7:
                             # Delete template
                             if Confirm.ask("Delete the master template?", default=False):
                                 for f in master_dir.iterdir():
@@ -390,7 +405,7 @@ class BusinessTypeSetup:
                                 console.print("[yellow]Template deleted.[/yellow]")
                                 return False
                             continue
-                        elif selected == 7:
+                        elif selected == 8:
                             # Confirm - save and continue
                             self.setup_repo.set_master_generated(business_type, str(master_dir))
                             console.print("[green]Template confirmed and saved![/green]")

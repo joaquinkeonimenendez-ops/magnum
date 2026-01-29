@@ -430,7 +430,10 @@ class GoogleMapsScraper:
         for i, src in enumerate(photos_to_download):
             filepath = lead_dir / f"photo_{i + 1}.jpg"
             try:
-                with urllib.request.urlopen(src, context=ctx, timeout=10) as response:
+                # Convert thumbnail URL to high-res by replacing size params with =w1200
+                high_res_url = re.sub(r'=w\d+-h\d+-k-no$', '=w1200', src)
+                high_res_url = re.sub(r'=s\d+-k-no$', '=w1200', high_res_url)
+                with urllib.request.urlopen(high_res_url, context=ctx, timeout=10) as response:
                     filepath.write_bytes(response.read())
                 photo_paths.append(str(filepath))
             except:

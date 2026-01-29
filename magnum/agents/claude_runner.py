@@ -301,7 +301,7 @@ Optional variables from Google Maps enrichment:
 - {{{{ categories }}}} - List of business categories (e.g., ["Plumber", "Emergency Service"])
 - {{{{ hours }}}} - Business hours dict (e.g., {{"Monday": "8AM-5PM", "Tuesday": "8AM-5PM", ...}})
 - {{{{ is_24_7 }}}} - Boolean, true if business operates 24/7 (based on scraped hours showing "Open 24 hours" every day)
-- {{{{ photos }}}} - List of up to 6 photo objects (recommended), each with 'local_path' attribute (real business photos from Google Maps)
+- {{{{ photos }}}} - List of up to 6 photo objects, each with 'local_path' attribute (photos that relate to the business - we don't know exactly what they show, so keep text in the section about them general)
 - {{{{ has_photos }}}} - Boolean, true if photos are available
 - {{{{ reviews }}}} - List of exactly 3 real customer review objects from Google Maps, each with:
   - 'name' - Reviewer's name (string)
@@ -420,7 +420,7 @@ These are available but not required:
 - `{{{{ categories }}}}` - List of business categories
 - `{{{{ hours }}}}` - Business hours dict (e.g., `{{"Monday": "8AM-5PM"}}`)
 - `{{{{ is_24_7 }}}}` - Boolean, true if business operates 24/7 (based on scraped hours)
-- `{{{{ photos }}}}` - List of up to 6 photo objects (recommended), each with `local_path` attribute
+- `{{{{ photos }}}}` - List of up to 6 photo objects, each with `local_path` attribute (photos that relate to the business - we don't know exactly what they show, so keep text in the section about them general)
 - `{{{{ has_photos }}}}` - Boolean, true if photos available
 - `{{{{ reviews }}}}` - List of 3 real customer review objects, each with:
   - `name` - Reviewer's name
@@ -436,7 +436,7 @@ Wrap optional variables in conditionals:
 
 {{% if has_photos %}}
   {{% for photo in photos %}}
-    <img src="{{{{ photo.local_path }}}}" alt="Work photo">
+    <img src="{{{{ photo.local_path }}}}" alt="Business photo">
   {{% endfor %}}
 {{% endif %}}
 
@@ -625,9 +625,16 @@ def generate_variant(
     if master_css.exists():
         shutil.copy2(master_css, variant_dir / "style.css")
 
+    # Copy noteForVariants.txt if it exists
+    master_note = master_dir / "noteForVariants.txt"
+    if master_note.exists():
+        shutil.copy2(master_note, variant_dir / "noteForVariants.txt")
+
     display_name = business_type.replace("_", " ").title()
 
     prompt = f"""Transform this {display_name} website template into a visually distinct variant.
+
+📝 IMPORTANT: Check if there is a file called "noteForVariants.txt" in this directory. If it exists, read it first - it contains important notes from the template creator about mistakes to avoid.
 
 ⚠️ CRITICAL - VIBES MUST MATCH THE INDUSTRY ⚠️
 This is a {display_name} website. The colors, fonts, and overall aesthetic MUST feel like a {display_name} business.
@@ -635,7 +642,6 @@ This is a {display_name} website. The colors, fonts, and overall aesthetic MUST 
 Think: What vibes do real {display_name} websites give off? Match that feeling.
 
 Your design will be REJECTED if the vibes don't match what a {display_name} business would actually use.
-
 YOUR TASK:
 Transform index.html into a COMPLETELY DIFFERENT website. This should look like it was built by a different designer, not just restyled.
 
@@ -751,7 +757,7 @@ These are available if you want to add sections or enhance existing ones:
 - {{{{ categories }}}} - List of business categories
 - {{{{ hours }}}} - Business hours dict (e.g., {{"Monday": "8AM-5PM"}})
 - {{{{ is_24_7 }}}} - Boolean, true if business operates 24/7 (based on scraped hours)
-- {{{{ photos }}}} - List of up to 6 photo objects (recommended), each with 'local_path' attribute
+- {{{{ photos }}}} - List of up to 6 photo objects, each with 'local_path' attribute (photos that relate to the business - we don't know exactly what they show, so keep text in the section about them general)
 - {{{{ has_photos }}}} - Boolean, true if photos available
 - {{{{ reviews }}}} - List of 3 real customer review objects from Google Maps, each with:
   - 'name' - Reviewer's name (string)
@@ -822,7 +828,7 @@ Do NOT just describe changes you "would make" - actually make them.
     result = run_claude_with_tracking(
         cmd='claude --dangerously-skip-permissions --print --model claude-opus-4-20250514 -p -',
         cwd=str(variant_dir),
-        timeout=1500,  # 25 minutes
+        timeout=2100,  # 35 minutes
         input_text=prompt,
         context=f"{business_type}/{variant_name}",
     )
