@@ -114,7 +114,13 @@ class StripePaymentClient:
                 custom_text={
                     "submit": {
                         "message": f"Website package for {business_name}"
+                    },
+                    "terms_of_service_acceptance": {
+                        "message": "By completing this purchase, you agree to our [Terms of Service](https://web-demos.pages.dev/terms). Setup fees are non-refundable once work begins. Monthly hosting and maintenance is billed automatically and may be canceled at any time."
                     }
+                },
+                consent_collection={
+                    "terms_of_service": "required"
                 },
                 after_completion={
                     "type": "hosted_confirmation",

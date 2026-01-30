@@ -19,3 +19,6 @@ config.yaml
 .wrangler/
 proxies.txt
 nul
+magnum.db
+node_modules/
+test_photos/

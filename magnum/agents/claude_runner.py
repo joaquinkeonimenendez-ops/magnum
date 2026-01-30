@@ -317,15 +317,26 @@ Use Jinja2 conditionals for optional fields, e.g.:
 {{% if description %}}{{{{ description }}}}{{% endif %}}
 {{% if has_photos %}}{{% for photo in photos %}}<img src="{{{{ photo.local_path }}}}">{{% endfor %}}{{% endif %}}
 
-JINJA2 SYNTAX - CRITICAL:
-- This is Jinja2, NOT Django templates. The syntax is different!
-- Filters use parentheses: {{{{ value|default(fallback) }}}} NOT {{{{ value|default:fallback }}}}
-- Slicing uses Python syntax: {{{{ photos[:6] }}}} NOT {{{{ photos|slice:":6" }}}}
-- Common filters: default(value), upper, lower, title, length
+⚠️ JINJA2 SYNTAX - CRITICAL (WILL FAIL VALIDATION IF WRONG) ⚠️
+This template uses JINJA2, NOT Django. Using Django syntax will cause the template to FAIL.
+
+WRONG (Django - will FAIL validation):
+- {{{{ value|default:fallback }}}}
+- {{{{ items|slice:":6" }}}}
+- Any colon after a pipe character (|filter:value) is WRONG
+
+CORRECT (Jinja2):
+- {{{{ value|default(fallback) }}}}
+- {{{{ items[:6] }}}}
+- Filters use parentheses, slicing uses Python syntax
+
+Common filters: default(value), upper, lower, title, length
 - Example: {{{{ phone_formatted|default(phone) }}}} is CORRECT
 - Example: {{{{ phone_formatted|default:phone }}}} is WRONG and will cause errors
 - Example: {{% for photo in photos[:6] %}} is CORRECT
 - Example: {{% for photo in photos|slice:":6" %}} is WRONG and will cause errors
+
+Double-check ALL filter usage before finishing!
 
 REQUIRED CSS (inline in <style> tag):
 - Use CSS variables: --primary-color, --secondary-color, --accent-color
@@ -501,6 +512,10 @@ The template should use these CSS variables for theming:
 - Remove required section IDs (`hero`, `services`, `contact`)
 - Break the Jinja2 syntax
 - Remove the CSS color variables
+
+## Notes for Variants
+
+If the user asks you to "write a note for the variants" or similar, read and write to the file called `noteForVariants.txt` in this directory. This file is used to pass instructions or context to the AI agents that generate variant templates from this master template.
 """
 
 
@@ -800,15 +815,26 @@ If you include a reviews section, you MUST use this exact Jinja2 pattern:
 The star rating loop dynamically shows filled stars (★) for the rating and faded stars for the remainder.
 Always include a fallback with 3 placeholder reviews in case real reviews aren't available.
 
-JINJA2 SYNTAX - CRITICAL:
-- This is Jinja2, NOT Django templates. The syntax is different!
-- Filters use parentheses: {{{{ value|default(fallback) }}}} NOT {{{{ value|default:fallback }}}}
-- Slicing uses Python syntax: {{{{ photos[:6] }}}} NOT {{{{ photos|slice:":6" }}}}
+⚠️ JINJA2 SYNTAX - CRITICAL (WILL FAIL VALIDATION IF WRONG) ⚠️
+This template uses JINJA2, NOT Django. Using Django syntax will cause the variant to FAIL.
+
+WRONG (Django - will FAIL validation):
+- {{{{ value|default:fallback }}}}
+- {{{{ items|slice:":6" }}}}
+- Any colon after a pipe character (|filter:value) is WRONG
+
+CORRECT (Jinja2):
+- {{{{ value|default(fallback) }}}}
+- {{{{ items[:6] }}}}
+- Filters use parentheses, slicing uses Python syntax
+
 - Example: {{{{ phone_formatted|default(phone) }}}} is CORRECT
 - Example: {{{{ phone_formatted|default:phone }}}} is WRONG and will cause errors
 - Example: {{% for photo in photos[:6] %}} is CORRECT
 - Example: {{% for photo in photos|slice:":6" %}} is WRONG and will cause errors
 - Do NOT invent new Jinja2 variables. Only use the ones listed above.
+
+Double-check ALL filter usage before finishing!
 
 BEFORE FINISHING - SELF CHECK:
 1. HERO IMAGE: Does it CLEARLY show {display_name} work/tools/services? Would someone know this is a {display_name} site from ONLY the image?
