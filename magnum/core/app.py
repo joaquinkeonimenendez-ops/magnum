@@ -523,30 +523,54 @@ class Application:
             pending_count = queue_repo.get_pending_count(bt.name)
             in_progress_count = queue_repo.get_in_progress_count_for_type(bt.name)
 
-            # Total = existing + pending + in_progress
-            total_expected = total_count + pending_count + in_progress_count
+            # Get queued variant names
+            queued_variants_rows = self.db.fetchall("""
+                SELECT variant_name FROM variant_generation_queue
+                WHERE business_type = ? AND status IN ('pending', 'in_progress')
+            """, (bt.name,))
+            queued_variant_names = {row['variant_name'] for row in queued_variants_rows}
+
+            # Get DB variant names
+            all_variants = self.db.fetchall(f"""
+                SELECT variant_name FROM template_variants_{bt.name}
+            """)
+            db_variant_names = {row['variant_name'] for row in all_variants}
+
+            # Count incomplete variants on disk (not in DB, not queued)
+            # These will be detected and queued for regeneration later
+            templates_dir = self.config.templates_dir / bt.name
+            incomplete_not_in_db = 0
+            if templates_dir.exists():
+                for item in templates_dir.iterdir():
+                    if item.is_dir() and item.name.startswith("variant_") and not item.name.endswith("_retired"):
+                        if item.name not in db_variant_names and item.name not in queued_variant_names:
+                            has_completed = (item / "completed.txt").exists()
+                            if not has_completed:
+                                incomplete_not_in_db += 1
+
+            # Total = existing + pending + in_progress + incomplete (that will be regenerated)
+            total_expected = total_count + pending_count + in_progress_count + incomplete_not_in_db
 
             if total_expected < min_count:
                 needed = min_count - total_expected
                 self.console.print(f"[yellow]{bt.display_name}: Only {available_count}/10 variants ({pending_count} pending). Queuing {needed} new variant(s)...[/yellow]")
 
-                # Get max variant number from DB (registered variants only)
-                # Only check pending/in_progress queue jobs to avoid duplicates
-                all_variants = self.db.fetchall(f"""
-                    SELECT variant_name FROM template_variants_{bt.name}
-                """)
-                queued_variants = self.db.fetchall("""
-                    SELECT variant_name FROM variant_generation_queue
-                    WHERE business_type = ? AND status IN ('pending', 'in_progress')
-                """, (bt.name,))
-
                 # Extract numbers and find max
                 max_num = 0
-                for v in list(all_variants) + list(queued_variants):
+                for v in list(all_variants) + list(queued_variants_rows):
                     match = re.search(r'variant_(\d+)', v['variant_name'])
                     if match:
                         num = int(match.group(1))
                         max_num = max(max_num, num)
+
+                # Also check disk folders
+                if templates_dir.exists():
+                    for item in templates_dir.iterdir():
+                        if item.is_dir() and item.name.startswith("variant_"):
+                            match = re.search(r'variant_(\d+)', item.name)
+                            if match:
+                                num = int(match.group(1))
+                                max_num = max(max_num, num)
 
                 # Queue the needed variants
                 for i in range(needed):

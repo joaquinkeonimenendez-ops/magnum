@@ -279,21 +279,37 @@ class SalesMode:
         pending_count = queue_repo.get_pending_count(self.business_type.name)
         in_progress_count = queue_repo.get_in_progress_count_for_type(self.business_type.name)
 
-        # Total expected = existing + pending + in_progress
-        total_expected = total_count + pending_count + in_progress_count
+        # Get queued variant names
+        queued_variants = self.db.fetchall("""
+            SELECT variant_name FROM variant_generation_queue
+            WHERE business_type = ? AND status NOT IN ('failed', 'cancelled')
+        """, (self.business_type.name,))
+        queued_variant_names = {row['variant_name'] for row in queued_variants}
+
+        # Get DB variant names
+        all_variants = self.db.fetchall(f"""
+            SELECT variant_name FROM template_variants_{self.business_type.name}
+        """)
+        db_variant_names = {row['variant_name'] for row in all_variants}
+
+        # Count incomplete variants on disk (not in DB, not queued)
+        # These will be detected and queued for regeneration later
+        templates_dir = self.config.templates_dir / self.business_type.name
+        incomplete_not_in_db = 0
+        if templates_dir.exists():
+            for item in templates_dir.iterdir():
+                if item.is_dir() and item.name.startswith("variant_") and not item.name.endswith("_retired"):
+                    if item.name not in db_variant_names and item.name not in queued_variant_names:
+                        has_completed = (item / "completed.txt").exists()
+                        if not has_completed:
+                            incomplete_not_in_db += 1
+
+        # Total expected = existing + pending + in_progress + incomplete (will be regenerated)
+        total_expected = total_count + pending_count + in_progress_count + incomplete_not_in_db
 
         if total_expected < min_count:
             needed = min_count - total_expected
             self.console.print(f"[yellow]Only {available_count}/10 variants available ({pending_count + in_progress_count} in queue). Queuing {needed} new variant(s)...[/yellow]")
-
-            # Get max variant number from both DB and queue (exclude failed jobs so numbers can be reused)
-            all_variants = self.db.fetchall(f"""
-                SELECT variant_name FROM template_variants_{self.business_type.name}
-            """)
-            queued_variants = self.db.fetchall("""
-                SELECT variant_name FROM variant_generation_queue
-                WHERE business_type = ? AND status NOT IN ('failed', 'cancelled')
-            """, (self.business_type.name,))
 
             # Extract numbers and find max
             max_num = 0
@@ -302,6 +318,15 @@ class SalesMode:
                 if match:
                     num = int(match.group(1))
                     max_num = max(max_num, num)
+
+            # Also check disk folders
+            if templates_dir.exists():
+                for item in templates_dir.iterdir():
+                    if item.is_dir() and item.name.startswith("variant_"):
+                        match = re.search(r'variant_(\d+)', item.name)
+                        if match:
+                            num = int(match.group(1))
+                            max_num = max(max_num, num)
 
             # Queue the needed variants
             for i in range(needed):
@@ -611,7 +636,7 @@ class SalesMode:
         # Add message templates
         text_spoke = f"Hey— Josh here.\nHere's the website link we just talked about:\n{demo_url}\nLet me know what you think — I can make adjustments if needed."
 
-        text_cold = f"Hi, this is Josh.\nI came across {business_name} on Google and noticed there wasn't a website linked, so I put together a demo site to show what one could look like for the business.\n\nHere's the link if you'd like to take a look:\n{demo_url}\n\nIf you have any feedback, I can make adjustments."
+        text_cold = f"Hi, this is Josh.\nI came across {business_name} on Google and noticed there wasn't a website linked, so I put together a demo site to show what one could look like for the business.\n\nHere's the link if you'd like to take a look:\n{demo_url}\n\nIf you have any feedback, I can make adjustments.\n\nIf you'd prefer not to receive texts, just reply STOP."
 
         email_spoke = f"Subject: Website we just discussed\n\nHi,\n\nGreat speaking with you just now.\nHere's the link to the website we discussed for {business_name}:\n{demo_url}\n\nLet me know what you think — I can make adjustments if needed.\n\nBest,\nJosh"
 
@@ -1413,7 +1438,7 @@ class FollowUpMode:
         # Add message templates
         text_spoke = f"Hey— Josh here.\nHere's the website link we just talked about:\n{demo_url}\nLet me know what you think — I can make adjustments if needed."
 
-        text_cold = f"Hi, this is Josh.\nI came across {business_name} on Google and noticed there wasn't a website linked, so I put together a demo site to show what one could look like for the business.\n\nHere's the link if you'd like to take a look:\n{demo_url}\n\nIf you have any feedback, I can make adjustments."
+        text_cold = f"Hi, this is Josh.\nI came across {business_name} on Google and noticed there wasn't a website linked, so I put together a demo site to show what one could look like for the business.\n\nHere's the link if you'd like to take a look:\n{demo_url}\n\nIf you have any feedback, I can make adjustments.\n\nIf you'd prefer not to receive texts, just reply STOP."
 
         email_spoke = f"Subject: Website we just discussed\n\nHi,\n\nGreat speaking with you just now.\nHere's the link to the website we discussed for {business_name}:\n{demo_url}\n\nLet me know what you think — I can make adjustments if needed.\n\nBest,\nJosh"
 

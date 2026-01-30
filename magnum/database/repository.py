@@ -1828,6 +1828,24 @@ class SetupStatusRepository:
         """, (datetime.now().isoformat(), business_type))
         self.db.commit()
 
+    def decrement_variants_completed(self, business_type: str) -> int:
+        """Decrement the variants completed count (e.g. when regenerating). Returns new count."""
+        with self.db.transaction() as conn:
+            # Only decrement if > 0
+            conn.execute(f"""
+                UPDATE {self.table}
+                SET variants_completed = MAX(0, variants_completed - 1),
+                    updated_at = ?
+                WHERE business_type = ?
+            """, (datetime.now().isoformat(), business_type))
+
+            result = conn.execute(f"""
+                SELECT variants_completed FROM {self.table}
+                WHERE business_type = ?
+            """, (business_type,)).fetchone()
+
+            return result['variants_completed'] if result else 0
+
     def get_progress(self, business_type: str) -> Tuple[int, int]:
         """Get (completed, queued) progress for a business type."""
         result = self.db.fetchone(f"""

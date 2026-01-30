@@ -792,9 +792,12 @@ class MainMenu:
         # Show status and prompt based on state
         retired_str = f", {retired_count} retired" if retired_count > 0 else ""
 
+        # Count incomplete variants not in DB (those in DB are already in variant_count)
+        incomplete_not_in_db = sum(1 for v in incomplete_variants if v not in status_by_name)
+
         has_queue_activity = (pending + in_progress) > 0
         if in_progress > 0 or (workers_running and has_queue_activity):
-            total_expected = variant_count + pending + in_progress
+            total_expected = variant_count + pending + in_progress + incomplete_not_in_db
             self.console.print(f"[cyan]Generating variants... {in_progress} in progress, {pending} pending, {variant_count} complete{retired_str}[/cyan]")
             self.console.print()
             if total_expected >= 10:
@@ -803,7 +806,7 @@ class MainMenu:
                 self.console.print(f"[dim]{10 - total_expected} more variants needed to begin selling[/dim]")
 
         elif pending > 0:
-            total_expected = variant_count + pending + in_progress
+            total_expected = variant_count + pending + in_progress + incomplete_not_in_db
             self.console.print(f"[yellow]{pending} variants pending, {variant_count} complete{retired_str}.[/yellow]")
             self.console.print()
             if total_expected >= 10:
@@ -819,14 +822,15 @@ class MainMenu:
 
         elif variant_count > 0:
             # Account for variants already queued or in progress
-            total_expected = variant_count + pending + in_progress
+            total_expected = variant_count + pending + in_progress + incomplete_not_in_db
             needed = max(0, 10 - total_expected)
             self.console.print(f"[yellow]{variant_count} variants ready{retired_str}.[/yellow]")
             self.console.print()
             if needed > 0:
                 self.console.print(f"[dim]{needed} more variants needed to begin selling[/dim]")
             elif total_expected >= 10:
-                self.console.print(f"[dim]{pending + in_progress} in queue, will have {total_expected} when complete[/dim]")
+                in_queue = pending + in_progress + incomplete_not_in_db
+                self.console.print(f"[dim]{in_queue} in queue/incomplete, will have {total_expected} when complete[/dim]")
             if needed > 0 and Confirm.ask(f"Queue {needed} more variants?", default=True):
                 # Find next available variant numbers
                 existing_nums = set()
@@ -1403,8 +1407,12 @@ class MainMenu:
                             # Copy index.html from master
                             shutil.copy(master_index, variant_dir / "index.html")
 
+                            # Decrement completed count since we're regenerating
+                            from ..database.repository import VariantGenerationQueueRepository, SetupStatusRepository
+                            setup_repo = SetupStatusRepository(self.db)
+                            setup_repo.decrement_variants_completed(business_type)
+
                             # Queue this variant for regeneration
-                            from ..database.repository import VariantGenerationQueueRepository
                             queue_repo = VariantGenerationQueueRepository(self.db)
                             queue_repo.enqueue(
                                 business_type=business_type,
