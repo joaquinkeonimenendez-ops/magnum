@@ -50,6 +50,17 @@ def create_lead_panel(lead: Lead, position: int, total: int, business_type: str,
         table.add_row("Google Maps:", f"[link={lead.google_maps_url}]{lead.google_maps_url}[/link]")
     table.add_row("Priority:", f"{lead.priority_score:.2f}")
 
+    # Show enrichment status
+    if lead.is_enriched:
+        table.add_row("Enriched:", "[green]✓ Success[/green]")
+    elif not lead.google_maps_url:
+        table.add_row("Enriched:", "[dim]N/A (no Google Maps URL)[/dim]")
+    elif lead.demo_url:
+        # Demo exists but not enriched = enrichment failed
+        table.add_row("Enriched:", "[red]✗ Failed[/red]")
+    else:
+        table.add_row("Enriched:", "[yellow]Pending[/yellow]")
+
     display_url = demo_url_override or lead.demo_url
     if display_url:
         table.add_row("Demo URL:", f"[link={display_url}]{display_url}[/link]")
@@ -110,7 +121,7 @@ def create_lead_panel(lead: Lead, position: int, total: int, business_type: str,
     return Panel(table, title=title, box=box.ROUNDED, padding=(1, 2))
 
 
-def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: int = 0) -> Panel:
+def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: int = 0, failed_enrichment_count: int = 0) -> Panel:
     """Create a panel showing available keyboard shortcuts with highlighting."""
     table = Table(show_header=False, box=None, padding=(0, 1))
     table.add_column("Key", width=5)
@@ -133,6 +144,9 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
             ("13", "Push lead info", "bright_cyan"),
             ("14", "Sync with webserver", "bright_cyan"),
         ]
+        # Add retry enrichment option if there are failed enrichments
+        if failed_enrichment_count > 0:
+            shortcuts.append(("15", f"Retry Failed Enrichments ({failed_enrichment_count})", "yellow"))
         for i, (key, action, color) in enumerate(shortcuts):
             if i == selected:
                 table.add_row(f"[black on bright_cyan]\\[{key}][/black on bright_cyan]", f"[black on bright_cyan]{action}[/black on bright_cyan]")

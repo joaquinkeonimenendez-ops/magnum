@@ -1387,6 +1387,8 @@ class MainMenu:
                             from ..database.repository import VariantGenerationQueueRepository, SetupStatusRepository, TemplateVariantRepository
                             variant_repo = TemplateVariantRepository(self.db, business_type)
                             variant_repo.delete(variant.id)
+                            # Reassign queue positions to close the gap left by deletion
+                            variant_repo.reassign_queue_positions()
                             setup_repo = SetupStatusRepository(self.db)
                             setup_repo.decrement_variants_completed(business_type)
 

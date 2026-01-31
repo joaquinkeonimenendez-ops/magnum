@@ -3,6 +3,7 @@
 import subprocess
 import os
 import requests
+import time
 from typing import Optional, List
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from ..database.repository import (
     TemplateVariantRepository,
     VariantGenerationQueueRepository,
     EnrichedDataRepository,
+    PhotoRepository,
 )
 from ..database.models import Lead, LeadStatus, BusinessType
 from ..leads.status import StatusManager
@@ -80,6 +82,11 @@ class SalesMode:
         self.running = True
         self.selected_action = 0  # Currently highlighted action
         self._spawned_processes: List[subprocess.Popen] = []
+
+        # Cache for agent count to avoid subprocess calls on every display
+        self._cached_agent_count = 0
+        self._agent_count_last_updated = 0.0
+        self._agent_count_cache_ttl = 2.0  # Refresh every 2 seconds
 
     def _transform_url(self, url: Optional[str]) -> Optional[str]:
         """Transform demo URL using config override if set."""
@@ -206,11 +213,26 @@ class SalesMode:
         )
 
         has_demo = bool(self.current_lead.demo_url)
-        shortcuts_panel = create_shortcuts_panel(has_demo=has_demo, position=self.current_position, selected=self.selected_action)
+        # Count leads with failed enrichment (have demo but not enriched, with google maps url)
+        failed_enrichment_count = self._count_failed_enrichments()
+        shortcuts_panel = create_shortcuts_panel(has_demo=has_demo, position=self.current_position, selected=self.selected_action, failed_enrichment_count=failed_enrichment_count)
 
         self.console.print(lead_panel)
         self.console.print()
         self.console.print(shortcuts_panel)
+
+        # Show running Claude/Codex processes count
+        running_count = self._count_running_agents()
+        self.console.print()
+        if running_count > 3:
+            color = "red"
+        elif running_count == 3:
+            color = "yellow"
+        elif running_count >= 1:
+            color = "white"
+        else:
+            color = "dim"
+        self.console.print(f"[{color}]Active agentic processes: {running_count}[/{color}]")
 
         # Show anomaly warning at bottom if lead already has a website
         if enriched and enriched.website:
@@ -692,6 +714,210 @@ class SalesMode:
         else:
             self.console.print("[yellow]No email entered, keeping existing value.[/yellow]")
 
+    def _count_running_agents(self) -> int:
+        """Count all running Claude/Codex processes system-wide (cached)."""
+        # Return cached value if still fresh
+        now = time.time()
+        if now - self._agent_count_last_updated < self._agent_count_cache_ttl:
+            return self._cached_agent_count
+
+        # Cache expired, refresh count
+        try:
+            if os.name == 'nt':
+                # Windows: use tasklist
+                result = subprocess.run(
+                    ['tasklist', '/FI', 'IMAGENAME eq claude.exe', '/FO', 'CSV', '/NH'],
+                    capture_output=True, text=True, timeout=2
+                )
+                claude_count = len([line for line in result.stdout.strip().split('\n') if line and 'claude' in line.lower()])
+
+                result = subprocess.run(
+                    ['tasklist', '/FI', 'IMAGENAME eq codex.exe', '/FO', 'CSV', '/NH'],
+                    capture_output=True, text=True, timeout=2
+                )
+                codex_count = len([line for line in result.stdout.strip().split('\n') if line and 'codex' in line.lower()])
+
+                self._cached_agent_count = claude_count + codex_count
+            else:
+                # Unix: use pgrep
+                claude_count = 0
+                codex_count = 0
+                try:
+                    result = subprocess.run(['pgrep', '-c', 'claude'], capture_output=True, text=True, timeout=2)
+                    claude_count = int(result.stdout.strip()) if result.returncode == 0 else 0
+                except:
+                    pass
+                try:
+                    result = subprocess.run(['pgrep', '-c', 'codex'], capture_output=True, text=True, timeout=2)
+                    codex_count = int(result.stdout.strip()) if result.returncode == 0 else 0
+                except:
+                    pass
+                self._cached_agent_count = claude_count + codex_count
+        except:
+            # Fallback to tracking spawned processes only
+            count = 0
+            for proc in self._spawned_processes:
+                if proc.poll() is None:
+                    count += 1
+            self._cached_agent_count = count
+
+        self._agent_count_last_updated = now
+        return self._cached_agent_count
+
+    def _count_failed_enrichments(self) -> int:
+        """Count leads with failed enrichment (have demo but not enriched)."""
+        result = self.db.fetchone(f"""
+            SELECT COUNT(*) as count FROM leads_{self.business_type.name}
+            WHERE demo_url IS NOT NULL
+            AND is_enriched = 0
+            AND google_maps_url IS NOT NULL
+            AND status IN ('new', 'ignored', 'follow_up')
+        """)
+        return result['count'] if result else 0
+
+    def _handle_retry_all_enrichments(self):
+        """Retry enrichment for all leads with failed enrichment and rebuild their demos."""
+        from ..enrichment.scraper import scrape_lead_sync
+        from ..database.models import Photo, EnrichedData
+
+        # Get all leads with failed enrichment
+        failed_leads = self.db.fetchall(f"""
+            SELECT * FROM leads_{self.business_type.name}
+            WHERE demo_url IS NOT NULL
+            AND is_enriched = 0
+            AND google_maps_url IS NOT NULL
+            AND status IN ('new', 'ignored', 'follow_up')
+        """)
+
+        if not failed_leads:
+            self.console.print("[yellow]No failed enrichments to retry.[/yellow]")
+            return
+
+        if not self.builder:
+            self.console.print("[red]Builder not available - cannot rebuild demos.[/red]")
+            return
+
+        self.console.print(f"[cyan]Retrying enrichment for {len(failed_leads)} lead(s)...[/cyan]")
+
+        photo_repo = PhotoRepository(self.db, self.business_type.name)
+        enriched_repo = EnrichedDataRepository(self.db, self.business_type.name)
+
+        # Get photos directory from config
+        photos_dir = self.config.photos_dir if self.config else None
+        if not photos_dir:
+            self.console.print("[red]Photos directory not configured.[/red]")
+            return
+
+        success_count = 0
+        fail_count = 0
+
+        for row in failed_leads:
+            lead_id = row['id']
+            business_name = row['business_name']
+            maps_url = row['google_maps_url']
+            demo_id = row['demo_id']
+
+            self.console.print(f"[dim]Scraping {business_name}...[/dim]", end=" ")
+
+            try:
+                result = scrape_lead_sync(
+                    maps_url=maps_url,
+                    lead_id=lead_id,
+                    photos_dir=photos_dir,
+                    business_type=self.business_type.name
+                )
+
+                if not result.success:
+                    self.console.print(f"[red]Failed: {result.error}[/red]")
+                    fail_count += 1
+                    continue
+
+                # Save enriched data
+                reviews_data = [
+                    {'name': r.name, 'rating': r.rating, 'text': r.text}
+                    for r in result.reviews
+                ] if result.reviews else []
+
+                enriched = EnrichedData(
+                    lead_id=lead_id,
+                    hours_json=result.hours,
+                    is_24_7=result.is_24_7,
+                    website=result.website,
+                    description=result.description,
+                    categories=result.categories,
+                    photo_count=len(result.photo_urls),
+                    reviews=reviews_data
+                )
+                enriched_repo.create_or_update(enriched)
+
+                # Save photo records
+                for i, local_path in enumerate(result.photo_urls):
+                    if Path(local_path).exists():
+                        photo = Photo(
+                            lead_id=lead_id,
+                            photo_url='',
+                            local_path=local_path,
+                            photo_type='general',
+                            is_primary=(i == 0)
+                        )
+                        photo_repo.create(photo)
+
+                # Mark lead as enriched
+                self.lead_repo.mark_enriched(lead_id)
+                self.console.print("[green]OK[/green]", end=" ")
+
+                # Rebuild demo with enriched data
+                if demo_id:
+                    self.console.print("[dim]Rebuilding demos...[/dim]", end=" ")
+                    try:
+                        # Get the lead, demo, and variant
+                        lead = self.lead_repo.get_by_id(lead_id)
+                        demo = self.demo_repo.get_by_id(demo_id)
+                        if demo and lead:
+                            variant = self.variant_repo.get_by_id(demo.template_variant_id)
+                            photos = photo_repo.get_by_lead(lead_id)
+                            demo_path = Path(demo.output_folder)
+
+                            if variant:
+                                # Render and overwrite primary (index.html)
+                                html_content = self.builder.renderer.render_template(variant, lead, photos, enriched)
+                                with open(demo_path / "index.html", 'w', encoding='utf-8') as f:
+                                    f.write(html_content)
+
+                                # Also rebuild backup if it exists
+                                backup_file = demo_path / "backup.html"
+                                if backup_file.exists():
+                                    backup_demo = self.demo_repo.get_backup_for_lead(lead_id)
+                                    if backup_demo:
+                                        backup_variant = self.variant_repo.get_by_id(backup_demo.template_variant_id)
+                                        if backup_variant:
+                                            backup_html = self.builder.renderer.render_template(backup_variant, lead, photos, enriched)
+                                            with open(backup_file, 'w', encoding='utf-8') as f:
+                                                f.write(backup_html)
+
+                                # Copy new photos
+                                if photos:
+                                    self.builder._copy_photos(photos, demo_path)
+                                self.console.print("[green]Rebuilt[/green]")
+                            else:
+                                self.console.print("[yellow]Variant not found[/yellow]")
+                        else:
+                            self.console.print("[yellow]Demo/Lead not found[/yellow]")
+                    except Exception as e:
+                        self.console.print(f"[red]Rebuild failed: {e}[/red]")
+                else:
+                    self.console.print()
+
+                success_count += 1
+
+            except Exception as e:
+                self.console.print(f"[red]Error: {e}[/red]")
+                fail_count += 1
+
+        self.console.print()
+        self.console.print(f"[green]Enrichment complete: {success_count} succeeded, {fail_count} failed[/green]")
+        Prompt.ask("[dim]Press Enter to continue[/dim]")
+
     def _handle_retire_variant(self):
         """Retire the current variant and rotate all leads to next variant.
 
@@ -776,14 +1002,14 @@ class SalesMode:
                 elif key2 == b'M':  # Right arrow
                     return 'right'
                 return ''
-            # Combine fast two-digit numbers (e.g., 10-13)
+            # Combine fast two-digit numbers (e.g., 10-15)
             if key.isdigit():
                 if key == b'1':
                     start_time = time.time()
                     while time.time() - start_time < 0.35:
                         if msvcrt.kbhit():
                             key2 = msvcrt.getch()
-                            if key2 in (b'0', b'1', b'2', b'3', b'4'):
+                            if key2 in (b'0', b'1', b'2', b'3', b'4', b'5'):
                                 return (key + key2).decode('utf-8', errors='ignore')
                             if key2.isdigit():
                                 return (key + key2).decode('utf-8', errors='ignore')
@@ -796,7 +1022,7 @@ class SalesMode:
             return input().strip().lower()
 
     def _get_keypress_with_refresh(self) -> str:
-        """Get keypress while polling for demo URL, payment status, and enriched data updates."""
+        """Get keypress while polling for demo URL, payment status, enriched data, and agent count updates."""
         import time
         try:
             import msvcrt
@@ -809,6 +1035,8 @@ class SalesMode:
             enriched_repo = EnrichedDataRepository(self.db, self.business_type.name)
             old_enriched = enriched_repo.get_by_lead(self.current_lead.id) if self.current_lead else None
             had_website = bool(old_enriched and old_enriched.website)
+            # Track agent count for periodic refresh
+            old_agent_count = self._cached_agent_count
 
             while True:
                 # Check if key is available
@@ -834,6 +1062,11 @@ class SalesMode:
                         new_enriched = enriched_repo.get_by_lead(self.current_lead.id)
                         if not had_website and new_enriched and new_enriched.website:
                             return '_refresh'
+                    # Check if agent count changed (force cache refresh)
+                    new_agent_count = self._count_running_agents()
+                    if new_agent_count != old_agent_count:
+                        old_agent_count = new_agent_count
+                        return '_refresh'
 
                 time.sleep(0.05)  # Small sleep to avoid busy-waiting
         except ImportError:
@@ -842,7 +1075,11 @@ class SalesMode:
     def _get_action_count(self) -> int:
         """Get the number of available actions based on current state."""
         if self.current_lead and self.current_lead.demo_url:
-            return 14  # 1-14 actions when demo exists
+            base_count = 14  # 1-14 actions when demo exists
+            # Add retry enrichment option if there are failed enrichments
+            if self._count_failed_enrichments() > 0:
+                base_count += 1
+            return base_count
         elif self.current_lead and not self.current_lead.demo_url:
             if self.current_position > 10:
                 return 2  # V, M (queued)
@@ -864,7 +1101,7 @@ class SalesMode:
                 self.console.print("[green]Lead moved to queue position 1.[/green]")
             return
 
-        # Actions when demo exists: 1-14 (indices 0-13)
+        # Actions when demo exists: 1-14 (indices 0-13), plus optional 15 for retry enrichment
         actions = [
             self._handle_open_local_demo,
             self._handle_open_demo,
@@ -881,6 +1118,9 @@ class SalesMode:
             self._handle_push_to_discord,
             self._handle_sync_cloudflare,
         ]
+        # Add retry enrichment if there are failed enrichments
+        if self._count_failed_enrichments() > 0:
+            actions.append(self._handle_retry_all_enrichments)
         if 0 <= self.selected_action < len(actions):
             actions[self.selected_action]()
 
@@ -934,6 +1174,7 @@ class SalesMode:
             '12': 11,
             '13': 12,
             '14': 13,
+            '15': 14,
         }
         if self.current_lead.demo_url and choice in key_to_action:
             self.selected_action = key_to_action[choice]
@@ -1054,6 +1295,11 @@ class FollowUpMode:
         self.selected_action = 0  # Currently highlighted action
         self._spawned_processes: List[subprocess.Popen] = []
 
+        # Cache for agent count to avoid subprocess calls on every display
+        self._cached_agent_count = 0
+        self._agent_count_last_updated = 0.0
+        self._agent_count_cache_ttl = 2.0  # Refresh every 2 seconds
+
     def _load_follow_ups(self):
         """Load all follow-up leads."""
         self.follow_up_leads = self.lead_repo.get_all_follow_ups()
@@ -1077,6 +1323,56 @@ class FollowUpMode:
             self.current_index = new_index
             self.current_lead = self.follow_up_leads[self.current_index]
 
+    def _count_running_agents(self) -> int:
+        """Count all running Claude/Codex processes system-wide (cached)."""
+        # Return cached value if still fresh
+        now = time.time()
+        if now - self._agent_count_last_updated < self._agent_count_cache_ttl:
+            return self._cached_agent_count
+
+        # Cache expired, refresh count
+        try:
+            if os.name == 'nt':
+                # Windows: use tasklist
+                result = subprocess.run(
+                    ['tasklist', '/FI', 'IMAGENAME eq claude.exe', '/FO', 'CSV', '/NH'],
+                    capture_output=True, text=True, timeout=2
+                )
+                claude_count = len([line for line in result.stdout.strip().split('\n') if line and 'claude' in line.lower()])
+
+                result = subprocess.run(
+                    ['tasklist', '/FI', 'IMAGENAME eq codex.exe', '/FO', 'CSV', '/NH'],
+                    capture_output=True, text=True, timeout=2
+                )
+                codex_count = len([line for line in result.stdout.strip().split('\n') if line and 'codex' in line.lower()])
+
+                self._cached_agent_count = claude_count + codex_count
+            else:
+                # Unix: use pgrep
+                claude_count = 0
+                codex_count = 0
+                try:
+                    result = subprocess.run(['pgrep', '-c', 'claude'], capture_output=True, text=True, timeout=2)
+                    claude_count = int(result.stdout.strip()) if result.returncode == 0 else 0
+                except:
+                    pass
+                try:
+                    result = subprocess.run(['pgrep', '-c', 'codex'], capture_output=True, text=True, timeout=2)
+                    codex_count = int(result.stdout.strip()) if result.returncode == 0 else 0
+                except:
+                    pass
+                self._cached_agent_count = claude_count + codex_count
+        except:
+            # Fallback to tracking spawned processes only
+            count = 0
+            for proc in self._spawned_processes:
+                if proc.poll() is None:
+                    count += 1
+            self._cached_agent_count = count
+
+        self._agent_count_last_updated = now
+        return self._cached_agent_count
+
     def _create_follow_up_panel(self) -> Panel:
         """Create panel for follow-up lead display."""
         lead = self.current_lead
@@ -1088,6 +1384,16 @@ class FollowUpMode:
         table.add_row("City:", lead.city)
         table.add_row("Phone:", lead.phone or "[dim]N/A[/dim]")
         table.add_row("Address:", lead.address or "[dim]N/A[/dim]")
+
+        # Show enrichment status
+        if lead.is_enriched:
+            table.add_row("Enriched:", "[green]✓ Success[/green]")
+        elif not lead.google_maps_url:
+            table.add_row("Enriched:", "[dim]N/A (no Google Maps URL)[/dim]")
+        elif lead.demo_url:
+            table.add_row("Enriched:", "[red]✗ Failed[/red]")
+        else:
+            table.add_row("Enriched:", "[yellow]Pending[/yellow]")
 
         if lead.demo_url:
             # Transform localhost URL to live URL for display
@@ -1215,6 +1521,19 @@ class FollowUpMode:
         self.console.print(self._create_follow_up_panel())
         self.console.print()
         self.console.print(self._create_shortcuts_panel())
+
+        # Show running Claude/Codex processes count
+        running_count = self._count_running_agents()
+        self.console.print()
+        if running_count > 3:
+            color = "red"
+        elif running_count == 3:
+            color = "yellow"
+        elif running_count >= 1:
+            color = "white"
+        else:
+            color = "dim"
+        self.console.print(f"[{color}]Active agentic processes: {running_count}[/{color}]")
 
     def _get_keypress(self) -> str:
         """Get a single keypress."""
@@ -1543,12 +1862,41 @@ class FollowUpMode:
         if 0 <= self.selected_action < len(actions):
             actions[self.selected_action]()
 
+    def _get_keypress_with_refresh(self) -> str:
+        """Get keypress while polling for agent count updates."""
+        import time
+        try:
+            import msvcrt
+            last_check = time.time()
+            # Track agent count for periodic refresh
+            old_agent_count = self._cached_agent_count
+
+            while True:
+                # Check if key is available
+                if msvcrt.kbhit():
+                    return self._get_keypress()
+
+                # Every 2 seconds, check for updates
+                if time.time() - last_check >= 2.0:
+                    last_check = time.time()
+                    # Check if agent count changed (force cache refresh)
+                    new_agent_count = self._count_running_agents()
+                    if new_agent_count != old_agent_count:
+                        old_agent_count = new_agent_count
+                        return '_refresh'
+
+                time.sleep(0.05)  # Small sleep to avoid busy-waiting
+        except ImportError:
+            return input().strip().lower()
+
     def _handle_input(self) -> bool:
         """Handle user input."""
         self.console.print()
         self.console.print("[dim]←/→ browse leads, ↑/↓ select action, Enter confirm, Esc back[/dim] ", end="")
 
-        choice = self._get_keypress()
+        choice = self._get_keypress_with_refresh()
+        if choice == '_refresh':
+            return True  # Redisplay with updated agent count
         self.console.print()
 
         # Lead navigation with left/right

@@ -174,6 +174,8 @@ def demo_buffer_worker(
                     else:
                         # Lead doesn't need enrichment, just build demos
                         photos = photo_repo.get_by_lead(lead.id)
+                        # Fetch existing enriched data if lead was previously enriched
+                        enriched = enriched_repo.get_by_lead(lead.id) if lead.is_enriched else None
 
                         # Build primary demo if needed
                         primary_failed = False
@@ -188,7 +190,7 @@ def demo_buffer_worker(
                             try:
                                 race_log(worker_id, "BUILD_PRIMARY", lead.id)
                                 # Use freshly fetched variant, not stale reference
-                                primary_demo = builder.build_demo(lead, current_active, photos, None, demo_type='primary')
+                                primary_demo = builder.build_demo(lead, current_active, photos, enriched, demo_type='primary')
                                 if primary_demo is None:
                                     # Another worker is handling this lead - skip
                                     race_log(worker_id, "BUILD_SKIPPED", lead.id)
@@ -226,7 +228,7 @@ def demo_buffer_worker(
                                 try:
                                     race_log(worker_id, "BUILD_BACKUP", lead.id)
                                     # Use freshly fetched variant, not stale reference
-                                    backup_demo = builder.build_demo(lead, current_backup, photos, None, demo_type='backup', primary_demo=primary_demo)
+                                    backup_demo = builder.build_demo(lead, current_backup, photos, enriched, demo_type='backup', primary_demo=primary_demo)
                                     if backup_demo:
                                         demo_repo.create(backup_demo)
                                         variant_repo.mark_used(current_backup.id)
