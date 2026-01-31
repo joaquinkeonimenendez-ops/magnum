@@ -680,7 +680,7 @@ class MainMenu:
                     continue
                 elif selected == 8:
                     # Confirm - save template
-                    from ..database.repository import SetupStatusRepository, VariantGenerationQueueRepository, TemplateVariantRepository
+                    from ..database.repository import SetupStatusRepository
 
                     setup_repo = SetupStatusRepository(self.db)
                     setup_repo.set_master_generated(bt.name, str(master_dir))
@@ -691,30 +691,6 @@ class MainMenu:
                         note_path.write_text("# Note for Variant Generation\n# Add guidance here to help the variant generator avoid mistakes.\n# This note will be included in the variant generation prompt.\n\n", encoding='utf-8')
 
                     self.console.print("[green]Template confirmed and saved![/green]")
-
-                    # Check if variants need to be generated
-                    queue_repo = VariantGenerationQueueRepository(self.db)
-                    variant_repo = TemplateVariantRepository(self.db, bt.name)
-                    pending_jobs = queue_repo.get_pending_count(bt.name)
-                    # Count all non-retired variants (available + in_use)
-                    variant_stats = variant_repo.count_by_status()
-                    existing_variants = variant_stats.get('available', 0) + variant_stats.get('in_use', 0)
-                    variant_count = 10
-
-                    if existing_variants < variant_count and pending_jobs == 0:
-                        # Automatically queue variants for generation
-                        self.console.print()
-                        self.console.print(f"[cyan]Queueing {variant_count} variants for generation...[/cyan]")
-                        jobs = [(f"variant_{i+1}", 0) for i in range(variant_count)]
-                        queue_repo.enqueue_batch(bt.name, jobs)
-                        setup_repo.set_variants_queued(bt.name, variant_count)
-                        self.console.print(f"[green]Queued {variant_count} variants for background generation[/green]")
-
-                        # Start variant workers now that jobs are queued
-                        if self._start_variant_workers_callback:
-                            self._start_variant_workers_callback()
-                    elif pending_jobs > 0:
-                        self.console.print(f"[dim]{pending_jobs} variant jobs already in queue[/dim]")
 
                     Prompt.ask("Press Enter to continue")
                     return
@@ -1407,8 +1383,10 @@ class MainMenu:
                             # Copy index.html from master
                             shutil.copy(master_index, variant_dir / "index.html")
 
-                            # Decrement completed count since we're regenerating
-                            from ..database.repository import VariantGenerationQueueRepository, SetupStatusRepository
+                            # Delete variant from DB and decrement completed count
+                            from ..database.repository import VariantGenerationQueueRepository, SetupStatusRepository, TemplateVariantRepository
+                            variant_repo = TemplateVariantRepository(self.db, business_type)
+                            variant_repo.delete(variant.id)
                             setup_repo = SetupStatusRepository(self.db)
                             setup_repo.decrement_variants_completed(business_type)
 

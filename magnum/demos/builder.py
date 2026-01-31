@@ -151,28 +151,15 @@ class DemoBuilder:
         return demo
 
     def _copy_photos(self, photos: List[Photo], output_dir: Path) -> None:
-        """Copy photos to demo output directory and delete source files."""
+        """Copy photos to demo output directory (preserves source files for regeneration)."""
         photos_dir = output_dir / "photos"
         photos_dir.mkdir(exist_ok=True)
-
-        source_dirs_to_cleanup = set()
 
         for photo in photos:
             source = Path(photo.local_path)
             if source.exists():
                 dest = photos_dir / source.name
                 shutil.copy2(source, dest)
-                # Delete source file after successful copy
-                source.unlink()
-                source_dirs_to_cleanup.add(source.parent)
-
-        # Clean up empty source directories
-        for source_dir in source_dirs_to_cleanup:
-            try:
-                if source_dir.exists() and not any(source_dir.iterdir()):
-                    source_dir.rmdir()
-            except OSError:
-                pass  # Directory not empty or other issue, skip
 
     def build_buffer_demo(
         self,

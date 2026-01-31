@@ -26,8 +26,8 @@ class StripePaymentClient:
     """Handles Stripe payment link generation and management."""
 
     # Pricing constants
-    SETUP_FEE_STANDARD = 39900  # $399.00 in cents
-    SETUP_FEE_DISCOUNT = 24900  # $249.00 in cents (negotiation)
+    SETUP_FEE_STANDARD = 49900  # $499.00 in cents
+    SETUP_FEE_DISCOUNT = 39900  # $399.00 in cents
     MONTHLY_SUBSCRIPTION = 2999  # $29.99 in cents
     TRIAL_DAYS = 30  # 30-day trial before subscription starts
 

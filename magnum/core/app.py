@@ -149,7 +149,7 @@ class Application:
         # Start stripe listen in background
         forward_url = f"http://localhost:{webhook_port}/webhook"
         self._stripe_listen_process = subprocess.Popen(
-            ['stripe', 'listen', '--forward-to', forward_url],
+            ['stripe', 'listen', '--forward-to', forward_url, '--live'],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
