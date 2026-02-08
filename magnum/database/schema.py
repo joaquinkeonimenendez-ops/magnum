@@ -26,6 +26,10 @@ class SchemaManager:
         self._migrate_template_variants()
         self._migrate_payment_columns()
         self._migrate_is_24_7_column()
+        self._migrate_is_active_column()
+        self._migrate_qualification_web_results_column()
+        self._migrate_website_checked_column()
+        self._migrate_business_type_checked_column()
         self._dedupe_and_add_unique_constraint()
         self._cleanup_failed_queue_jobs()
         self._auto_assign_queue_positions()
@@ -177,6 +181,9 @@ class SchemaManager:
                     last_payment_failed INTEGER DEFAULT 0,
                     deployed INTEGER DEFAULT 0,
                     deployed_at TIMESTAMP,
+                    is_active INTEGER DEFAULT 1,
+                    website_checked INTEGER DEFAULT 0,
+                    business_type_checked INTEGER DEFAULT 0,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     UNIQUE(business_name, city)
@@ -272,6 +279,7 @@ class SchemaManager:
                     attributes TEXT,
                     photo_count INTEGER DEFAULT 0,
                     reviews TEXT,
+                    qualification_web_results TEXT,
                     scraped_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (lead_id) REFERENCES leads_{name}(id)
                 )
@@ -469,6 +477,104 @@ class SchemaManager:
                 self.db.commit()
             except Exception:
                 pass  # Backfill failed, not critical
+
+    def _migrate_is_active_column(self) -> None:
+        """Add is_active column to existing leads tables."""
+        # Get all business types
+        business_types = self.db.fetchall(
+            "SELECT name FROM business_types WHERE is_active = 1"
+        )
+
+        for bt in business_types:
+            business_type = bt['name']
+            leads_table = f"leads_{business_type}"
+
+            # Check if table exists
+            if not self.table_exists(leads_table):
+                continue
+
+            # Get table info to check columns
+            columns = self.db.fetchall(f"PRAGMA table_info({leads_table})")
+            column_names = {col['name'] for col in columns}
+
+            # Add is_active column if missing
+            if 'is_active' not in column_names:
+                try:
+                    self.db.execute(f"ALTER TABLE {leads_table} ADD COLUMN is_active INTEGER DEFAULT 1")
+                    self.db.commit()
+                except Exception:
+                    pass  # Column already exists or error
+
+    def _migrate_qualification_web_results_column(self) -> None:
+        """Add qualification_web_results column to existing enriched_data tables."""
+        # Get all business types
+        business_types = self.db.fetchall(
+            "SELECT name FROM business_types WHERE is_active = 1"
+        )
+
+        for bt in business_types:
+            business_type = bt['name']
+            enriched_table = f"enriched_data_{business_type}"
+
+            # Check if table exists
+            if not self.table_exists(enriched_table):
+                continue
+
+            # Get table info to check columns
+            columns = self.db.fetchall(f"PRAGMA table_info({enriched_table})")
+            column_names = {col['name'] for col in columns}
+
+            # Add qualification_web_results column if missing
+            if 'qualification_web_results' not in column_names:
+                try:
+                    self.db.execute(f"ALTER TABLE {enriched_table} ADD COLUMN qualification_web_results TEXT")
+                    self.db.commit()
+                except Exception:
+                    pass  # Column already exists or error
+
+    def _migrate_website_checked_column(self) -> None:
+        """Add website_checked column to existing leads tables."""
+        business_types = self.db.fetchall(
+            "SELECT name FROM business_types WHERE is_active = 1"
+        )
+
+        for bt in business_types:
+            leads_table = f"leads_{bt['name']}"
+
+            if not self.table_exists(leads_table):
+                continue
+
+            columns = self.db.fetchall(f"PRAGMA table_info({leads_table})")
+            column_names = {col['name'] for col in columns}
+
+            if 'website_checked' not in column_names:
+                try:
+                    self.db.execute(f"ALTER TABLE {leads_table} ADD COLUMN website_checked INTEGER DEFAULT 0")
+                    self.db.commit()
+                except Exception:
+                    pass
+
+    def _migrate_business_type_checked_column(self) -> None:
+        """Add business_type_checked column to existing leads tables."""
+        business_types = self.db.fetchall(
+            "SELECT name FROM business_types WHERE is_active = 1"
+        )
+
+        for bt in business_types:
+            leads_table = f"leads_{bt['name']}"
+
+            if not self.table_exists(leads_table):
+                continue
+
+            columns = self.db.fetchall(f"PRAGMA table_info({leads_table})")
+            column_names = {col['name'] for col in columns}
+
+            if 'business_type_checked' not in column_names:
+                try:
+                    self.db.execute(f"ALTER TABLE {leads_table} ADD COLUMN business_type_checked INTEGER DEFAULT 0")
+                    self.db.commit()
+                except Exception:
+                    pass
 
     def get_business_types(self) -> List[dict]:
         """Get all registered business types."""

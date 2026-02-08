@@ -186,6 +186,7 @@ def create_stats_table(stats: dict) -> Table:
     table.add_column("Percentage", justify="right")
 
     total = stats.get('total', 0)
+    inactive = stats.get('inactive', 0)
 
     status_order = ['new', 'sold', 'rejected', 'ignored', 'follow_up']
     status_colors = {
@@ -195,16 +196,32 @@ def create_stats_table(stats: dict) -> Table:
         'follow_up': 'blue',
         'ignored': 'grey62',
     }
+    status_labels = {
+        'new': 'Qualified',
+        'sold': 'Sold',
+        'rejected': 'Rejected',
+        'follow_up': 'Follow Up',
+        'ignored': 'Ignored',
+    }
 
     for status in status_order:
         count = stats.get(status, 0)
         pct = (count / total * 100) if total > 0 else 0
         color = status_colors.get(status, 'white')
+        label = status_labels.get(status, status.replace('_', ' ').title())
         table.add_row(
-            f"[{color}]{status.replace('_', ' ').title()}[/{color}]",
+            f"[{color}]{label}[/{color}]",
             str(count),
             f"{pct:.1f}%"
         )
+
+    # Always show unqualified count for clarity
+    pct = (inactive / total * 100) if total > 0 else 0
+    table.add_row(
+        "[magenta]Unqualified[/magenta]",
+        str(inactive),
+        f"{pct:.1f}%"
+    )
 
     table.add_row("[bold]Total[/bold]", f"[bold]{total}[/bold]", "100%")
 

@@ -86,6 +86,9 @@ class Lead:
     last_payment_failed: bool = False
     deployed: bool = False
     deployed_at: Optional[datetime] = None
+    is_active: bool = True
+    website_checked: bool = False
+    business_type_checked: bool = False
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
@@ -138,6 +141,9 @@ class Lead:
             last_payment_failed=bool(row.get('last_payment_failed', 0)),
             deployed=bool(row.get('deployed', 0)),
             deployed_at=row.get('deployed_at'),
+            is_active=bool(row.get('is_active', 1)),
+            website_checked=bool(row.get('website_checked', 0)),
+            business_type_checked=bool(row.get('business_type_checked', 0)),
             created_at=row.get('created_at'),
             updated_at=row.get('updated_at'),
         )
@@ -298,6 +304,7 @@ class EnrichedData:
     attributes: Optional[Dict[str, Any]] = None
     photo_count: int = 0
     reviews: Optional[List[Dict[str, Any]]] = None  # List of {name, rating, text}
+    qualification_web_results: Optional[List[Dict[str, str]]] = None  # List of {title, url} for human review
     scraped_at: Optional[datetime] = None
 
     @classmethod
@@ -317,6 +324,9 @@ class EnrichedData:
         reviews = row.get('reviews')
         if reviews and isinstance(reviews, str):
             reviews = json.loads(reviews)
+        qualification_web_results = row.get('qualification_web_results')
+        if qualification_web_results and isinstance(qualification_web_results, str):
+            qualification_web_results = json.loads(qualification_web_results)
 
         # Compute is_24_7 from hours data (handles legacy data where field wasn't set)
         is_24_7_value = bool(row.get('is_24_7', 0)) or compute_is_24_7(hours)
@@ -332,6 +342,7 @@ class EnrichedData:
             attributes=attributes,
             photo_count=row.get('photo_count', 0),
             reviews=reviews,
+            qualification_web_results=qualification_web_results,
             scraped_at=row.get('scraped_at'),
         )
 

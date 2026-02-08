@@ -137,6 +137,8 @@ class Application:
                 ['stripe', '--version'],
                 capture_output=True,
                 text=True,
+                encoding='utf-8',
+                errors='replace',
                 timeout=5
             )
             if result.returncode != 0:
@@ -153,6 +155,8 @@ class Application:
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
+            encoding='utf-8',
+            errors='replace',
             bufsize=1
         )
 
@@ -271,13 +275,15 @@ class Application:
                 business_type=business_type,
                 slug_repo=slug_repo
             )
+            sort_ascending = self.config.get(f'sort_ascending_{business_type}', False)
             self._buffer_managers[business_type] = DemoBufferManager(
                 db=self.db,
                 business_type=business_type,
                 builder=builder,
                 target_size=self.config.demo_buffer_size,
                 photos_dir=self.config.photos_dir,
-                stripe_client=self.stripe_client
+                stripe_client=self.stripe_client,
+                sort_ascending=sort_ascending
             )
         return self._buffer_managers[business_type]
 
@@ -619,6 +625,8 @@ class Application:
                 shell=True,
                 capture_output=True,
                 text=True,
+                encoding='utf-8',
+                errors='replace',
                 timeout=10
             )
 
@@ -631,6 +639,8 @@ class Application:
                         'taskkill /F /IM claude.exe /T',
                         shell=True,
                         capture_output=True,
+                        encoding='utf-8',
+                        errors='replace',
                         timeout=30
                     )
                     self.console.print("[green]Orphan processes killed.[/green]")

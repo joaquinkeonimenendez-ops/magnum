@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import re
+import subprocess
 from pathlib import Path
 from typing import Optional, List, Dict, Any
 from dataclasses import dataclass, field
@@ -105,6 +106,13 @@ def is_24_7(hours: Optional[Dict[str, str]]) -> bool:
 
 
 @dataclass
+class WebResult:
+    """A web search result for qualification."""
+    title: str
+    url: str
+
+
+@dataclass
 class EnrichmentResult:
     """Result of scraping a Google Maps page."""
     lead_id: int
@@ -117,6 +125,415 @@ class EnrichmentResult:
     website: Optional[str] = None
     reviews: List[Review] = field(default_factory=list)
     error: Optional[str] = None
+    is_closed: bool = False  # Business is currently closed - should be auto-ignored
+    web_results: List[WebResult] = field(default_factory=list)  # Web search results for qualification
+    has_existing_website: bool = False  # Business already has a real website - should be auto-rejected
+
+
+WEBSITE_CHECK_BATCH_SIZE = 5
+WEBSITE_CHECK_MAX_CONCURRENT = 3
+
+
+def check_has_real_website(business_name: str, city: str, phone: str = None) -> bool:
+    """Use Claude Code CLI with WebSearch to check if business has a real website.
+
+    Returns True if business appears to have a legitimate website.
+    We err on the side of TRUE (rejecting) to save time - better to lose a lead than waste time calling.
+    """
+    logger = _get_scraper_logger()
+
+    prompt = f"""Use WebSearch to find if this business has a REAL website:
+
+Business: {business_name}
+City: {city}
+Phone: {phone or 'Unknown'}
+
+INSTRUCTIONS:
+1. Search for "{business_name} {city}" - ONLY look at the TOP 3 results, ignore the rest
+2. Look for ANY real business website (not yelp, facebook, directories, etc.)
+3. If you find a plausible match - even if name is slightly different - USE WEBFETCH to check the site
+4. Cross-reference: if the website shows the same city or phone number, it's likely a match
+5. Be AGGRESSIVE - we'd rather reject a lead than waste time. If there's a plausible website, return true.
+
+IMPORTANT: Only check TOP 3 search results to save time. Do not dig deeper.
+
+MATCHING HINTS (not definitive, but consider them):
+- Same phone number = very likely same business
+- Same city + same industry = plausible match
+- Similar name (abbreviations, "A Plumbing" vs "ABC Plumbing Services") = check it
+
+After searching and checking, respond with ONLY "true" or "false" on the last line:
+- "true" = Found a plausible real website for this or very similar business
+- "false" = No real website found, only directories/social media"""
+
+    try:
+        # Escape quotes for shell
+        escaped_prompt = prompt.replace('"', '\\"').replace('\n', ' ')
+        cmd = f'claude --dangerously-skip-permissions --print --model haiku -p "{escaped_prompt}"'
+
+        result = subprocess.run(
+            cmd,
+            shell=True,
+            capture_output=True,
+            text=True,
+            encoding='utf-8',
+            errors='replace',
+            timeout=60  # Longer timeout for web searches
+        )
+
+        answer = result.stdout.strip().lower()
+        # Check if the last line or overall response contains "true"
+        last_line = answer.split('\n')[-1] if answer else ""
+        return "true" in last_line
+    except Exception as e:
+        # NOTE: If CLI fails, lead is kept by default - consider adding UI notification
+        logger.warning(f"Website check CLI failed: {e}")
+        return False  # Assume no website if CLI fails
+
+
+def check_websites_batch(leads_batch: list, cancel_event: threading.Event = None) -> Dict[int, tuple]:
+    """Check multiple businesses for websites in a single CLI call.
+
+    Instead of spawning one CLI process per lead, this sends all leads to a
+    single Haiku agent that processes them sequentially. Massively reduces
+    process overhead and avoids config file corruption from concurrent CLIs.
+
+    Uses Popen so the process can be killed immediately if cancel_event is set.
+
+    Args:
+        leads_batch: list of (index, business_name, city, phone) tuples.
+            index is a 1-based sequential number used to match results.
+        cancel_event: optional threading.Event -- if set, the subprocess is
+            killed and an empty dict is returned.
+
+    Returns:
+        dict mapping index -> (has_website: bool, url: str | None).
+        Only includes entries for businesses that got a parseable result.
+        Missing entries should be treated as unchecked (retryable).
+    """
+    logger = _get_scraper_logger()
+
+    business_lines = []
+    for idx, name, city, phone in leads_batch:
+        business_lines.append(f"{idx}. {name} | {city} | Phone: {phone or 'Unknown'}")
+
+    business_list = "\n".join(business_lines)
+
+    prompt = f"""You must check {len(leads_batch)} businesses for REAL websites.
+
+For EACH business below:
+1. WebSearch "{{business name}} {{city}}" - ONLY check the TOP 3 results
+2. Look for any real business website (NOT Yelp, Facebook, Google, directories, social media)
+3. If you find a plausible match, use WebFetch to verify (check phone/city match)
+4. Be AGGRESSIVE - if there's a plausible website, mark it true
+
+After checking ALL businesses, output your results using this EXACT format (one line per business):
+
+RESULT|1|true|https://example.com
+RESULT|2|false|none
+
+Rules:
+- The number must match the business number below
+- "true" = found a plausible real website, include the URL after the third pipe
+- "false" = no real website found, put "none" after the third pipe
+- You MUST output a RESULT line for EVERY business listed
+- Process them in order 1 through {len(leads_batch)}
+
+BUSINESSES TO CHECK:
+{business_list}"""
+
+    try:
+        cmd = [
+            'claude', '--dangerously-skip-permissions', '--print',
+            '--model', 'haiku', '-p', prompt,
+        ]
+
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding='utf-8',
+            errors='replace',
+        )
+
+        # Poll for completion, checking cancel_event every 0.25s
+        timeout_remaining = 180.0
+        while proc.poll() is None:
+            if cancel_event and cancel_event.is_set():
+                proc.kill()
+                proc.wait(timeout=5)
+                return {}
+            time.sleep(0.25)
+            timeout_remaining -= 0.25
+            if timeout_remaining <= 0:
+                proc.kill()
+                proc.wait(timeout=5)
+                logger.warning(f"Batch website check timed out ({len(leads_batch)} leads)")
+                return {}
+
+        stdout = proc.stdout.read() if proc.stdout else ""
+        stderr = proc.stderr.read() if proc.stderr else ""
+
+        results = _parse_batch_results(stdout, len(leads_batch))
+
+        # Log raw output when we got no results so we can diagnose
+        if not results and stdout.strip():
+            names = [name for _, name, _, _ in leads_batch]
+            logger.warning(
+                f"Batch returned 0 parseable results for: {names}\n"
+                f"--- stdout ---\n{stdout[:2000]}\n"
+                f"--- stderr ---\n{stderr[:500]}"
+            )
+        elif not results:
+            names = [name for _, name, _, _ in leads_batch]
+            logger.warning(f"Batch returned empty stdout for: {names}  stderr: {stderr[:500]}")
+
+        return results
+
+    except Exception as e:
+        logger.warning(f"Batch website check failed: {e}")
+        return {}
+
+
+def _parse_batch_results(stdout: str, batch_size: int) -> Dict[int, tuple]:
+    """Parse RESULT lines from batch CLI output.
+
+    Returns dict mapping index -> (has_website, url_or_none).
+
+    Tries multiple formats since Haiku doesn't always follow the exact template:
+      RESULT|1|true|https://example.com   (requested format with URL)
+      RESULT|1|true                        (without URL)
+      RESULT | 1 | true | https://...     (spaces around pipes)
+      1. true https://...                  (numbered list)
+    """
+    results = {}
+
+    def _extract_url(text: str) -> Optional[str]:
+        """Pull the first http(s) URL out of a string."""
+        m = re.search(r'(https?://\S+)', text)
+        if m:
+            # Strip markdown bold/italic, trailing punctuation, pipes
+            url = m.group(1).rstrip('|,;)').strip('*').strip('`').strip('"').strip("'")
+            if url.lower() not in ('https://none', 'http://none'):
+                return url
+        return None
+
+    for line in stdout.strip().split('\n'):
+        line = line.strip()
+        if not line:
+            continue
+
+        # Primary: RESULT|N|true/false[|url] (with flexible separators)
+        m = re.match(
+            r'(?i)result\s*[|:.\-]\s*(\d+)\s*[|:.\-]\s*(true|false)(.*)',
+            line,
+        )
+        if m:
+            idx = int(m.group(1))
+            has_website = m.group(2).lower() == 'true'
+            url = _extract_url(m.group(3)) if has_website else None
+            results[idx] = (has_website, url)
+            continue
+
+        # Fallback: line starts with a number like "1. true" or "1: false"
+        m = re.match(
+            r'^(\d+)\s*[.):\-|]\s*(true|false)(.*)',
+            line,
+            re.IGNORECASE,
+        )
+        if m:
+            idx = int(m.group(1))
+            if 1 <= idx <= batch_size:
+                has_website = m.group(2).lower() == 'true'
+                url = _extract_url(m.group(3)) if has_website else None
+                results[idx] = (has_website, url)
+                continue
+
+        # Fallback: "true" or "false" preceded by a number anywhere in the line
+        m = re.search(
+            r'(?i)\b(\d+)\b.*?\b(true|false)\b',
+            line,
+        )
+        if m:
+            idx = int(m.group(1))
+            if 1 <= idx <= batch_size and idx not in results:
+                has_website = m.group(2).lower() == 'true'
+                url = _extract_url(line) if has_website else None
+                results[idx] = (has_website, url)
+
+    return results
+
+
+BUSINESS_TYPE_CHECK_BATCH_SIZE = 10
+BUSINESS_TYPE_CHECK_MAX_CONCURRENT = 3
+
+
+def check_business_type_batch(
+    leads_batch: list,
+    business_type: str,
+    cancel_event: threading.Event = None,
+) -> Dict[int, tuple]:
+    """Check if businesses truly belong to the specified business type.
+
+    Google Maps scraping often groups related businesses (HVAC, electricians)
+    into plumber results. This uses a single Haiku agent to verify each lead.
+
+    Args:
+        leads_batch: list of (index, business_name, city, phone) tuples.
+        business_type: expected business type (e.g. "plumber").
+        cancel_event: optional threading.Event for cancellation.
+
+    Returns:
+        dict mapping index -> (is_wrong_type: bool, reason: str | None).
+        Missing entries should be treated as unchecked (retryable).
+    """
+    logger = _get_scraper_logger()
+
+    business_lines = []
+    for idx, name, city, phone in leads_batch:
+        business_lines.append(f"{idx}. {name} | {city} | Phone: {phone or 'Unknown'}")
+
+    business_list = "\n".join(business_lines)
+    display_type = business_type.replace("_", " ")
+
+    prompt = f"""You must check {len(leads_batch)} businesses to verify they are truly a {display_type} business.
+
+These were scraped from Google Maps searching for "{display_type}" but Google often includes RELATED but WRONG business types in the results (e.g. HVAC companies, electricians, general contractors, handymen, appliance repair, drain cleaning-only companies that aren't plumbers, etc).
+
+For EACH business below:
+1. Look at the business NAME - does it clearly indicate what type of business it is?
+2. If the name is ambiguous (e.g. "ABC Services", "Smith & Sons"), use WebSearch to check what they actually do
+3. Be STRICT - only mark as "true" (correct type) if they genuinely are a {display_type}
+4. Businesses that do {display_type} work PLUS other things (e.g. "plumbing and HVAC") count as TRUE
+5. Businesses that are purely a different trade should be FALSE
+
+After checking ALL businesses, output your results using this EXACT format (one line per business):
+
+RESULT|1|true
+RESULT|2|false|HVAC company
+
+Rules:
+- The number must match the business number below
+- "true" = this IS a {display_type} business (or does {display_type} among other services)
+- "false" = this is NOT a {display_type}, optionally add what they actually are after a pipe
+- You MUST output a RESULT line for EVERY business listed
+- Process them in order 1 through {len(leads_batch)}
+
+BUSINESSES TO CHECK:
+{business_list}"""
+
+    try:
+        cmd = [
+            'claude', '--dangerously-skip-permissions', '--print',
+            '--model', 'haiku', '-p', prompt,
+        ]
+
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding='utf-8',
+            errors='replace',
+        )
+
+        timeout_remaining = 180.0
+        while proc.poll() is None:
+            if cancel_event and cancel_event.is_set():
+                proc.kill()
+                proc.wait(timeout=5)
+                return {}
+            time.sleep(0.25)
+            timeout_remaining -= 0.25
+            if timeout_remaining <= 0:
+                proc.kill()
+                proc.wait(timeout=5)
+                logger.warning(f"Batch business type check timed out ({len(leads_batch)} leads)")
+                return {}
+
+        stdout = proc.stdout.read() if proc.stdout else ""
+        stderr = proc.stderr.read() if proc.stderr else ""
+
+        results = _parse_business_type_results(stdout, len(leads_batch))
+
+        if not results and stdout.strip():
+            names = [name for _, name, _, _ in leads_batch]
+            logger.warning(
+                f"Business type batch returned 0 parseable results for: {names}\n"
+                f"--- stdout ---\n{stdout[:2000]}\n"
+                f"--- stderr ---\n{stderr[:500]}"
+            )
+        elif not results:
+            names = [name for _, name, _, _ in leads_batch]
+            logger.warning(f"Business type batch returned empty stdout for: {names}  stderr: {stderr[:500]}")
+
+        return results
+
+    except Exception as e:
+        logger.warning(f"Batch business type check failed: {e}")
+        return {}
+
+
+def _parse_business_type_results(stdout: str, batch_size: int) -> Dict[int, tuple]:
+    """Parse RESULT lines from business type batch CLI output.
+
+    Returns dict mapping index -> (is_wrong_type: bool, reason: str | None).
+    is_wrong_type=True means the business does NOT match the expected type.
+    """
+    results = {}
+
+    for line in stdout.strip().split('\n'):
+        line = line.strip()
+        if not line:
+            continue
+
+        # Primary: RESULT|N|true/false[|reason]
+        m = re.match(
+            r'(?i)result\s*[|:.\-]\s*(\d+)\s*[|:.\-]\s*(true|false)(.*)',
+            line,
+        )
+        if m:
+            idx = int(m.group(1))
+            is_correct = m.group(2).lower() == 'true'
+            reason = None
+            if not is_correct:
+                rest = m.group(3).strip().lstrip('|').strip()
+                if rest and rest.lower() != 'none':
+                    reason = rest
+            results[idx] = (not is_correct, reason)
+            continue
+
+        # Fallback: N. true/false or N: true/false
+        m = re.match(
+            r'^(\d+)\s*[.):\-|]\s*(true|false)(.*)',
+            line,
+            re.IGNORECASE,
+        )
+        if m:
+            idx = int(m.group(1))
+            if 1 <= idx <= batch_size:
+                is_correct = m.group(2).lower() == 'true'
+                reason = None
+                if not is_correct:
+                    rest = m.group(3).strip().lstrip('|').strip()
+                    if rest and rest.lower() != 'none':
+                        reason = rest
+                results[idx] = (not is_correct, reason)
+                continue
+
+        # Fallback: number + true/false anywhere
+        m = re.search(
+            r'(?i)\b(\d+)\b.*?\b(true|false)\b',
+            line,
+        )
+        if m:
+            idx = int(m.group(1))
+            if 1 <= idx <= batch_size and idx not in results:
+                is_correct = m.group(2).lower() == 'true'
+                results[idx] = (not is_correct, None)
+
+    return results
 
 
 class GoogleMapsScraper:
@@ -172,9 +589,47 @@ class GoogleMapsScraper:
             url = url + '?hl=en'
         return url
 
-    async def scrape_business(self, maps_url: str, lead_id: int) -> EnrichmentResult:
-        """Scrape business details from Google Maps URL."""
+    async def _check_if_closed(self, page) -> bool:
+        """Check if business is currently closed by looking at the hours summary.
+
+        Returns True if business appears to be closed right now.
+        """
+        try:
+            # Look for the hours summary element that shows current status
+            # This appears before expanding hours and shows "Closed" or "Open" etc.
+            selectors = [
+                '.OMl5r',  # Hours summary button
+                '[data-item-id="oh"]',  # Hours section
+            ]
+
+            for selector in selectors:
+                elem = await page.query_selector(selector)
+                if elem:
+                    text = await elem.inner_text()
+                    text_lower = text.lower().strip()
+
+                    # Check if it says "Closed" (not "Closes" which means currently open)
+                    if 'closed' in text_lower and 'closes' not in text_lower:
+                        return True
+
+            return False
+        except Exception:
+            return False  # Assume open if we can't check
+
+    async def scrape_business(self, maps_url: str, lead_id: int, business_name: str = None, city: str = None, phone: str = None) -> EnrichmentResult:
+        """Scrape business details from Google Maps URL.
+
+        Args:
+            maps_url: Google Maps URL
+            lead_id: Lead ID from database
+            business_name: Business name from database (for pre-scrape website check)
+            city: City from database (for pre-scrape website check)
+            phone: Phone from database (unused - website check moved to qualify leads menu)
+        """
         result = EnrichmentResult(lead_id=lead_id)
+
+        # NOTE: Website check removed from enrichment - now handled via "Filter by Website" in qualify leads menu
+        # This allows manual control over when website checks run and shows live progress
 
         # Force English language
         maps_url = self._normalize_maps_url(maps_url)
@@ -188,6 +643,14 @@ class GoogleMapsScraper:
             await page.goto(maps_url)
             await page.wait_for_selector('h1', timeout=10000)
             await asyncio.sleep(2)
+
+            # STEP 2: CHECK IF BUSINESS IS CURRENTLY CLOSED - before expanding hours
+            is_closed = await self._check_if_closed(page)
+            if is_closed:
+                result.is_closed = True
+                result.success = True  # Scrape succeeded, but business is closed
+                await page.close()
+                return result  # Will be auto-ignored
 
             # Click to expand hours before refresh (required for full hours data)
             expand = await page.query_selector('.OMl5r[aria-expanded="false"]')
@@ -630,13 +1093,14 @@ class GoogleMapsScraper:
             return None
 
 
-def scrape_lead_sync(maps_url: str, lead_id: int, photos_dir: Path, business_type: str) -> EnrichmentResult:
+def scrape_lead_sync(maps_url: str, lead_id: int, photos_dir: Path, business_type: str,
+                     business_name: str = None, city: str = None, phone: str = None) -> EnrichmentResult:
     """Synchronous wrapper for scraping a lead."""
     scraper = GoogleMapsScraper(photos_dir, business_type)
 
     async def run():
         try:
-            result = await scraper.scrape_business(maps_url, lead_id)
+            result = await scraper.scrape_business(maps_url, lead_id, business_name, city, phone)
             return result
         finally:
             await scraper.close()

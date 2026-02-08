@@ -17,11 +17,12 @@ from .models import (
 class LeadRepository:
     """Repository for lead operations."""
 
-    def __init__(self, db: DatabaseConnection, business_type: str):
+    def __init__(self, db: DatabaseConnection, business_type: str, sort_ascending: bool = False):
         self.db = db
         self.business_type = business_type
         self.table = f"leads_{business_type}"
         self.interactions_table = f"interactions_{business_type}"
+        self.sort_ascending = sort_ascending  # False = highest first (default), True = lowest first
         self._run_migrations()
 
     def _run_migrations(self):
@@ -35,6 +36,8 @@ class LeadRepository:
             ("demo_id", "INTEGER"),
             ("demo_url", "TEXT"),
             ("scrape_claimed_at", "TIMESTAMP"),  # For preventing duplicate scrapes
+            ("is_active", "INTEGER DEFAULT 1"),  # For filtering leads
+            ("business_type_checked", "INTEGER DEFAULT 0"),  # For business type verification
         ]
         for column, col_type in migrations:
             try:
@@ -50,11 +53,12 @@ class LeadRepository:
 
     def get_next_pending(self) -> Optional[Lead]:
         """Get the next lead to contact: new leads first, then ignored (by count)."""
+        priority_order = "ASC" if self.sort_ascending else "DESC"
         # First try to get a 'new' lead
         row = self.db.fetchone(f"""
             SELECT * FROM {self.table}
-            WHERE status = 'new'
-            ORDER BY priority_score DESC
+            WHERE status = 'new' AND is_active = 1
+            ORDER BY priority_score {priority_order}
             LIMIT 1
         """)
         if row:
@@ -63,21 +67,22 @@ class LeadRepository:
         # Then try 'ignored' leads, ordered by ignore_count (least ignored first)
         row = self.db.fetchone(f"""
             SELECT * FROM {self.table}
-            WHERE status = 'ignored'
-            ORDER BY ignore_count ASC, priority_score DESC
+            WHERE status = 'ignored' AND is_active = 1
+            ORDER BY ignore_count ASC, priority_score {priority_order}
             LIMIT 1
         """)
         return Lead.from_row(row) if row else None
 
     def get_all_pending(self, limit: int = None, offset: int = 0) -> List[Lead]:
         """Get all contactable leads: new first, then ignored."""
+        priority_order = "ASC" if self.sort_ascending else "DESC"
         query = f"""
             SELECT * FROM {self.table}
-            WHERE status IN ('new', 'ignored')
+            WHERE status IN ('new', 'ignored') AND is_active = 1
             ORDER BY
                 CASE WHEN status = 'new' THEN 0 ELSE 1 END,
                 ignore_count ASC,
-                priority_score DESC
+                priority_score {priority_order}
         """
 
         if limit is not None:
@@ -93,15 +98,16 @@ class LeadRepository:
         Get leads from the top of the queue that need demos.
         Only returns leads within the top `buffer_size` of the pending queue.
         """
+        priority_order = "ASC" if self.sort_ascending else "DESC"
         # Use subquery to get only leads in top N that need demos
         rows = self.db.fetchall(f"""
             SELECT * FROM (
                 SELECT * FROM {self.table}
-                WHERE status IN ('new', 'ignored')
+                WHERE status IN ('new', 'ignored') AND is_active = 1
                 ORDER BY
                     CASE WHEN status = 'new' THEN 0 ELSE 1 END,
                     ignore_count ASC,
-                    priority_score DESC
+                    priority_score {priority_order}
                 LIMIT ?
             ) AS top_leads
             WHERE demo_id IS NULL OR demo_url IS NULL
@@ -172,10 +178,11 @@ class LeadRepository:
         return True
 
     def count_by_status(self) -> dict:
-        """Get count of leads by status."""
+        """Get count of qualified (active) leads by status."""
         rows = self.db.fetchall(f"""
             SELECT status, COUNT(*) as count
             FROM {self.table}
+            WHERE is_active = 1
             GROUP BY status
         """)
         return {row['status']: row['count'] for row in rows}
@@ -192,6 +199,205 @@ class LeadRepository:
             WHERE is_enriched = 0
         """)
         return result['count'] if result else 0
+
+    def count_active(self) -> int:
+        """Get count of active leads."""
+        result = self.db.fetchone(f"""
+            SELECT COUNT(*) as count FROM {self.table}
+            WHERE is_active = 1
+        """)
+        return result['count'] if result else 0
+
+    def count_inactive(self) -> int:
+        """Get count of inactive leads."""
+        result = self.db.fetchone(f"""
+            SELECT COUNT(*) as count FROM {self.table}
+            WHERE is_active = 0
+        """)
+        return result['count'] if result else 0
+
+    def get_review_count_range(self) -> Tuple[int, int]:
+        """Get min and max review counts across all leads."""
+        result = self.db.fetchone(f"""
+            SELECT MIN(review_count) as min_reviews, MAX(review_count) as max_reviews
+            FROM {self.table}
+        """)
+        if result:
+            return (result['min_reviews'] or 0, result['max_reviews'] or 0)
+        return (0, 0)
+
+    def get_rating_range(self) -> Tuple[float, float]:
+        """Get min and max ratings across all leads."""
+        result = self.db.fetchone(f"""
+            SELECT MIN(rating) as min_rating, MAX(rating) as max_rating
+            FROM {self.table}
+            WHERE rating IS NOT NULL
+        """)
+        if result:
+            return (result['min_rating'] or 0.0, result['max_rating'] or 5.0)
+        return (0.0, 5.0)
+
+    def deactivate_by_review_count(self, min_reviews: int, max_reviews: int) -> int:
+        """Deactivate leads outside the review count range. Returns count affected."""
+        cursor = self.db.execute(f"""
+            UPDATE {self.table}
+            SET is_active = 0, updated_at = ?
+            WHERE (review_count < ? OR review_count > ?) AND is_active = 1
+        """, (datetime.now().isoformat(), min_reviews, max_reviews))
+        self.db.commit()
+        return cursor.rowcount
+
+    def deactivate_by_rating(self, min_rating: float, max_rating: float) -> int:
+        """Deactivate leads outside the rating range. Returns count affected."""
+        cursor = self.db.execute(f"""
+            UPDATE {self.table}
+            SET is_active = 0, updated_at = ?
+            WHERE (rating IS NULL OR rating < ? OR rating > ?) AND is_active = 1
+        """, (datetime.now().isoformat(), min_rating, max_rating))
+        self.db.commit()
+        return cursor.rowcount
+
+    def reactivate_all(self) -> int:
+        """Reactivate all inactive leads. Returns count affected."""
+        cursor = self.db.execute(f"""
+            UPDATE {self.table}
+            SET is_active = 1, updated_at = ?
+            WHERE is_active = 0
+        """, (datetime.now().isoformat(),))
+        self.db.commit()
+        return cursor.rowcount
+
+    def apply_qualification_filters(
+        self,
+        min_reviews: int | None,
+        max_reviews: int | None,
+        min_rating: float | None,
+        max_rating: float | None,
+    ) -> tuple[int, int]:
+        """
+        Apply qualification filters considering both review count and rating together.
+        Returns (deactivated_count, reactivated_count).
+        """
+        now = datetime.now().isoformat()
+
+        # Build conditions for what qualifies
+        qualify_conditions = []
+        params_qualify = []
+
+        if min_reviews is not None:
+            qualify_conditions.append("review_count >= ?")
+            params_qualify.append(min_reviews)
+        if max_reviews is not None:
+            qualify_conditions.append("review_count <= ?")
+            params_qualify.append(max_reviews)
+        if min_rating is not None:
+            qualify_conditions.append("(rating IS NOT NULL AND rating >= ?)")
+            params_qualify.append(min_rating)
+        if max_rating is not None:
+            qualify_conditions.append("(rating IS NULL OR rating <= ?)")
+            params_qualify.append(max_rating)
+
+        # If no filters, nothing to do
+        if not qualify_conditions:
+            return (0, 0)
+
+        qualify_where = " AND ".join(qualify_conditions)
+
+        # Reactivate leads that pass ALL filters
+        cursor = self.db.execute(f"""
+            UPDATE {self.table}
+            SET is_active = 1, updated_at = ?
+            WHERE {qualify_where} AND is_active = 0
+        """, (now, *params_qualify))
+        reactivated = cursor.rowcount
+
+        # Deactivate leads that fail ANY filter
+        cursor = self.db.execute(f"""
+            UPDATE {self.table}
+            SET is_active = 0, updated_at = ?
+            WHERE NOT ({qualify_where}) AND is_active = 1
+        """, (now, *params_qualify))
+        deactivated = cursor.rowcount
+
+        self.db.commit()
+        return (deactivated, reactivated)
+
+    def set_active(self, lead_id: int, is_active: bool) -> None:
+        """Set the active status of a lead."""
+        self.db.execute(f"""
+            UPDATE {self.table}
+            SET is_active = ?, updated_at = ?
+            WHERE id = ?
+        """, (1 if is_active else 0, datetime.now().isoformat(), lead_id))
+        self.db.commit()
+
+    def mark_website_checked(self, lead_id: int) -> None:
+        """Mark a lead as having been through the website check."""
+        self.db.execute(f"""
+            UPDATE {self.table}
+            SET website_checked = 1, updated_at = ?
+            WHERE id = ?
+        """, (datetime.now().isoformat(), lead_id))
+        self.db.commit()
+
+    def get_website_check_breakdown(self) -> tuple[int, int]:
+        """Get breakdown of already-scanned leads: (no_website, has_website).
+
+        no_website = website_checked AND still active (passed check)
+        has_website = website_checked AND inactive (disqualified by website)
+        """
+        row = self.db.fetchone(f"""
+            SELECT
+                COALESCE(SUM(CASE WHEN website_checked = 1 AND is_active = 1 THEN 1 ELSE 0 END), 0) AS no_website,
+                COALESCE(SUM(CASE WHEN website_checked = 1 AND is_active = 0 THEN 1 ELSE 0 END), 0) AS has_website
+            FROM {self.table}
+            WHERE status IN ('new', 'ignored')
+        """)
+        return (row['no_website'], row['has_website'])
+
+    def reset_website_checked(self) -> int:
+        """Clear website_checked flag on all leads. Returns count affected."""
+        cursor = self.db.execute(f"""
+            UPDATE {self.table}
+            SET website_checked = 0, updated_at = ?
+            WHERE website_checked = 1
+        """, (datetime.now().isoformat(),))
+        self.db.commit()
+        return cursor.rowcount
+
+    def mark_business_type_checked(self, lead_id: int) -> None:
+        """Mark a lead as having been through the business type check."""
+        self.db.execute(f"""
+            UPDATE {self.table}
+            SET business_type_checked = 1, updated_at = ?
+            WHERE id = ?
+        """, (datetime.now().isoformat(), lead_id))
+        self.db.commit()
+
+    def get_business_type_check_breakdown(self) -> tuple[int, int]:
+        """Get breakdown of already-scanned leads: (correct_type, wrong_type).
+
+        correct_type = business_type_checked AND still active (passed check)
+        wrong_type = business_type_checked AND inactive (disqualified by type)
+        """
+        row = self.db.fetchone(f"""
+            SELECT
+                COALESCE(SUM(CASE WHEN business_type_checked = 1 AND is_active = 1 THEN 1 ELSE 0 END), 0) AS correct_type,
+                COALESCE(SUM(CASE WHEN business_type_checked = 1 AND is_active = 0 THEN 1 ELSE 0 END), 0) AS wrong_type
+            FROM {self.table}
+            WHERE status IN ('new', 'ignored')
+        """)
+        return (row['correct_type'], row['wrong_type'])
+
+    def reset_business_type_checked(self) -> int:
+        """Clear business_type_checked flag on all leads. Returns count affected."""
+        cursor = self.db.execute(f"""
+            UPDATE {self.table}
+            SET business_type_checked = 0, updated_at = ?
+            WHERE business_type_checked = 1
+        """, (datetime.now().isoformat(),))
+        self.db.commit()
+        return cursor.rowcount
 
     def update_status(
         self,
@@ -473,9 +679,12 @@ class LeadRepository:
         now = datetime.now()
         new_count = lead.ignore_count + 1
 
-        # Add to ignore history
+        # Add to ignore history (include reason if provided)
         history = lead.ignore_history.copy()
-        history.append(now.strftime("%Y-%m-%d %H:%M"))
+        entry = now.strftime("%Y-%m-%d %H:%M")
+        if notes:
+            entry += f" - {notes}"
+        history.append(entry)
         history_json = json.dumps(history)
 
         old_status = lead.status.value
@@ -1387,6 +1596,7 @@ class EnrichedDataRepository:
         categories_json = json.dumps(data.categories) if data.categories else None
         attributes_json = json.dumps(data.attributes) if data.attributes else None
         reviews_json = json.dumps(data.reviews) if data.reviews else None
+        web_results_json = json.dumps(data.qualification_web_results) if data.qualification_web_results else None
         is_24_7_int = 1 if data.is_24_7 else 0
 
         existing = self.get_by_lead(data.lead_id)
@@ -1395,21 +1605,21 @@ class EnrichedDataRepository:
                 UPDATE {self.table}
                 SET hours_json = ?, is_24_7 = ?, website = ?, description = ?,
                     categories = ?, attributes = ?, photo_count = ?,
-                    reviews = ?, scraped_at = ?
+                    reviews = ?, qualification_web_results = ?, scraped_at = ?
                 WHERE lead_id = ?
             """, (hours_json, is_24_7_int, data.website, data.description,
                   categories_json, attributes_json, data.photo_count,
-                  reviews_json, datetime.now().isoformat(), data.lead_id))
+                  reviews_json, web_results_json, datetime.now().isoformat(), data.lead_id))
             self.db.commit()
             return existing.id
         else:
             cursor = self.db.execute(f"""
                 INSERT INTO {self.table}
                 (lead_id, hours_json, is_24_7, website, description, categories,
-                 attributes, photo_count, reviews)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 attributes, photo_count, reviews, qualification_web_results)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (data.lead_id, hours_json, is_24_7_int, data.website, data.description,
-                  categories_json, attributes_json, data.photo_count, reviews_json))
+                  categories_json, attributes_json, data.photo_count, reviews_json, web_results_json))
             self.db.commit()
             return cursor.lastrowid
 
@@ -1457,28 +1667,32 @@ class BusinessTypeRepository:
         return cursor.lastrowid
 
     def get_stats(self, name: str) -> dict:
-        """Get statistics for a business type."""
+        """Get statistics for a business type. Counts only active leads for actionable stats."""
         leads_table = f"leads_{name}"
 
         total = self.db.fetchone(f"SELECT COUNT(*) as count FROM {leads_table}")
+        inactive = self.db.fetchone(
+            f"SELECT COUNT(*) as count FROM {leads_table} WHERE is_active = 0"
+        )
         new = self.db.fetchone(
-            f"SELECT COUNT(*) as count FROM {leads_table} WHERE status = 'new'"
+            f"SELECT COUNT(*) as count FROM {leads_table} WHERE status = 'new' AND is_active = 1"
         )
         sold = self.db.fetchone(
             f"SELECT COUNT(*) as count FROM {leads_table} WHERE status = 'sold'"
         )
         ignored = self.db.fetchone(
-            f"SELECT COUNT(*) as count FROM {leads_table} WHERE status = 'ignored'"
+            f"SELECT COUNT(*) as count FROM {leads_table} WHERE status = 'ignored' AND is_active = 1"
         )
         follow_up = self.db.fetchone(
-            f"SELECT COUNT(*) as count FROM {leads_table} WHERE status = 'follow_up'"
+            f"SELECT COUNT(*) as count FROM {leads_table} WHERE status = 'follow_up' AND is_active = 1"
         )
         rejected = self.db.fetchone(
-            f"SELECT COUNT(*) as count FROM {leads_table} WHERE status = 'rejected'"
+            f"SELECT COUNT(*) as count FROM {leads_table} WHERE status = 'rejected' AND is_active = 1"
         )
 
         return {
             'total': total['count'] if total else 0,
+            'inactive': inactive['count'] if inactive else 0,
             'new': new['count'] if new else 0,
             'sold': sold['count'] if sold else 0,
             'ignored': ignored['count'] if ignored else 0,

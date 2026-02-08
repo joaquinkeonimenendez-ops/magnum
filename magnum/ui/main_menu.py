@@ -127,6 +127,7 @@ class MainMenu:
             "Start selling",
             "Generate leads",
             "Import leads",
+            "Qualify leads",
             "View follow-ups",
             "View sold websites",
             template_option,
@@ -179,18 +180,20 @@ class MainMenu:
         elif choice == '3':
             self._check_imports()
         elif choice == '4':
-            self._view_follow_ups()
+            self._qualify_leads()
         elif choice == '5':
-            self._view_sold()
+            self._view_follow_ups()
         elif choice == '6':
-            self._edit_master_template()
+            self._view_sold()
         elif choice == '7':
-            self._manage_variants()
+            self._edit_master_template()
         elif choice == '8':
-            self._deploy_cloudflare()
+            self._manage_variants()
         elif choice == '9':
-            self._switch_business_type()
+            self._deploy_cloudflare()
         elif choice == '10':
+            self._switch_business_type()
+        elif choice == '11':
             self._clear_data()
 
     def _generate_leads(self):
@@ -433,6 +436,765 @@ class MainMenu:
             self._check_imports_callback()
         else:
             self.console.print("[yellow]Import checking not configured.[/yellow]")
+
+    def _qualify_leads(self):
+        """Qualify leads by filtering on review count and rating, and set sort order."""
+        bt = self.current_business_type
+        if not bt:
+            self.console.print("[yellow]No business type selected.[/yellow]")
+            Prompt.ask("Press Enter to continue")
+            return
+
+        lead_repo = LeadRepository(self.db, bt.name)
+        selected = 0
+        options = [
+            "Qualify by review count",
+            "Qualify by star rating",
+            "Qualify by business type (Haiku check)",
+            "Qualify by website (Haiku check)",
+            "Change sort order",
+            "Requalify all leads",
+        ]
+
+        self._flush_input()
+
+        while True:
+            clear_screen(self.console)
+            self._show_header()
+
+            # Get current stats
+            total = lead_repo.count_total()
+            qualified = lead_repo.count_active()
+            unqualified = lead_repo.count_inactive()
+            min_reviews, max_reviews = lead_repo.get_review_count_range()
+            min_rating, max_rating = lead_repo.get_rating_range()
+
+            # Get current sort preference from config
+            sort_ascending = self.config.get(f'sort_ascending_{bt.name}', False)
+            sort_label = "Lowest to Highest" if sort_ascending else "Highest to Lowest"
+
+            # Get saved filter settings
+            saved_min_reviews = self.config.get(f'qualify_min_reviews_{bt.name}')
+            saved_max_reviews = self.config.get(f'qualify_max_reviews_{bt.name}')
+            saved_min_rating = self.config.get(f'qualify_min_rating_{bt.name}')
+            saved_max_rating = self.config.get(f'qualify_max_rating_{bt.name}')
+
+            self.console.print(Panel("[bold cyan]Qualify Leads[/bold cyan]", box=box.ROUNDED))
+            self.console.print()
+            self.console.print(f"[green]Total leads:[/green] {total}")
+            self.console.print(f"[cyan]Qualified:[/cyan] {qualified}  [dim]|[/dim]  [magenta]Unqualified:[/magenta] {unqualified}")
+            self.console.print(f"[dim]Review count range:[/dim] {min_reviews} - {max_reviews}")
+            self.console.print(f"[dim]Rating range:[/dim] {min_rating:.1f} - {max_rating:.1f}")
+            self.console.print(f"[dim]Current sort order:[/dim] {sort_label}")
+            self.console.print()
+
+            # Show active filters
+            has_filters = False
+            if saved_min_reviews is not None or saved_max_reviews is not None:
+                review_filter = f"{saved_min_reviews or 0} - {saved_max_reviews or '∞'}"
+                self.console.print(f"[yellow]Active review filter:[/yellow] {review_filter}")
+                has_filters = True
+            if saved_min_rating is not None or saved_max_rating is not None:
+                rating_filter = f"{saved_min_rating or 0.0:.1f} - {saved_max_rating or 5.0:.1f}"
+                self.console.print(f"[yellow]Active rating filter:[/yellow] {rating_filter}")
+                has_filters = True
+            if has_filters:
+                self.console.print()
+
+            # Display options with highlighting
+            table = Table(show_header=False, box=None, padding=(0, 1))
+            table.add_column("Key", width=5)
+            table.add_column("Action")
+
+            for i, opt in enumerate(options):
+                if i == selected:
+                    table.add_row(f"[black on bright_cyan]\\[{i+1}][/black on bright_cyan]", f"[black on bright_cyan]{opt}[/black on bright_cyan]")
+                else:
+                    table.add_row(f"[cyan]\\[{i+1}][/cyan]", opt)
+
+            self.console.print(table)
+            self.console.print()
+            self.console.print("[dim]↑/↓ select, 1-6 quick select, Enter confirm, Esc back[/dim]")
+
+            choice = self._get_keypress()
+
+            if choice == 'escape':
+                return
+            elif choice == 'up':
+                selected = (selected - 1) % len(options)
+            elif choice == 'down':
+                selected = (selected + 1) % len(options)
+            elif choice in ('1', '2', '3', '4', '5', '6'):
+                selected = int(choice) - 1
+            elif choice == 'enter':
+                self._flush_input()
+                if selected == 0:
+                    self._filter_by_review_count(lead_repo, min_reviews, max_reviews)
+                elif selected == 1:
+                    self._filter_by_rating(lead_repo, min_rating, max_rating)
+                elif selected == 2:
+                    self._filter_by_business_type(lead_repo)
+                elif selected == 3:
+                    self._filter_by_website(lead_repo)
+                elif selected == 4:
+                    self._change_sort_order(bt.name)
+                elif selected == 5:
+                    if Confirm.ask("Are you sure you want to requalify all leads and clear filters?", default=False):
+                        count = lead_repo.reactivate_all()
+                        website_reset = lead_repo.reset_website_checked()
+                        bt_reset = lead_repo.reset_business_type_checked()
+                        self.config.set(f'qualify_min_reviews_{bt.name}', None)
+                        self.config.set(f'qualify_max_reviews_{bt.name}', None)
+                        self.config.set(f'qualify_min_rating_{bt.name}', None)
+                        self.config.set(f'qualify_max_rating_{bt.name}', None)
+                        self.config.save()
+                        self.console.print(f"[green]Requalified {count} leads. Filters cleared. Website checks reset ({website_reset}). Business type checks reset ({bt_reset}).[/green]")
+                        Prompt.ask("Press Enter to continue")
+                self._flush_input()
+
+    def _preview_qualification(
+        self,
+        lead_repo: LeadRepository,
+        min_reviews: int | None,
+        max_reviews: int | None,
+        min_rating: float | None,
+        max_rating: float | None,
+    ) -> tuple[int, int]:
+        """Preview how many leads will be deactivated/reactivated with the given filters."""
+        # Build qualify conditions
+        conditions = []
+        params = []
+
+        if min_reviews is not None:
+            conditions.append("review_count >= ?")
+            params.append(min_reviews)
+        if max_reviews is not None:
+            conditions.append("review_count <= ?")
+            params.append(max_reviews)
+        if min_rating is not None:
+            conditions.append("(rating IS NOT NULL AND rating >= ?)")
+            params.append(min_rating)
+        if max_rating is not None:
+            conditions.append("(rating IS NULL OR rating <= ?)")
+            params.append(max_rating)
+
+        if not conditions:
+            return (0, 0)
+
+        qualify_where = " AND ".join(conditions)
+
+        # Count leads that would be reactivated (currently inactive but pass all filters)
+        reactivate = self.db.fetchone(f"""
+            SELECT COUNT(*) as count FROM {lead_repo.table}
+            WHERE {qualify_where} AND is_active = 0
+        """, tuple(params))
+        reactivate_count = reactivate['count'] if reactivate else 0
+
+        # Count leads that would be deactivated (currently active but fail filters)
+        deactivate = self.db.fetchone(f"""
+            SELECT COUNT(*) as count FROM {lead_repo.table}
+            WHERE NOT ({qualify_where}) AND is_active = 1
+        """, tuple(params))
+        deactivate_count = deactivate['count'] if deactivate else 0
+
+        return (deactivate_count, reactivate_count)
+
+    def _filter_by_review_count(self, lead_repo: LeadRepository, current_min: int, current_max: int):
+        """Filter leads by review count range."""
+        bt = self.current_business_type
+        clear_screen(self.console)
+        self._show_header()
+
+        # Get saved settings or use data range as defaults
+        saved_min = self.config.get(f'qualify_min_reviews_{bt.name}')
+        saved_max = self.config.get(f'qualify_max_reviews_{bt.name}')
+        default_min = saved_min if saved_min is not None else current_min
+        default_max = saved_max if saved_max is not None else current_max
+
+        self.console.print("[bold cyan]Filter by Review Count[/bold cyan]")
+        self.console.print(f"[dim]Range in data: {current_min} - {current_max}[/dim]")
+        if saved_min is not None or saved_max is not None:
+            self.console.print(f"[yellow]Current filter: {saved_min or 0} - {saved_max or '∞'}[/yellow]")
+        self.console.print()
+
+        try:
+            min_input = Prompt.ask("Minimum reviews", default=str(default_min))
+            min_reviews = int(min_input)
+        except ValueError:
+            self.console.print("[red]Invalid number.[/red]")
+            Prompt.ask("Press Enter to continue")
+            return
+
+        try:
+            max_input = Prompt.ask("Maximum reviews", default=str(default_max))
+            max_reviews = int(max_input)
+        except ValueError:
+            self.console.print("[red]Invalid number.[/red]")
+            Prompt.ask("Press Enter to continue")
+            return
+
+        if min_reviews > max_reviews:
+            self.console.print("[red]Minimum cannot be greater than maximum.[/red]")
+            Prompt.ask("Press Enter to continue")
+            return
+
+        # Get the other filter values to apply both together
+        saved_min_rating = self.config.get(f'qualify_min_rating_{bt.name}')
+        saved_max_rating = self.config.get(f'qualify_max_rating_{bt.name}')
+
+        # Preview changes with both filters applied
+        deactivate_count, reactivate_count = self._preview_qualification(
+            lead_repo, min_reviews, max_reviews, saved_min_rating, saved_max_rating
+        )
+
+        if deactivate_count == 0 and reactivate_count == 0:
+            self.console.print("[green]No changes needed with this filter.[/green]")
+            self.config.set(f'qualify_min_reviews_{bt.name}', min_reviews)
+            self.config.set(f'qualify_max_reviews_{bt.name}', max_reviews)
+            self.config.save()
+            self.console.print(f"[dim]Filter saved: {min_reviews} - {max_reviews}[/dim]")
+            Prompt.ask("Press Enter to continue")
+            return
+
+        self.console.print()
+        if deactivate_count > 0:
+            self.console.print(f"[yellow]Will unqualify {deactivate_count} leads.[/yellow]")
+        if reactivate_count > 0:
+            self.console.print(f"[green]Will requalify {reactivate_count} leads.[/green]")
+
+        if Confirm.ask("Proceed?", default=False):
+            deactivated, reactivated = lead_repo.apply_qualification_filters(
+                min_reviews, max_reviews, saved_min_rating, saved_max_rating
+            )
+            self.config.set(f'qualify_min_reviews_{bt.name}', min_reviews)
+            self.config.set(f'qualify_max_reviews_{bt.name}', max_reviews)
+            self.config.save()
+            self.console.print(f"[green]Unqualified {deactivated}, requalified {reactivated}. Filter saved.[/green]")
+        else:
+            self.console.print("[dim]Cancelled.[/dim]")
+        Prompt.ask("Press Enter to continue")
+
+    def _filter_by_rating(self, lead_repo: LeadRepository, current_min: float, current_max: float):
+        """Filter leads by star rating range."""
+        bt = self.current_business_type
+        clear_screen(self.console)
+        self._show_header()
+
+        # Get saved settings or use data range as defaults
+        saved_min = self.config.get(f'qualify_min_rating_{bt.name}')
+        saved_max = self.config.get(f'qualify_max_rating_{bt.name}')
+        default_min = saved_min if saved_min is not None else current_min
+        default_max = saved_max if saved_max is not None else current_max
+
+        self.console.print("[bold cyan]Filter by Star Rating[/bold cyan]")
+        self.console.print(f"[dim]Range in data: {current_min:.1f} - {current_max:.1f}[/dim]")
+        if saved_min is not None or saved_max is not None:
+            self.console.print(f"[yellow]Current filter: {saved_min or 0.0:.1f} - {saved_max or 5.0:.1f}[/yellow]")
+        self.console.print()
+
+        try:
+            min_input = Prompt.ask("Minimum rating (0.0 - 5.0)", default=f"{default_min:.1f}")
+            min_rating = float(min_input)
+        except ValueError:
+            self.console.print("[red]Invalid number.[/red]")
+            Prompt.ask("Press Enter to continue")
+            return
+
+        try:
+            max_input = Prompt.ask("Maximum rating (0.0 - 5.0)", default=f"{default_max:.1f}")
+            max_rating = float(max_input)
+        except ValueError:
+            self.console.print("[red]Invalid number.[/red]")
+            Prompt.ask("Press Enter to continue")
+            return
+
+        if min_rating > max_rating:
+            self.console.print("[red]Minimum cannot be greater than maximum.[/red]")
+            Prompt.ask("Press Enter to continue")
+            return
+
+        if min_rating < 0 or max_rating > 5:
+            self.console.print("[red]Ratings must be between 0.0 and 5.0.[/red]")
+            Prompt.ask("Press Enter to continue")
+            return
+
+        # Get the other filter values to apply both together
+        saved_min_reviews = self.config.get(f'qualify_min_reviews_{bt.name}')
+        saved_max_reviews = self.config.get(f'qualify_max_reviews_{bt.name}')
+
+        # Preview changes with both filters applied
+        deactivate_count, reactivate_count = self._preview_qualification(
+            lead_repo, saved_min_reviews, saved_max_reviews, min_rating, max_rating
+        )
+
+        if deactivate_count == 0 and reactivate_count == 0:
+            self.console.print("[green]No changes needed with this filter.[/green]")
+            self.config.set(f'qualify_min_rating_{bt.name}', min_rating)
+            self.config.set(f'qualify_max_rating_{bt.name}', max_rating)
+            self.config.save()
+            self.console.print(f"[dim]Filter saved: {min_rating:.1f} - {max_rating:.1f}[/dim]")
+            Prompt.ask("Press Enter to continue")
+            return
+
+        self.console.print()
+        if deactivate_count > 0:
+            self.console.print(f"[yellow]Will unqualify {deactivate_count} leads.[/yellow]")
+        if reactivate_count > 0:
+            self.console.print(f"[green]Will requalify {reactivate_count} leads.[/green]")
+
+        if Confirm.ask("Proceed?", default=False):
+            deactivated, reactivated = lead_repo.apply_qualification_filters(
+                saved_min_reviews, saved_max_reviews, min_rating, max_rating
+            )
+            self.config.set(f'qualify_min_rating_{bt.name}', min_rating)
+            self.config.set(f'qualify_max_rating_{bt.name}', max_rating)
+            self.config.save()
+            self.console.print(f"[green]Unqualified {deactivated}, requalified {reactivated}. Filter saved.[/green]")
+        else:
+            self.console.print("[dim]Cancelled.[/dim]")
+        Prompt.ask("Press Enter to continue")
+
+    def _filter_by_business_type(self, lead_repo: LeadRepository):
+        """Run batched Haiku agents to verify leads belong to the current business type.
+
+        Google Maps often includes related businesses (HVAC, electricians) in
+        plumber results. This checks each lead and disqualifies wrong types.
+        Press Esc to cancel - progress is saved via business_type_checked flag.
+        """
+        import time
+        import threading
+        import concurrent.futures
+        from magnum.enrichment.scraper import (
+            check_business_type_batch,
+            BUSINESS_TYPE_CHECK_BATCH_SIZE,
+            BUSINESS_TYPE_CHECK_MAX_CONCURRENT,
+        )
+
+        clear_screen(self.console)
+        self._show_header()
+
+        bt = self.current_business_type
+        display_type = bt.display_name
+
+        # Get scanned breakdown
+        correct_type, wrong_type = lead_repo.get_business_type_check_breakdown()
+        scanned_total = correct_type + wrong_type
+
+        # Get all pending qualified leads that haven't been checked yet
+        all_leads = lead_repo.get_all_pending()
+        leads = [l for l in all_leads if not l.business_type_checked]
+
+        if not leads:
+            if scanned_total > 0:
+                self.console.print(f"[green]All qualified leads have been checked.[/green]")
+                self.console.print(f"[dim]  [green]✓ {correct_type} confirmed {display_type}[/green]  [red]✗ {wrong_type} wrong type[/red][/dim]")
+            else:
+                self.console.print("[yellow]No qualified leads to check.[/yellow]")
+            Prompt.ask("Press Enter to continue")
+            return
+
+        batch_size = BUSINESS_TYPE_CHECK_BATCH_SIZE
+        num_batches = (len(leads) + batch_size - 1) // batch_size
+
+        self.console.print(f"[dim]Found {len(leads)} unchecked qualified leads ({num_batches} batches of up to {batch_size}).[/dim]")
+        if scanned_total > 0:
+            self.console.print(f"[dim]Skipping {scanned_total} already scanned:  [green]✓ {correct_type} correct type[/green]  [red]✗ {wrong_type} wrong type[/red][/dim]")
+        self.console.print()
+        self.console.print(f"[yellow]This will run {BUSINESS_TYPE_CHECK_MAX_CONCURRENT} concurrent batched Haiku agents.[/yellow]")
+        self.console.print(f"[yellow]Leads that aren't truly a {display_type} will be unqualified (hidden from sales queue).[/yellow]")
+        self.console.print()
+        self.console.print(f"Check {len(leads)} leads? [dim]Enter = yes, Esc = back[/dim]")
+
+        while True:
+            key = self._get_keypress()
+            if key == 'enter':
+                break
+            elif key == 'escape':
+                return
+            elif key in ('1', '2', '3', '4', '5', '6', '7', '8', '9'):
+                break
+
+        self._flush_input()
+
+        self.console.print()
+        self.console.print(f"[bold]Starting business type checks ({BUSINESS_TYPE_CHECK_MAX_CONCURRENT} concurrent, batches of {batch_size})...[/bold]")
+        self.console.print("[dim]Press Esc to cancel - kills processes immediately, resume later.[/dim]")
+        self.console.print()
+
+        # Split leads into batches
+        batches = []
+        for i in range(0, len(leads), batch_size):
+            batch_leads = leads[i:i + batch_size]
+            indexed = [(j + 1, l.business_name, l.city, l.phone) for j, l in enumerate(batch_leads)]
+            batches.append((indexed, batch_leads))
+
+        # Thread-safe state
+        lock = threading.Lock()
+        cancel_event = threading.Event()
+        all_done = threading.Event()
+        checked = [0]
+        disqualified = [0]
+        batches_done = [0]
+        total = len(leads)
+
+        def _count_claude_processes() -> int:
+            """Count running claude.exe processes."""
+            try:
+                result = subprocess.run(
+                    ['tasklist', '/FI', 'IMAGENAME eq claude.exe', '/FO', 'CSV', '/NH'],
+                    capture_output=True, text=True, encoding='utf-8',
+                    errors='replace', timeout=2,
+                )
+                return len([l for l in result.stdout.strip().split('\n') if l and 'claude' in l.lower()])
+            except Exception:
+                return 0
+
+        def process_batch(batch_data):
+            """Run one batched CLI call and process results. Thread-safe."""
+            indexed, original_leads = batch_data
+            if cancel_event.is_set():
+                return
+
+            results = check_business_type_batch(indexed, bt.name, cancel_event)
+
+            if cancel_event.is_set():
+                return
+
+            with lock:
+                batches_done[0] += 1
+                for j, lead in enumerate(original_leads):
+                    idx = j + 1
+                    if idx in results:
+                        is_wrong_type, reason = results[idx]
+                        checked[0] += 1
+                        lead_repo.mark_business_type_checked(lead.id)
+                        if is_wrong_type:
+                            lead_repo.set_active(lead.id, False)
+                            disqualified[0] += 1
+                            reason_text = f"  [dim]({reason})[/dim]" if reason else ""
+                            self.console.print(
+                                f"  [red]✗[/red] {lead.business_name} "
+                                f"[red]not a {display_type} - disqualified[/red]"
+                                f"{reason_text}  "
+                                f"[dim]({checked[0]}/{total})[/dim]"
+                            )
+                        else:
+                            self.console.print(
+                                f"  [green]✓[/green] {lead.business_name} "
+                                f"[green]confirmed {display_type}[/green]  "
+                                f"[dim]({checked[0]}/{total})[/dim]"
+                            )
+                    else:
+                        self.console.print(
+                            f"  [yellow]?[/yellow] {lead.business_name} "
+                            f"[yellow]no result - will retry later[/yellow]"
+                        )
+                agents = _count_claude_processes()
+                pct = (checked[0] / total * 100) if total else 0
+                self.console.print(
+                    f"[dim]  batch {batches_done[0]}/{num_batches}  |  "
+                    f"[cyan]agents: {agents}[/cyan]  |  "
+                    f"checked: {checked[0]}/{total} ({pct:.0f}%)  |  "
+                    f"disqualified: {disqualified[0]}[/dim]"
+                )
+
+        # Monitor Esc key
+        def _esc_monitor():
+            try:
+                import ctypes
+                VK_ESCAPE = 0x1B
+                while not cancel_event.is_set() and not all_done.is_set():
+                    if ctypes.windll.user32.GetAsyncKeyState(VK_ESCAPE) & 0x8000:
+                        cancel_event.set()
+                        return
+                    time.sleep(0.05)
+            except Exception:
+                pass
+
+        esc_thread = threading.Thread(target=_esc_monitor, daemon=True)
+        esc_thread.start()
+
+        executor = concurrent.futures.ThreadPoolExecutor(
+            max_workers=BUSINESS_TYPE_CHECK_MAX_CONCURRENT
+        )
+        futures = [executor.submit(process_batch, b) for b in batches]
+
+        remaining = set(futures)
+        while remaining and not cancel_event.is_set():
+            done, remaining = concurrent.futures.wait(remaining, timeout=0.5)
+
+        all_done.set()
+
+        if cancel_event.is_set():
+            self.console.print()
+            self.console.print(f"[yellow]Cancelling -- killing processes...[/yellow]")
+            executor.shutdown(wait=False, cancel_futures=True)
+            # Kill any running Claude processes
+            try:
+                subprocess.run(
+                    'taskkill /F /IM claude.exe /T',
+                    shell=True, capture_output=True, timeout=10,
+                    encoding='utf-8', errors='replace',
+                )
+            except Exception:
+                pass
+            self.console.print(f"[yellow]Cancelled - checked {checked[0]}/{total}, disqualified {disqualified[0]}. Run again to resume.[/yellow]")
+        else:
+            executor.shutdown(wait=True)
+            self.console.print()
+            self.console.print(f"[green]Done! Checked {checked[0]}/{total}, disqualified {disqualified[0]} non-{display_type} leads.[/green]")
+
+        Prompt.ask("Press any key to continue")
+
+    def _filter_by_website(self, lead_repo: LeadRepository):
+        """Run batched Haiku agents to check qualified leads for existing websites.
+
+        Groups leads into batches and runs a single Haiku CLI per batch,
+        with a few batches running concurrently. This avoids spawning
+        hundreds of CLI processes that corrupt config files.
+        Press Esc to cancel - progress is saved via website_checked flag.
+        """
+        import time
+        import threading
+        import concurrent.futures
+        from magnum.enrichment.scraper import (
+            check_websites_batch,
+            WEBSITE_CHECK_BATCH_SIZE,
+            WEBSITE_CHECK_MAX_CONCURRENT,
+        )
+
+        clear_screen(self.console)
+        self._show_header()
+
+        self.console.print("[bold cyan]Filter by Website (Haiku Check)[/bold cyan]")
+        self.console.print()
+
+        # Get all qualified leads, skip ones already checked
+        all_leads = lead_repo.get_all_pending()
+        leads = [l for l in all_leads if not l.website_checked]
+        no_website, has_website = lead_repo.get_website_check_breakdown()
+        scanned_total = no_website + has_website
+
+        if not leads:
+            if scanned_total > 0:
+                self.console.print(f"[yellow]All leads have already been checked ({scanned_total} scanned).[/yellow]")
+                self.console.print(f"  [green]✓ {no_website} no website[/green]  [red]✗ {has_website} had website[/red]")
+                self.console.print("[dim]Use 'Requalify all leads' to reset and re-check.[/dim]")
+            else:
+                self.console.print("[yellow]No qualified leads to check.[/yellow]")
+            Prompt.ask("Press Enter to continue")
+            return
+
+        batch_size = WEBSITE_CHECK_BATCH_SIZE
+        num_batches = (len(leads) + batch_size - 1) // batch_size
+
+        self.console.print(f"[dim]Found {len(leads)} unchecked qualified leads ({num_batches} batches of up to {batch_size}).[/dim]")
+        if scanned_total > 0:
+            self.console.print(f"[dim]Skipping {scanned_total} already scanned:  [green]✓ {no_website} no website[/green]  [red]✗ {has_website} had website[/red][/dim]")
+        self.console.print()
+        self.console.print(f"[yellow]This will run {WEBSITE_CHECK_MAX_CONCURRENT} concurrent batched Haiku agents.[/yellow]")
+        self.console.print("[yellow]Leads with websites will be unqualified (hidden from sales queue).[/yellow]")
+        self.console.print()
+
+        # Use keypress-based confirm so Esc goes back to qualify menu
+        self.console.print(f"Check {len(leads)} leads? [dim]Enter = yes, Esc = back[/dim]")
+        while True:
+            key = self._get_keypress()
+            if key == 'escape':
+                return
+            if key == 'enter':
+                break
+
+        self._flush_input()
+
+        self.console.print()
+        self.console.print(f"[bold]Starting website checks ({WEBSITE_CHECK_MAX_CONCURRENT} concurrent, batches of {batch_size})...[/bold]")
+        self.console.print("[dim]Press Esc to cancel - kills processes immediately, resume later.[/dim]")
+        self.console.print()
+
+        # Split leads into batches - each batch becomes one CLI call
+        batches = []
+        for i in range(0, len(leads), batch_size):
+            batch_leads = leads[i:i + batch_size]
+            indexed = [(j + 1, l.business_name, l.city, l.phone) for j, l in enumerate(batch_leads)]
+            batches.append((indexed, batch_leads))
+
+        # Thread-safe state
+        lock = threading.Lock()
+        cancel_event = threading.Event()
+        all_done = threading.Event()
+        checked = [0]
+        disqualified = [0]
+        batches_done = [0]
+        total = len(leads)
+
+        def _count_claude_processes() -> int:
+            """Count running claude.exe processes."""
+            try:
+                result = subprocess.run(
+                    ['tasklist', '/FI', 'IMAGENAME eq claude.exe', '/FO', 'CSV', '/NH'],
+                    capture_output=True, text=True, encoding='utf-8',
+                    errors='replace', timeout=2,
+                )
+                return len([l for l in result.stdout.strip().split('\n') if l and 'claude' in l.lower()])
+            except Exception:
+                return 0
+
+        def process_batch(batch_data):
+            """Run one batched CLI call and process results. Thread-safe."""
+            indexed, original_leads = batch_data
+            if cancel_event.is_set():
+                return
+
+            results = check_websites_batch(indexed, cancel_event)
+
+            if cancel_event.is_set():
+                return
+
+            with lock:
+                batches_done[0] += 1
+                for j, lead in enumerate(original_leads):
+                    idx = j + 1
+                    if idx in results:
+                        has_website, url = results[idx]
+                        checked[0] += 1
+                        lead_repo.mark_website_checked(lead.id)
+                        if has_website:
+                            lead_repo.set_active(lead.id, False)
+                            disqualified[0] += 1
+                            url_text = f"  [dim]{url}[/dim]" if url else ""
+                            self.console.print(
+                                f"  [red]✗[/red] {lead.business_name} "
+                                f"[red]has website - disqualified[/red]"
+                                f"{url_text}  "
+                                f"[dim]({checked[0]}/{total})[/dim]"
+                            )
+                        else:
+                            self.console.print(
+                                f"  [green]✓[/green] {lead.business_name} "
+                                f"[green]no website - qualified[/green]  "
+                                f"[dim]({checked[0]}/{total})[/dim]"
+                            )
+                    else:
+                        self.console.print(
+                            f"  [yellow]?[/yellow] {lead.business_name} "
+                            f"[yellow]no result - will retry later[/yellow]"
+                        )
+                agents = _count_claude_processes()
+                pct = (checked[0] / total * 100) if total else 0
+                self.console.print(
+                    f"[dim]  batch {batches_done[0]}/{num_batches}  |  "
+                    f"[cyan]agents: {agents}[/cyan]  |  "
+                    f"checked: {checked[0]}/{total} ({pct:.0f}%)  |  "
+                    f"disqualified: {disqualified[0]}[/dim]"
+                )
+
+        # Monitor Esc via Windows API in a daemon thread.
+        # msvcrt.kbhit() is unreliable when Rich writes to the console,
+        # so use GetAsyncKeyState which reads physical key state directly.
+        def _esc_monitor():
+            try:
+                import ctypes
+                VK_ESCAPE = 0x1B
+                while not cancel_event.is_set() and not all_done.is_set():
+                    if ctypes.windll.user32.GetAsyncKeyState(VK_ESCAPE) & 0x8000:
+                        cancel_event.set()
+                        return
+                    time.sleep(0.05)
+            except Exception:
+                pass
+
+        esc_thread = threading.Thread(target=_esc_monitor, daemon=True)
+        esc_thread.start()
+
+        executor = concurrent.futures.ThreadPoolExecutor(
+            max_workers=WEBSITE_CHECK_MAX_CONCURRENT
+        )
+        futures = [executor.submit(process_batch, b) for b in batches]
+
+        # Main thread waits for either all futures done or cancel.
+        # Cancelled batches kill their Popen within 250ms and exit fast.
+        remaining = set(futures)
+        while remaining and not cancel_event.is_set():
+            done, remaining = concurrent.futures.wait(remaining, timeout=0.5)
+
+        all_done.set()  # stop esc monitor + status updater threads
+        time.sleep(0.1)  # let status thread clear its line
+
+        if cancel_event.is_set():
+            self.console.print()
+            self.console.print("[bold yellow]Cancelling -- killing processes...[/bold yellow]")
+            concurrent.futures.wait(futures, timeout=5)
+            executor.shutdown(wait=False)
+            self.console.print(f"[bold]Cancelled[/bold] - checked {checked[0]}/{total}, disqualified {disqualified[0]}. Run again to resume.")
+        else:
+            executor.shutdown(wait=False)
+            self.console.print()
+            self.console.print(f"[bold]Done[/bold] - checked {checked[0]}, disqualified {disqualified[0]}.")
+
+        # Wait for any keypress to continue -- don't use Prompt.ask/input()
+        # because GetAsyncKeyState can leave stdin in a bad state.
+        self._flush_input()
+        self.console.print("[dim]Press any key to continue...[/dim]")
+        try:
+            import msvcrt
+            msvcrt.getch()
+        except ImportError:
+            input()
+
+    def _change_sort_order(self, business_type: str):
+        """Change the sort order for priority score."""
+        current = self.config.get(f'sort_ascending_{business_type}', False)
+        selected = 1 if current else 0  # Start with current selection
+        options = [
+            ("Highest to Lowest", "default - best leads first"),
+            ("Lowest to Highest", "worst leads first"),
+        ]
+
+        self._flush_input()
+
+        while True:
+            clear_screen(self.console)
+            self._show_header()
+
+            current_label = "Lowest to Highest" if current else "Highest to Lowest"
+
+            self.console.print("[bold cyan]Change Sort Order[/bold cyan]")
+            self.console.print(f"[dim]Current: {current_label}[/dim]")
+            self.console.print()
+
+            table = Table(show_header=False, box=None, padding=(0, 1))
+            table.add_column("Key", width=5)
+            table.add_column("Option")
+
+            for i, (label, desc) in enumerate(options):
+                if i == selected:
+                    table.add_row(f"[black on bright_cyan]\\[{i+1}][/black on bright_cyan]", f"[black on bright_cyan]{label} ({desc})[/black on bright_cyan]")
+                else:
+                    table.add_row(f"[cyan]\\[{i+1}][/cyan]", f"{label} [dim]({desc})[/dim]")
+
+            self.console.print(table)
+            self.console.print()
+            self.console.print("[dim]↑/↓ select, 1-2 quick select, Enter confirm, Esc back[/dim]")
+
+            choice = self._get_keypress()
+
+            if choice == 'escape':
+                return
+            elif choice == 'up':
+                selected = (selected - 1) % len(options)
+            elif choice == 'down':
+                selected = (selected + 1) % len(options)
+            elif choice in ('1', '2'):
+                selected = int(choice) - 1
+            elif choice == 'enter':
+                new_ascending = (selected == 1)
+                self.config.set(f'sort_ascending_{business_type}', new_ascending)
+                self.config.save()
+                new_label = "Lowest to Highest" if new_ascending else "Highest to Lowest"
+                self.console.print(f"[green]Sort order set to: {new_label}[/green]")
+                Prompt.ask("Press Enter to continue")
+                return
 
     def _edit_master_template(self):
         """Edit or create the master template."""
@@ -2074,6 +2836,8 @@ class MainMenu:
                 shell=True,
                 capture_output=True,
                 text=True,
+                encoding='utf-8',
+                errors='replace',
                 timeout=10
             )
 
@@ -2086,6 +2850,8 @@ class MainMenu:
                             'taskkill /F /IM claude.exe /T',
                             shell=True,
                             capture_output=True,
+                            encoding='utf-8',
+                            errors='replace',
                             timeout=30
                         )
                         self.console.print("[green]Orphan processes killed.[/green]")
@@ -2508,7 +3274,7 @@ class MainMenu:
         self._check_payment_mismatches()
 
         selected = 0
-        menu_size = 10
+        menu_size = 11
         esc_pressed = False
 
         while True:

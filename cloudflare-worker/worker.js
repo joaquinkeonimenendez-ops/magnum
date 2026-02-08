@@ -6,7 +6,7 @@
  */
 
 // Configuration - Set RESEND_API_KEY as an environment variable in Cloudflare dashboard
-const FROM_EMAIL = 'hello@keonidesign.com';
+const FROM_EMAIL = 'hello@mail.keonidesign.com';
 const ALLOWED_ORIGINS = [
   'https://web-demos.pages.dev',
   'http://localhost:8000',

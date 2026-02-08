@@ -61,7 +61,9 @@ class SalesMode:
         self.config = config
         self.console = Console()
 
-        self.lead_repo = LeadRepository(db, business_type.name)
+        # Get sort preference from config
+        sort_ascending = config.get(f'sort_ascending_{business_type.name}', False) if config else False
+        self.lead_repo = LeadRepository(db, business_type.name, sort_ascending=sort_ascending)
         self.demo_repo = DemoRepository(db, business_type.name)
         self.variant_repo = TemplateVariantRepository(db, business_type.name)
         self.queue_repo = VariantGenerationQueueRepository(db)
@@ -245,6 +247,22 @@ class SalesMode:
                 box=box.HEAVY,
                 border_style="red",
                 padding=(1, 2)
+            ))
+
+        # Show web results found by Haiku for human verification
+        if enriched and enriched.qualification_web_results:
+            web_results_text = "[dim]Web search results found during qualification:[/dim]\n\n"
+            for i, wr in enumerate(enriched.qualification_web_results[:3], 1):
+                title = wr.get('title', 'Unknown')[:50]
+                url = wr.get('url', '')
+                web_results_text += f"  {i}. [bold]{title}[/bold]\n     [cyan]{url}[/cyan]\n"
+            self.console.print()
+            self.console.print(Panel(
+                web_results_text.strip(),
+                title="[bold blue]Qualification Web Results[/bold blue]",
+                box=box.ROUNDED,
+                border_style="blue",
+                padding=(0, 1)
             ))
 
     def _handle_sold(self):
@@ -727,13 +745,13 @@ class SalesMode:
                 # Windows: use tasklist
                 result = subprocess.run(
                     ['tasklist', '/FI', 'IMAGENAME eq claude.exe', '/FO', 'CSV', '/NH'],
-                    capture_output=True, text=True, timeout=2
+                    capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=2
                 )
                 claude_count = len([line for line in result.stdout.strip().split('\n') if line and 'claude' in line.lower()])
 
                 result = subprocess.run(
                     ['tasklist', '/FI', 'IMAGENAME eq codex.exe', '/FO', 'CSV', '/NH'],
-                    capture_output=True, text=True, timeout=2
+                    capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=2
                 )
                 codex_count = len([line for line in result.stdout.strip().split('\n') if line and 'codex' in line.lower()])
 
@@ -1028,6 +1046,8 @@ class SalesMode:
             import msvcrt
             last_check = time.time()
             had_demo = bool(self.current_lead and self.current_lead.demo_url)
+            # Track status for auto-ignore detection
+            old_status = self.current_lead.status if self.current_lead else None
             # Track payment status for live updates
             old_subscription_status = self.current_lead.subscription_status if self.current_lead else None
             old_setup_fee_paid = self.current_lead.setup_fee_paid if self.current_lead else None
@@ -1049,6 +1069,12 @@ class SalesMode:
                     if self.current_lead:
                         fresh = self.lead_repo.get_by_id(self.current_lead.id)
                         if fresh:
+                            # Check if status changed (e.g., auto-ignored)
+                            if fresh.status != old_status:
+                                # Reload the pending leads list so ignored lead moves to back
+                                self._load_pending_leads()
+                                self.current_lead = self._get_current_lead()
+                                return '_refresh'
                             # Check if demo URL appeared
                             if not had_demo and fresh.demo_url:
                                 self.current_lead = fresh
@@ -1274,7 +1300,9 @@ class FollowUpMode:
         self.config = config
         self.console = Console()
 
-        self.lead_repo = LeadRepository(db, business_type.name)
+        # Get sort preference from config
+        sort_ascending = config.get(f'sort_ascending_{business_type.name}', False) if config else False
+        self.lead_repo = LeadRepository(db, business_type.name, sort_ascending=sort_ascending)
         self.demo_repo = DemoRepository(db, business_type.name)
         self.variant_repo = TemplateVariantRepository(db, business_type.name)
         self.queue_repo = VariantGenerationQueueRepository(db)
@@ -1336,13 +1364,13 @@ class FollowUpMode:
                 # Windows: use tasklist
                 result = subprocess.run(
                     ['tasklist', '/FI', 'IMAGENAME eq claude.exe', '/FO', 'CSV', '/NH'],
-                    capture_output=True, text=True, timeout=2
+                    capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=2
                 )
                 claude_count = len([line for line in result.stdout.strip().split('\n') if line and 'claude' in line.lower()])
 
                 result = subprocess.run(
                     ['tasklist', '/FI', 'IMAGENAME eq codex.exe', '/FO', 'CSV', '/NH'],
-                    capture_output=True, text=True, timeout=2
+                    capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=2
                 )
                 codex_count = len([line for line in result.stdout.strip().split('\n') if line and 'codex' in line.lower()])
 

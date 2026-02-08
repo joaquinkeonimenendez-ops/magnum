@@ -8,7 +8,7 @@ import logging
 
 from ..database.connection import DatabaseConnection
 from ..database.repository import DemoRepository, LeadRepository, TemplateVariantRepository, PhotoRepository, EnrichedDataRepository
-from ..database.models import Photo, EnrichedData
+from ..database.models import Photo, EnrichedData, LeadStatus
 from ..demos.builder import DemoBuilder
 from ..enrichment.scraper import scrape_lead_sync
 from ..core.race_logger import race_log
@@ -26,7 +26,8 @@ def demo_buffer_worker(
     check_interval: float = 5.0,
     worker_id: int = 0,
     num_workers: int = 1,
-    stripe_client=None
+    stripe_client=None,
+    sort_ascending: bool = False
 ) -> None:
     """
     Background worker that pre-generates demos for upcoming leads.
@@ -40,9 +41,10 @@ def demo_buffer_worker(
         photos_dir: Directory for storing scraped photos
         check_interval: Seconds between checks
         stripe_client: Optional StripePaymentClient for generating payment links
+        sort_ascending: If True, sort leads lowest to highest priority
     """
     demo_repo = DemoRepository(db, business_type)
-    lead_repo = LeadRepository(db, business_type)
+    lead_repo = LeadRepository(db, business_type, sort_ascending=sort_ascending)
     variant_repo = TemplateVariantRepository(db, business_type)
     photo_repo = PhotoRepository(db, business_type)
     enriched_repo = EnrichedDataRepository(db, business_type)
@@ -298,7 +300,8 @@ def _generate_payment_link(lead, demo, stripe_client, lead_repo, business_type):
 
 def _enrich_lead(lead, photos_dir, business_type, lead_repo, photo_repo, enriched_repo, worker_id: int = -1):
     """Enrich a lead by scraping Google Maps for photos and data.
-    Returns (enriched_data, was_ignored) tuple.
+    Returns (enriched_data, was_ignored_or_rejected) tuple.
+    was_ignored_or_rejected is True if lead was auto-ignored (closed) or auto-rejected (has website).
     """
     try:
         race_log(worker_id, "SCRAPE_START", lead.id)
@@ -306,9 +309,26 @@ def _enrich_lead(lead, photos_dir, business_type, lead_repo, photo_repo, enriche
             maps_url=lead.google_maps_url,
             lead_id=lead.id,
             photos_dir=photos_dir,
-            business_type=business_type
+            business_type=business_type,
+            business_name=lead.business_name,
+            city=lead.city,
+            phone=lead.phone
         )
         race_log(worker_id, "SCRAPE_END", lead.id)
+
+        # NOTE: Website check removed - now handled via "Filter by Website" in qualify leads menu
+
+        # Check for auto-ignore: business is currently closed
+        if result.is_closed:
+            print(f"[Auto-IGNORE] {lead.business_name} - business is closed")
+            lead_repo.mark_ignored(lead.id, notes="Auto-ignored: Business is currently closed")
+            return None, True  # Ignored - skip demo creation
+
+        # Check for auto-ignore: no hours listed (likely inactive or not a real business)
+        if not result.hours:
+            print(f"[Auto-IGNORE] {lead.business_name} - no hours listed")
+            lead_repo.mark_ignored(lead.id, notes="Auto-ignored: No hours listed")
+            return None, True  # Ignored - skip demo creation
 
         if not result.success:
             # Scrape failed - skip this lead for now but don't auto-ignore
@@ -322,6 +342,12 @@ def _enrich_lead(lead, photos_dir, business_type, lead_repo, photo_repo, enriche
             for r in result.reviews
         ] if result.reviews else []
 
+        # Convert WebResult objects to dicts for JSON storage
+        web_results_data = [
+            {'title': w.title, 'url': w.url}
+            for w in result.web_results
+        ] if result.web_results else []
+
         enriched = EnrichedData(
             lead_id=lead.id,
             hours_json=result.hours,
@@ -330,7 +356,8 @@ def _enrich_lead(lead, photos_dir, business_type, lead_repo, photo_repo, enriche
             description=result.description,
             categories=result.categories,
             photo_count=len(result.photo_urls),
-            reviews=reviews_data
+            reviews=reviews_data,
+            qualification_web_results=web_results_data
         )
         enriched_repo.create_or_update(enriched)
 
@@ -370,7 +397,8 @@ class DemoBufferManager:
         target_size: int = 10,
         photos_dir: Path = None,
         num_workers: int = 5,
-        stripe_client=None
+        stripe_client=None,
+        sort_ascending: bool = False
     ):
         self.db = db
         self.business_type = business_type
@@ -379,6 +407,7 @@ class DemoBufferManager:
         self.photos_dir = photos_dir
         self.num_workers = num_workers
         self.stripe_client = stripe_client
+        self.sort_ascending = sort_ascending
 
         self._worker_threads: list[threading.Thread] = []
         self._stop_event: Optional[threading.Event] = None
@@ -417,6 +446,7 @@ class DemoBufferManager:
                 worker_id=worker_id,
                 num_workers=self.num_workers,
                 stripe_client=self.stripe_client,
+                sort_ascending=self.sort_ascending,
             )
 
     def stop(self, timeout: float = 5.0) -> None:
