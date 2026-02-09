@@ -203,6 +203,13 @@ class SalesMode:
         """)
         current_variant_name = current_variant['variant_name'] if current_variant else None
 
+        # Look up sync status for this lead's demo
+        is_synced = None
+        if self.current_lead.demo_id:
+            demo = self.demo_repo.get_by_id(self.current_lead.demo_id)
+            if demo:
+                is_synced = demo.synced_at is not None
+
         lead_panel = create_lead_panel(
             self.current_lead,
             self.current_position,
@@ -211,7 +218,8 @@ class SalesMode:
             available_variants=variant_count,
             current_variant_name=current_variant_name,
             is_generating=is_generating,
-            demo_url_override=self._transform_url(self.current_lead.demo_url)
+            demo_url_override=self._transform_url(self.current_lead.demo_url),
+            is_synced=is_synced
         )
 
         has_demo = bool(self.current_lead.demo_url)
@@ -532,6 +540,26 @@ class SalesMode:
         else:
             self.console.print("[yellow]No Google Maps URL available for this lead.[/yellow]")
 
+    def _handle_call_with_quo(self):
+        """Start a call via Quo (OpenPhone) deep link."""
+        if not self.current_lead.phone:
+            self.console.print("[yellow]No phone number available for this lead.[/yellow]")
+            return
+
+        # Strip to digits only for the deep link
+        digits = ''.join(c for c in self.current_lead.phone if c.isdigit())
+        if not digits:
+            self.console.print("[yellow]Invalid phone number.[/yellow]")
+            return
+
+        url = f"openphone://dial?number={digits}&action=call"
+        self.console.print(f"[cyan]Calling {self.current_lead.phone} via Quo...[/cyan]")
+        try:
+            os.startfile(url)
+        except Exception as e:
+            self.console.print(f"[red]Failed to open Quo: {e}[/red]")
+            self.console.print("[dim]Make sure Quo (OpenPhone) is installed.[/dim]")
+
     def _handle_edit_with_codex(self):
         """Spawn Codex CLI in the demo's directory."""
         if not self.current_lead.demo_id:
@@ -548,6 +576,7 @@ class SalesMode:
             self.console.print(f"[red]Demo folder does not exist: {demo_path}[/red]")
             return
 
+        self.demo_repo.mark_unsynced(self.current_lead.demo_id)
         self.console.print(f"[cyan]Launching Codex in {demo_path}...[/cyan]")
 
         try:
@@ -585,6 +614,7 @@ class SalesMode:
             self.console.print(f"[red]Demo folder does not exist: {demo_path}[/red]")
             return
 
+        self.demo_repo.mark_unsynced(self.current_lead.demo_id)
         self.console.print(f"[cyan]Launching Claude in {demo_path}...[/cyan]")
 
         try:
@@ -618,6 +648,9 @@ class SalesMode:
             self.console.print(f"[red]Failed to open variant editor: {exc}[/red]")
             return
 
+        if self.current_lead and self.current_lead.demo_id:
+            self.demo_repo.mark_unsynced(self.current_lead.demo_id)
+
         menu = MainMenu(self.config, self.db)
         menu._current_business_type = self.business_type
         menu._edit_current_variant_menu()
@@ -634,11 +667,13 @@ class SalesMode:
 
         deployer = CloudflareDeployer(
             project_name=self.config.cloudflare_project,
-            output_dir=self.config.demos_dir
+            output_dir=self.config.demos_dir,
+            public_url=self.config.public_base_url
         )
         result = deployer.deploy()
 
         if result.success:
+            self.demo_repo.mark_all_synced()
             self.console.print(f"[green]Synced successfully![/green]")
             self.console.print(f"[dim]URL: {result.url}[/dim]")
         else:
@@ -727,8 +762,12 @@ class SalesMode:
         new_email = Prompt.ask("Enter owner email", default=current_email)
 
         if new_email.strip():
-            owner_file.write_text(new_email.strip())
-            self.console.print(f"[green]Updated owner.txt to: {new_email.strip()}[/green]")
+            if new_email.strip() != current_email:
+                owner_file.write_text(new_email.strip())
+                self.demo_repo.mark_unsynced(self.current_lead.demo_id)
+                self.console.print(f"[green]Updated owner.txt to: {new_email.strip()}[/green]")
+            else:
+                self.console.print("[dim]No changes made.[/dim]")
         else:
             self.console.print("[yellow]No email entered, keeping existing value.[/yellow]")
 
@@ -967,6 +1006,7 @@ class SalesMode:
             self.console.print("[dim]Wait for backup generation or try again later.[/dim]")
             return
 
+        self.demo_repo.mark_all_unsynced()
         self.console.print(f"[yellow]Retiring {variant.variant_name}...[/yellow]")
 
         # Use the same rotation logic as selling, but include all leads
@@ -1002,8 +1042,18 @@ class SalesMode:
             import msvcrt
             import time
             key = msvcrt.getch()
-            # Escape key
+            # Escape key or ANSI escape sequence (arrow keys in some terminals)
             if key == b'\x1b':
+                time.sleep(0.005)
+                if msvcrt.kbhit():
+                    key2 = msvcrt.getch()
+                    if key2 == b'[':
+                        key3 = msvcrt.getch()
+                        if key3 == b'A': return 'up'
+                        elif key3 == b'B': return 'down'
+                        elif key3 == b'C': return 'right'
+                        elif key3 == b'D': return 'left'
+                        return ''
                 return 'escape'
             # Enter key
             if key == b'\r':
@@ -1101,7 +1151,7 @@ class SalesMode:
     def _get_action_count(self) -> int:
         """Get the number of available actions based on current state."""
         if self.current_lead and self.current_lead.demo_url:
-            base_count = 14  # 1-14 actions when demo exists
+            base_count = 15  # 1-15 actions when demo exists
             # Add retry enrichment option if there are failed enrichments
             if self._count_failed_enrichments() > 0:
                 base_count += 1
@@ -1127,8 +1177,9 @@ class SalesMode:
                 self.console.print("[green]Lead moved to queue position 1.[/green]")
             return
 
-        # Actions when demo exists: 1-14 (indices 0-13), plus optional 15 for retry enrichment
+        # Actions when demo exists: 1-15 (indices 0-14), plus optional 16 for retry enrichment
         actions = [
+            self._handle_call_with_quo,
             self._handle_open_local_demo,
             self._handle_open_demo,
             self._handle_view_google_maps,
@@ -1153,7 +1204,7 @@ class SalesMode:
     def _handle_input(self) -> bool:
         """Handle user input. Returns False if user wants to exit."""
         self.console.print()
-        self.console.print("[dim]←/→ browse leads, ↑/↓ select action, 1-14 quick select (type 10-14 quickly), Enter confirm, Esc back[/dim] ", end="")
+        self.console.print("[dim]←/→ browse leads, ↑/↓ select action, 1-16 quick select (type 10-16 quickly), Enter confirm, Esc back[/dim] ", end="")
 
         # Poll for input while also checking for demo URL updates
         choice = self._get_keypress_with_refresh()
@@ -1201,6 +1252,7 @@ class SalesMode:
             '13': 12,
             '14': 13,
             '15': 14,
+            '16': 15,
         }
         if self.current_lead.demo_url and choice in key_to_action:
             self.selected_action = key_to_action[choice]
@@ -1413,6 +1465,24 @@ class FollowUpMode:
         table.add_row("Phone:", lead.phone or "[dim]N/A[/dim]")
         table.add_row("Address:", lead.address or "[dim]N/A[/dim]")
 
+        if lead.demo_url:
+            # Transform localhost URL to live URL for display
+            display_url = lead.demo_url
+            if self.config and hasattr(self.config, 'transform_demo_url'):
+                display_url = self.config.transform_demo_url(lead.demo_url)
+            table.add_row("Demo URL:", f"[link={display_url}]{display_url}[/link]")
+        else:
+            table.add_row("Demo URL:", "[dim]N/A[/dim]")
+
+        # Show sync status if demo exists
+        if lead.demo_id:
+            demo = self.demo_repo.get_by_id(lead.demo_id)
+            if demo:
+                if demo.synced_at is not None:
+                    table.add_row("Live Server:", "[green]✓ Synced[/green]")
+                else:
+                    table.add_row("Live Server:", "[red]✗ Not synced[/red]")
+
         # Show enrichment status
         if lead.is_enriched:
             table.add_row("Enriched:", "[green]✓ Success[/green]")
@@ -1422,15 +1492,6 @@ class FollowUpMode:
             table.add_row("Enriched:", "[red]✗ Failed[/red]")
         else:
             table.add_row("Enriched:", "[yellow]Pending[/yellow]")
-
-        if lead.demo_url:
-            # Transform localhost URL to live URL for display
-            display_url = lead.demo_url
-            if self.config and hasattr(self.config, 'transform_demo_url'):
-                display_url = self.config.transform_demo_url(lead.demo_url)
-            table.add_row("Demo URL:", f"[link={display_url}]{display_url}[/link]")
-        else:
-            table.add_row("Demo URL:", "[dim]N/A[/dim]")
 
         # Show current variant being used (from the lead's actual demo, not queue position)
         primary_demo = self.demo_repo.get_primary_for_lead(lead.id) if lead.demo_id else None
@@ -1505,17 +1566,18 @@ class FollowUpMode:
         table.add_column("Action", width=15)
 
         shortcuts = [
-            ("1", "Open Local Demo", "white"),
-            ("2", "Open Live Demo", "white"),
-            ("3", "Open Google Maps Listing", "white"),
-            ("4", "Mark as Sold", "green"),
-            ("5", "Mark as Rejected", "red"),
-            ("6", "Mark as Ignored", "grey62"),
-            ("7", "Edit with Codex", "purple"),
-            ("8", "Edit with Claude", "purple"),
-            ("9", "Edit Contact Email", "purple"),
-            ("10", "Sync with webserver", "bright_cyan"),
-            ("11", "Push lead info", "bright_cyan"),
+            ("1", "Call with Quo", "white"),
+            ("2", "Open Local Demo", "white"),
+            ("3", "Open Live Demo", "white"),
+            ("4", "Open Google Maps Listing", "white"),
+            ("5", "Mark as Sold", "green"),
+            ("6", "Mark as Rejected", "red"),
+            ("7", "Mark as Ignored", "grey62"),
+            ("8", "Edit with Codex", "purple"),
+            ("9", "Edit with Claude", "purple"),
+            ("10", "Edit Contact Email", "purple"),
+            ("11", "Sync with webserver", "bright_cyan"),
+            ("12", "Push lead info", "bright_cyan"),
         ]
 
         for i, (key, action, color) in enumerate(shortcuts):
@@ -1569,7 +1631,18 @@ class FollowUpMode:
             import msvcrt
             import time
             key = msvcrt.getch()
+            # Escape key or ANSI escape sequence (arrow keys in some terminals)
             if key == b'\x1b':
+                time.sleep(0.005)
+                if msvcrt.kbhit():
+                    key2 = msvcrt.getch()
+                    if key2 == b'[':
+                        key3 = msvcrt.getch()
+                        if key3 == b'A': return 'up'
+                        elif key3 == b'B': return 'down'
+                        elif key3 == b'C': return 'right'
+                        elif key3 == b'D': return 'left'
+                        return ''
                 return 'escape'
             if key == b'\r':
                 return 'enter'
@@ -1649,6 +1722,26 @@ class FollowUpMode:
         else:
             self.console.print("[yellow]No Google Maps URL available for this lead.[/yellow]")
 
+    def _handle_call_with_quo(self):
+        """Start a call via Quo (OpenPhone) deep link."""
+        if not self.current_lead.phone:
+            self.console.print("[yellow]No phone number available for this lead.[/yellow]")
+            return
+
+        # Strip to digits only for the deep link
+        digits = ''.join(c for c in self.current_lead.phone if c.isdigit())
+        if not digits:
+            self.console.print("[yellow]Invalid phone number.[/yellow]")
+            return
+
+        url = f"openphone://dial?number={digits}&action=call"
+        self.console.print(f"[cyan]Calling {self.current_lead.phone} via Quo...[/cyan]")
+        try:
+            os.startfile(url)
+        except Exception as e:
+            self.console.print(f"[red]Failed to open Quo: {e}[/red]")
+            self.console.print("[dim]Make sure Quo (OpenPhone) is installed.[/dim]")
+
     def _handle_edit_with_codex(self):
         """Spawn Codex CLI in the demo's directory."""
         if not self.current_lead.demo_id:
@@ -1665,6 +1758,7 @@ class FollowUpMode:
             self.console.print(f"[red]Demo folder does not exist: {demo_path}[/red]")
             return
 
+        self.demo_repo.mark_unsynced(self.current_lead.demo_id)
         self.console.print(f"[cyan]Launching Codex in {demo_path}...[/cyan]")
 
         try:
@@ -1702,6 +1796,7 @@ class FollowUpMode:
             self.console.print(f"[red]Demo folder does not exist: {demo_path}[/red]")
             return
 
+        self.demo_repo.mark_unsynced(self.current_lead.demo_id)
         self.console.print(f"[cyan]Launching Claude in {demo_path}...[/cyan]")
 
         try:
@@ -1739,11 +1834,13 @@ class FollowUpMode:
 
         deployer = CloudflareDeployer(
             project_name=self.config.cloudflare_project,
-            output_dir=self.config.demos_dir
+            output_dir=self.config.demos_dir,
+            public_url=self.config.public_base_url
         )
         result = deployer.deploy()
 
         if result.success:
+            self.demo_repo.mark_all_synced()
             self.console.print(f"[green]Synced successfully![/green]")
             self.console.print(f"[dim]URL: {result.url}[/dim]")
         else:
@@ -1836,8 +1933,12 @@ class FollowUpMode:
         new_email = Prompt.ask("Enter owner email", default=current_email)
 
         if new_email.strip():
-            owner_file.write_text(new_email.strip())
-            self.console.print(f"[green]Updated owner.txt to: {new_email.strip()}[/green]")
+            if new_email.strip() != current_email:
+                owner_file.write_text(new_email.strip())
+                self.demo_repo.mark_unsynced(self.current_lead.demo_id)
+                self.console.print(f"[green]Updated owner.txt to: {new_email.strip()}[/green]")
+            else:
+                self.console.print("[dim]No changes made.[/dim]")
         else:
             self.console.print("[yellow]No email entered, keeping existing value.[/yellow]")
 
@@ -1873,8 +1974,9 @@ class FollowUpMode:
         if not self.current_lead:
             return
 
-        # Actions: 1-11 (indices 0-10)
+        # Actions: 1-12 (indices 0-11)
         actions = [
+            self._handle_call_with_quo,
             self._handle_open_demo,
             self._handle_open_live_demo,
             self._handle_view_google_maps,
@@ -1936,7 +2038,7 @@ class FollowUpMode:
             return True
 
         # Action selection with up/down
-        action_count = 11  # 1-11
+        action_count = 12  # 1-12
         if choice == 'up':
             self.selected_action = (self.selected_action - 1) % action_count
             return True
@@ -1951,7 +2053,7 @@ class FollowUpMode:
             return choice != 'escape'
 
         # Number keys select the action (don't execute)
-        key_to_action = {'1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7, '9': 8, '10': 9, '11': 10}
+        key_to_action = {'1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7, '9': 8, '10': 9, '11': 10, '12': 11}
         if choice in key_to_action:
             self.selected_action = key_to_action[choice]
             return True

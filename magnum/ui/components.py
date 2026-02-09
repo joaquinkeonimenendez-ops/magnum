@@ -28,7 +28,7 @@ def create_header(business_type: str) -> Panel:
     return Panel(header_text, box=box.ROUNDED, padding=(0, 2))
 
 
-def create_lead_panel(lead: Lead, position: int, total: int, business_type: str, available_variants: int = None, current_variant_name: str = None, is_generating: bool = False, demo_url_override: str = None) -> Panel:
+def create_lead_panel(lead: Lead, position: int, total: int, business_type: str, available_variants: int = None, current_variant_name: str = None, is_generating: bool = False, demo_url_override: str = None, is_synced: bool = None) -> Panel:
     """Create a panel displaying lead details."""
     table = Table(show_header=False, box=None, padding=(0, 2))
     table.add_column("Label", style="bold cyan", width=15)
@@ -50,6 +50,22 @@ def create_lead_panel(lead: Lead, position: int, total: int, business_type: str,
         table.add_row("Google Maps:", f"[link={lead.google_maps_url}]{lead.google_maps_url}[/link]")
     table.add_row("Priority:", f"{lead.priority_score:.2f}")
 
+    display_url = demo_url_override or lead.demo_url
+    if display_url:
+        table.add_row("Demo URL:", f"[link={display_url}]{display_url}[/link]")
+    else:
+        if position <= 10:
+            table.add_row("Demo URL:", f"[dim]Generating... (Buffer position {position})[/dim]")
+        else:
+            table.add_row("Demo URL:", f"[dim]Queued (Position {position - 10})[/dim]")
+
+    # Show sync status if demo exists
+    if is_synced is not None:
+        if is_synced:
+            table.add_row("Live Server:", "[green]✓ Synced[/green]")
+        else:
+            table.add_row("Live Server:", "[red]✗ Not synced[/red]")
+
     # Show enrichment status
     if lead.is_enriched:
         table.add_row("Enriched:", "[green]✓ Success[/green]")
@@ -60,15 +76,6 @@ def create_lead_panel(lead: Lead, position: int, total: int, business_type: str,
         table.add_row("Enriched:", "[red]✗ Failed[/red]")
     else:
         table.add_row("Enriched:", "[yellow]Pending[/yellow]")
-
-    display_url = demo_url_override or lead.demo_url
-    if display_url:
-        table.add_row("Demo URL:", f"[link={display_url}]{display_url}[/link]")
-    else:
-        if position <= 10:
-            table.add_row("Demo URL:", f"[dim]Generating... (Buffer position {position})[/dim]")
-        else:
-            table.add_row("Demo URL:", f"[dim]Queued (Position {position - 10})[/dim]")
 
     # Show current variant being used and available variants count
     if current_variant_name is not None:
@@ -129,24 +136,25 @@ def create_shortcuts_panel(has_demo: bool = True, position: int = 0, selected: i
 
     if has_demo:
         shortcuts = [
-            ("1", "Open Local Demo", "white"),
-            ("2", "Open Live Demo", "white"),
-            ("3", "Open Google Maps Listing", "white"),
-            ("4", "Mark as Sold", "green"),
-            ("5", "Mark as Rejected", "red"),
-            ("6", "Mark as Ignored", "grey62"),
-            ("7", "Mark as Follow-up", "blue"),
-            ("8", "Edit with Codex", "purple"),
-            ("9", "Edit with Claude", "purple"),
-            ("10", "Edit Variants", "purple"),
-            ("11", "Edit Contact Email", "purple"),
-            ("12", "Retire Current Variant", "bright_cyan"),
-            ("13", "Push lead info", "bright_cyan"),
-            ("14", "Sync with webserver", "bright_cyan"),
+            ("1", "Call with Quo", "white"),
+            ("2", "Open Local Demo", "white"),
+            ("3", "Open Live Demo", "white"),
+            ("4", "Open Google Maps Listing", "white"),
+            ("5", "Mark as Sold", "green"),
+            ("6", "Mark as Rejected", "red"),
+            ("7", "Mark as Ignored", "grey62"),
+            ("8", "Mark as Follow-up", "blue"),
+            ("9", "Edit with Codex", "purple"),
+            ("10", "Edit with Claude", "purple"),
+            ("11", "Edit Variants", "purple"),
+            ("12", "Edit Contact Email", "purple"),
+            ("13", "Retire Current Variant", "bright_cyan"),
+            ("14", "Push lead info", "bright_cyan"),
+            ("15", "Sync with webserver", "bright_cyan"),
         ]
         # Add retry enrichment option if there are failed enrichments
         if failed_enrichment_count > 0:
-            shortcuts.append(("15", f"Retry Failed Enrichments ({failed_enrichment_count})", "yellow"))
+            shortcuts.append(("16", f"Retry Failed Enrichments ({failed_enrichment_count})", "yellow"))
         for i, (key, action, color) in enumerate(shortcuts):
             if i == selected:
                 table.add_row(f"[black on bright_cyan]\\[{key}][/black on bright_cyan]", f"[black on bright_cyan]{action}[/black on bright_cyan]")

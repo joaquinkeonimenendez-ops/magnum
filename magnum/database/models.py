@@ -270,6 +270,7 @@ class Demo:
     demo_type: str = 'primary'
     created_at: Optional[datetime] = None
     assigned_at: Optional[datetime] = None
+    synced_at: Optional[datetime] = None
 
     @classmethod
     def from_row(cls, row: Dict[str, Any]) -> 'Demo':
@@ -288,6 +289,7 @@ class Demo:
             demo_type=row.get('demo_type', 'primary'),
             created_at=row.get('created_at'),
             assigned_at=row.get('assigned_at'),
+            synced_at=row.get('synced_at'),
         )
 
 

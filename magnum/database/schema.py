@@ -261,6 +261,7 @@ class SchemaManager:
                     demo_type TEXT DEFAULT 'primary',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     assigned_at TIMESTAMP,
+                    synced_at TIMESTAMP,
                     FOREIGN KEY (lead_id) REFERENCES leads_{name}(id),
                     FOREIGN KEY (template_variant_id) REFERENCES template_variants_{name}(id)
                 )

@@ -711,9 +711,13 @@ class LeadRepository:
         return (new_count, False)
 
     def auto_reject(self, lead_id: int, notes: Optional[str] = None) -> None:
-        """Auto-reject a lead that has been ignored too many times."""
+        """Auto-reject a lead."""
         now = datetime.now()
         reject_notes = notes or "Auto-rejected after too many ignores"
+
+        # Get current status for accurate interaction log
+        lead = self.db.fetchone(f"SELECT status FROM {self.table} WHERE id = ?", (lead_id,))
+        old_status = lead['status'] if lead else 'unknown'
 
         with self.db.transaction() as conn:
             conn.execute(f"""
@@ -727,8 +731,8 @@ class LeadRepository:
             conn.execute(f"""
                 INSERT INTO {self.interactions_table}
                 (lead_id, interaction_type, old_value, new_value, notes)
-                VALUES (?, 'status_change', 'ignored', 'rejected', ?)
-            """, (lead_id, reject_notes))
+                VALUES (?, 'status_change', ?, 'rejected', ?)
+            """, (lead_id, old_status, reject_notes))
         self.db.commit()
 
     def create(self, lead: Lead) -> int:
@@ -1285,6 +1289,40 @@ class DemoRepository:
         self.db = db
         self.business_type = business_type
         self.table = f"demos_{business_type}"
+        self._run_migrations()
+
+    def _run_migrations(self):
+        """Ensure all columns exist for older databases."""
+        migrations = [
+            ("synced_at", "TIMESTAMP"),
+        ]
+        for column, col_type in migrations:
+            try:
+                self.db.execute(f"ALTER TABLE {self.table} ADD COLUMN {column} {col_type}")
+                self.db.commit()
+            except:
+                pass  # Column already exists
+
+    def mark_all_synced(self) -> int:
+        """Mark all ready/assigned demos as synced. Returns count updated."""
+        now = datetime.now().isoformat()
+        result = self.db.execute(f"""
+            UPDATE {self.table}
+            SET synced_at = ?
+            WHERE status IN ('ready', 'assigned')
+        """, (now,))
+        self.db.commit()
+        return result.rowcount
+
+    def mark_unsynced(self, demo_id: int):
+        """Clear synced_at for a specific demo."""
+        self.db.execute(f"UPDATE {self.table} SET synced_at = NULL WHERE id = ?", (demo_id,))
+        self.db.commit()
+
+    def mark_all_unsynced(self):
+        """Clear synced_at for all demos."""
+        self.db.execute(f"UPDATE {self.table} SET synced_at = NULL WHERE synced_at IS NOT NULL")
+        self.db.commit()
 
     def get_by_id(self, demo_id: int) -> Optional[Demo]:
         """Get demo by ID."""
@@ -1622,6 +1660,26 @@ class EnrichedDataRepository:
                   categories_json, attributes_json, data.photo_count, reviews_json, web_results_json))
             self.db.commit()
             return cursor.lastrowid
+
+    def update_web_results(self, lead_id: int, web_results: list) -> None:
+        """Update only the qualification_web_results for a lead.
+
+        Creates a minimal enriched_data row if one doesn't exist yet,
+        or updates the column in-place without touching other fields.
+        """
+        web_results_json = json.dumps(web_results) if web_results else None
+        existing = self.get_by_lead(lead_id)
+        if existing:
+            self.db.execute(
+                f"UPDATE {self.table} SET qualification_web_results = ? WHERE lead_id = ?",
+                (web_results_json, lead_id),
+            )
+        else:
+            self.db.execute(
+                f"INSERT INTO {self.table} (lead_id, qualification_web_results) VALUES (?, ?)",
+                (lead_id, web_results_json),
+            )
+        self.db.commit()
 
     def delete_all(self) -> int:
         """Delete all enriched data and return count deleted."""

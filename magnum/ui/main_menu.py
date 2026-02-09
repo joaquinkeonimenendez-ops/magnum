@@ -450,8 +450,8 @@ class MainMenu:
         options = [
             "Qualify by review count",
             "Qualify by star rating",
-            "Qualify by business type (Haiku check)",
             "Qualify by website (Haiku check)",
+            "Filter by business type (Haiku check) - deletes wrong types",
             "Change sort order",
             "Requalify all leads",
         ]
@@ -533,9 +533,9 @@ class MainMenu:
                 elif selected == 1:
                     self._filter_by_rating(lead_repo, min_rating, max_rating)
                 elif selected == 2:
-                    self._filter_by_business_type(lead_repo)
-                elif selected == 3:
                     self._filter_by_website(lead_repo)
+                elif selected == 3:
+                    self._filter_by_business_type(lead_repo)
                 elif selected == 4:
                     self._change_sort_order(bt.name)
                 elif selected == 5:
@@ -549,6 +549,8 @@ class MainMenu:
                         self.config.set(f'qualify_max_rating_{bt.name}', None)
                         self.config.save()
                         self.console.print(f"[green]Requalified {count} leads. Filters cleared. Website checks reset ({website_reset}). Business type checks reset ({bt_reset}).[/green]")
+                        if bt_reset > 0:
+                            self.console.print("[dim]Note: leads previously deleted by business type filter cannot be recovered.[/dim]")
                         Prompt.ask("Press Enter to continue")
                 self._flush_input()
 
@@ -758,7 +760,7 @@ class MainMenu:
         """Run batched Haiku agents to verify leads belong to the current business type.
 
         Google Maps often includes related businesses (HVAC, electricians) in
-        plumber results. This checks each lead and disqualifies wrong types.
+        plumber results. This checks each lead and DELETES wrong types.
         Press Esc to cancel - progress is saved via business_type_checked flag.
         """
         import time
@@ -776,18 +778,14 @@ class MainMenu:
         bt = self.current_business_type
         display_type = bt.display_name
 
-        # Get scanned breakdown
-        correct_type, wrong_type = lead_repo.get_business_type_check_breakdown()
-        scanned_total = correct_type + wrong_type
-
         # Get all pending qualified leads that haven't been checked yet
         all_leads = lead_repo.get_all_pending()
         leads = [l for l in all_leads if not l.business_type_checked]
+        already_checked = len(all_leads) - len(leads)
 
         if not leads:
-            if scanned_total > 0:
-                self.console.print(f"[green]All qualified leads have been checked.[/green]")
-                self.console.print(f"[dim]  [green]✓ {correct_type} confirmed {display_type}[/green]  [red]✗ {wrong_type} wrong type[/red][/dim]")
+            if already_checked > 0:
+                self.console.print(f"[green]All qualified leads have been checked ({already_checked} confirmed {display_type}).[/green]")
             else:
                 self.console.print("[yellow]No qualified leads to check.[/yellow]")
             Prompt.ask("Press Enter to continue")
@@ -797,11 +795,11 @@ class MainMenu:
         num_batches = (len(leads) + batch_size - 1) // batch_size
 
         self.console.print(f"[dim]Found {len(leads)} unchecked qualified leads ({num_batches} batches of up to {batch_size}).[/dim]")
-        if scanned_total > 0:
-            self.console.print(f"[dim]Skipping {scanned_total} already scanned:  [green]✓ {correct_type} correct type[/green]  [red]✗ {wrong_type} wrong type[/red][/dim]")
+        if already_checked > 0:
+            self.console.print(f"[dim]Skipping {already_checked} already confirmed as {display_type}.[/dim]")
         self.console.print()
         self.console.print(f"[yellow]This will run {BUSINESS_TYPE_CHECK_MAX_CONCURRENT} concurrent batched Haiku agents.[/yellow]")
-        self.console.print(f"[yellow]Leads that aren't truly a {display_type} will be unqualified (hidden from sales queue).[/yellow]")
+        self.console.print(f"[red]Leads that aren't truly a {display_type} will be PERMANENTLY DELETED.[/red]")
         self.console.print()
         self.console.print(f"Check {len(leads)} leads? [dim]Enter = yes, Esc = back[/dim]")
 
@@ -821,7 +819,7 @@ class MainMenu:
         self.console.print("[dim]Press Esc to cancel - kills processes immediately, resume later.[/dim]")
         self.console.print()
 
-        # Split leads into batches
+        # Split leads into batches - all batches built upfront so deletes don't affect iteration
         batches = []
         for i in range(0, len(leads), batch_size):
             batch_leads = leads[i:i + batch_size]
@@ -833,7 +831,7 @@ class MainMenu:
         cancel_event = threading.Event()
         all_done = threading.Event()
         checked = [0]
-        disqualified = [0]
+        deleted = [0]
         batches_done = [0]
         total = len(leads)
 
@@ -867,18 +865,18 @@ class MainMenu:
                     if idx in results:
                         is_wrong_type, reason = results[idx]
                         checked[0] += 1
-                        lead_repo.mark_business_type_checked(lead.id)
                         if is_wrong_type:
-                            lead_repo.set_active(lead.id, False)
-                            disqualified[0] += 1
+                            lead_repo._delete_by_id(lead.id)
+                            deleted[0] += 1
                             reason_text = f"  [dim]({reason})[/dim]" if reason else ""
                             self.console.print(
                                 f"  [red]✗[/red] {lead.business_name} "
-                                f"[red]not a {display_type} - disqualified[/red]"
+                                f"[red]not a {display_type} - deleted[/red]"
                                 f"{reason_text}  "
                                 f"[dim]({checked[0]}/{total})[/dim]"
                             )
                         else:
+                            lead_repo.mark_business_type_checked(lead.id)
                             self.console.print(
                                 f"  [green]✓[/green] {lead.business_name} "
                                 f"[green]confirmed {display_type}[/green]  "
@@ -895,7 +893,7 @@ class MainMenu:
                     f"[dim]  batch {batches_done[0]}/{num_batches}  |  "
                     f"[cyan]agents: {agents}[/cyan]  |  "
                     f"checked: {checked[0]}/{total} ({pct:.0f}%)  |  "
-                    f"disqualified: {disqualified[0]}[/dim]"
+                    f"deleted: {deleted[0]}[/dim]"
                 )
 
         # Monitor Esc key
@@ -938,13 +936,19 @@ class MainMenu:
                 )
             except Exception:
                 pass
-            self.console.print(f"[yellow]Cancelled - checked {checked[0]}/{total}, disqualified {disqualified[0]}. Run again to resume.[/yellow]")
+            self.console.print(f"[yellow]Cancelled - checked {checked[0]}/{total}, deleted {deleted[0]}. Run again to resume.[/yellow]")
         else:
             executor.shutdown(wait=True)
             self.console.print()
-            self.console.print(f"[green]Done! Checked {checked[0]}/{total}, disqualified {disqualified[0]} non-{display_type} leads.[/green]")
+            self.console.print(f"[green]Done! Checked {checked[0]}/{total}, deleted {deleted[0]} non-{display_type} leads.[/green]")
 
-        Prompt.ask("Press any key to continue")
+        self._flush_input()
+        self.console.print("[dim]Press any key to continue...[/dim]")
+        try:
+            import msvcrt
+            msvcrt.getch()
+        except ImportError:
+            input()
 
     def _filter_by_website(self, lead_repo: LeadRepository):
         """Run batched Haiku agents to check qualified leads for existing websites.
@@ -1016,7 +1020,7 @@ class MainMenu:
         batches = []
         for i in range(0, len(leads), batch_size):
             batch_leads = leads[i:i + batch_size]
-            indexed = [(j + 1, l.business_name, l.city, l.phone) for j, l in enumerate(batch_leads)]
+            indexed = [(j + 1, l.business_name, l.city, l.phone, l.address) for j, l in enumerate(batch_leads)]
             batches.append((indexed, batch_leads))
 
         # Thread-safe state
@@ -1040,13 +1044,16 @@ class MainMenu:
             except Exception:
                 return 0
 
+        bt = self.current_business_type
+        enriched_repo = EnrichedDataRepository(self.db, bt.name)
+
         def process_batch(batch_data):
             """Run one batched CLI call and process results. Thread-safe."""
             indexed, original_leads = batch_data
             if cancel_event.is_set():
                 return
 
-            results = check_websites_batch(indexed, cancel_event)
+            results, search_results = check_websites_batch(indexed, cancel_event)
 
             if cancel_event.is_set():
                 return
@@ -1059,20 +1066,41 @@ class MainMenu:
                         has_website, url = results[idx]
                         checked[0] += 1
                         lead_repo.mark_website_checked(lead.id)
+
+                        # Store top 3 search results for human review
+                        if idx in search_results and search_results[idx]:
+                            try:
+                                enriched_repo.update_web_results(lead.id, search_results[idx])
+                            except Exception:
+                                pass  # Don't let DB errors kill the batch
+
+                        lead_info = f"[dim]| {lead.city}[/dim]"
+                        if lead.phone:
+                            lead_info += f" [dim]| {lead.phone}[/dim]"
+
                         if has_website:
                             lead_repo.set_active(lead.id, False)
                             disqualified[0] += 1
                             url_text = f"  [dim]{url}[/dim]" if url else ""
                             self.console.print(
                                 f"  [red]✗[/red] {lead.business_name} "
+                                f"{lead_info}  "
                                 f"[red]has website - disqualified[/red]"
                                 f"{url_text}  "
                                 f"[dim]({checked[0]}/{total})[/dim]"
                             )
                         else:
+                            # Show top search result so user can spot-check
+                            top_result = ""
+                            if idx in search_results and search_results[idx]:
+                                top_url = search_results[idx][0].get('url', '')
+                                if top_url:
+                                    top_result = f"  [dim]{top_url}[/dim]"
                             self.console.print(
                                 f"  [green]✓[/green] {lead.business_name} "
-                                f"[green]no website - qualified[/green]  "
+                                f"{lead_info}  "
+                                f"[green]no website - qualified[/green]"
+                                f"{top_result}  "
                                 f"[dim]({checked[0]}/{total})[/dim]"
                             )
                     else:
@@ -2275,12 +2303,16 @@ class MainMenu:
 
         deployer = CloudflareDeployer(
             project_name=self.config.cloudflare_project,
-            output_dir=self.config.demos_dir
+            output_dir=self.config.demos_dir,
+            public_url=self.config.public_base_url
         )
         result = deployer.deploy()
 
         self.console.print()
         if result.success:
+            if self.current_business_type:
+                demo_repo = DemoRepository(self.db, self.current_business_type.name)
+                demo_repo.mark_all_synced()
             self.console.print(f"[green]Deployed successfully![/green]")
             self.console.print(f"[cyan]URL:[/cyan] {result.url}")
         else:
@@ -2298,7 +2330,8 @@ class MainMenu:
 
         deployer = CloudflareDeployer(
             project_name=self.config.cloudflare_project,
-            output_dir=self.config.demos_dir
+            output_dir=self.config.demos_dir,
+            public_url=self.config.public_base_url
         )
 
         # Step 1: Reset the project
@@ -2390,7 +2423,7 @@ class MainMenu:
             self.console.print(Panel("Deploy to Cloudflare Pages", box=box.ROUNDED))
             self.console.print()
             self.console.print(f"[cyan]Project:[/cyan] {self.config.cloudflare_project}")
-            self.console.print(f"[cyan]URL:[/cyan] https://{self.config.cloudflare_project}.pages.dev")
+            self.console.print(f"[cyan]URL:[/cyan] {self.config.public_base_url}")
             self.console.print(f"[cyan]Output dir:[/cyan] {self.config.demos_dir}")
             self.console.print()
 
@@ -2428,11 +2461,15 @@ class MainMenu:
 
                     deployer = CloudflareDeployer(
                         project_name=self.config.cloudflare_project,
-                        output_dir=self.config.demos_dir
+                        output_dir=self.config.demos_dir,
+                        public_url=self.config.public_base_url
                     )
                     result = deployer.deploy()
 
                     if result.success:
+                        if self.current_business_type:
+                            demo_repo = DemoRepository(self.db, self.current_business_type.name)
+                            demo_repo.mark_all_synced()
                         self.console.print(f"[green]Deployed successfully![/green]")
                         self.console.print(f"[cyan]URL:[/cyan] {result.url}")
                     else:
@@ -3233,8 +3270,20 @@ class MainMenu:
         """Get a single keypress, returning arrow keys and special keys."""
         try:
             import msvcrt
+            import time
             key = msvcrt.getch()
-            if key == b'\x1b':  # Escape
+            # Escape key or ANSI escape sequence (arrow keys in some terminals)
+            if key == b'\x1b':
+                time.sleep(0.005)
+                if msvcrt.kbhit():
+                    key2 = msvcrt.getch()
+                    if key2 == b'[':
+                        key3 = msvcrt.getch()
+                        if key3 == b'A': return 'up'
+                        elif key3 == b'B': return 'down'
+                        elif key3 == b'C': return 'right'
+                        elif key3 == b'D': return 'left'
+                        return ''
                 return 'escape'
             if key == b'\r':  # Enter
                 return 'enter'
