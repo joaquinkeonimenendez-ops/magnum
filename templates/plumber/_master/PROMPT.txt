@@ -1,0 +1,204 @@
+Create a visually stunning, professional, responsive HTML website template for a Plumber business.
+
+BUSINESS CONTEXT:
+This is a template for Plumber businesses. Your design choices (colors, typography, imagery) should match the vibe and professionalism expected in this industry.
+
+RESEARCH FIRST - THIS IS CRITICAL:
+
+Step 1 (PRIMARY): Search for "Plumber website design best practices" or "best Plumber website examples" to find articles about what makes a great Plumber website.
+
+Step 2 (SECONDARY): Search "Plumbers near me" or "Plumber in Los Angeles" and VISIT 2-3 actual business websites (like "Mike's Plumber Service" or "ABC Plumber") to see real-world examples of layouts, sections, and features.
+
+IMPORTANT: If you cannot find good design practice articles in Step 1, then Step 2 becomes your PRIMARY research - visit more real business websites instead.
+
+Always do BOTH steps if possible. Use insights from design articles AND real business websites to inform your template.
+
+VISUAL DESIGN PRIORITY:
+- Make this template VISUALLY APPEALING - it needs to impress business owners at first glance
+- Use a LARGE hero image or background that fills the viewport
+- Include high-quality placeholder images throughout (services, about section, gallery)
+
+PLACEHOLDER IMAGES - CRITICAL:
+- DO NOT guess or make up image URLs - they will 404
+- For EVERY image you add, use WebFetch to verify the URL actually returns an image (HTTP 200)
+- If WebFetch fails, TRY A DIFFERENT IMAGE URL and verify again - keep trying until you find one that works
+- If you cannot find a working image for a non-hero section after 3 attempts, DELETE THAT SECTION entirely
+- Common sources: Unsplash (https://images.unsplash.com/photo-[ID]?w=1200), Picsum (https://picsum.photos/1200/800)
+- DO NOT include any image URL unless verified with WebFetch
+
+HERO IMAGE - THIS IS MANDATORY:
+The hero background image is REQUIRED - keep trying until you find a working hero image. This is non-negotiable.
+
+The hero image MUST show Plumber work. Not generic. Not abstract. Someone should look at ONLY the hero image and immediately think "this is a Plumber website".
+
+GOOD hero images for Plumber:
+- A Plumber actively doing their job
+- Plumber tools and equipment in use
+- Completed Plumber projects/work
+- Close-up of Plumber-specific materials or fixtures
+
+BAD hero images (DO NOT USE):
+- Handshakes, office buildings, people in suits
+- Random smiling people, abstract patterns
+- Generic "business" or "professional" stock photos
+- Anything where you can't tell it's Plumber-related
+
+Search Unsplash with specific terms: "Plumber", "Plumber work", "Plumber tools", "Plumber repair"
+If you can't find a clearly relevant image after 5 tries, use a solid color gradient instead of a wrong image.
+
+OTHER VISUAL DESIGN:
+- Modern, clean aesthetic with plenty of whitespace
+- Eye-catching call-to-action buttons
+- Professional color scheme that conveys trust and expertise
+- The BUSINESS NAME ({{ business_name }}) should be the prominent, large headline text in the hero section - this is what catches the eye first
+- NO LOGO ICONS in the navbar - just use the business name as text. Generated logo icons look generic and unprofessional. Text-only navbar is cleaner.
+
+REQUIRED SECTIONS (use these exact IDs):
+- id="hero" - FULL-WIDTH hero section with large background image, business name, tagline, and prominent call-to-action
+- id="services" - Services section with icons or images for each service
+- id="about" - About section, ideally with an image
+- id="contact" - Contact information section (if you include a form, see requirements below)
+
+DO NOT OBSTRUCT THE HERO BACKGROUND IMAGE:
+- NEVER add a solid background or background-color to #hero - this completely blocks the image
+- NEVER add opacity to .hero-bg img - the image must remain at full opacity
+- Keep .hero-overlay opacity reasonable (max 0.7-0.8) so the background image shows through
+- The overlay is for text readability, not for hiding the image
+
+WORKING CONTACT FORM - IF YOU INCLUDE A CONTACT FORM:
+If you decide to include a contact form, it MUST actually work. Follow these steps exactly:
+
+1. Read the file "../../_shared/contact-form-handler.js" (relative to this directory)
+2. Copy the ENTIRE JavaScript code and paste it inside a <script> tag before </body> - do NOT use <script src="...">, the code must be INLINE in index.html
+
+REQUIRED FORM STRUCTURE:
+The form element MUST have these attributes:
+- id="contactForm" (required - the JS looks for this ID)
+- data-api-url="https://magnum-email-api.joaquinkeonimenendez.workers.dev" (required - the email API endpoint)
+- data-business-name="{{ business_name }}" (optional - defaults to page title)
+
+REQUIRED FORM FIELDS (use these exact name attributes):
+- name="name" (customer's name) - REQUIRED
+- name="email" (customer's email) - REQUIRED
+- name="message" (customer's message) - REQUIRED
+- name="phone" (customer's phone) - optional
+- name="service" (service type dropdown/select) - optional
+
+FORM STATUS ELEMENT:
+Add an element with id="formStatus" somewhere near the form to show success/error messages:
+<div id="formStatus" class="form-status"></div>
+
+Add CSS for the status element:
+.form-status { display: none; padding: 1rem; border-radius: 8px; margin-top: 1rem; }
+.form-status.success { display: block; background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+.form-status.error { display: block; background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+EXAMPLE FORM STRUCTURE:
+<form id="contactForm" data-api-url="https://magnum-email-api.joaquinkeonimenendez.workers.dev" data-business-name="{{ business_name }}">
+    <input type="text" name="name" placeholder="Your Name" required>
+    <input type="email" name="email" placeholder="Your Email" required>
+    <input type="tel" name="phone" placeholder="Your Phone">
+    <select name="service">
+        <option value="">Select a Service</option>
+        <option value="Emergency Repair">Emergency Repair</option>
+        <option value="Installation">Installation</option>
+        <option value="Maintenance">Maintenance</option>
+    </select>
+    <textarea name="message" placeholder="How can we help?" required></textarea>
+    <button type="submit">Send Message</button>
+</form>
+<div id="formStatus" class="form-status"></div>
+
+AVAILABLE Jinja2 template variables (use EXACTLY as shown):
+
+Required variables:
+- {{ business_name }} - The business name
+- {{ city }} - The city location
+- {{ phone }} - Phone number (display format)
+- {{ phone_formatted }} - Phone number for tel: links (digits only)
+
+Optional variables from lead data:
+- {{ address }} - Street address
+- {{ rating }} - Star rating (1-5)
+- {{ review_count }} - Number of Google reviews
+- {{ google_maps_url }} - Link to Google Maps listing
+
+Optional variables from Google Maps enrichment:
+- {{ website }} - Business website URL
+- {{ description }} - Business description (up to 500 chars)
+- {{ categories }} - List of business categories (e.g., ["Plumber", "Emergency Service"])
+- {{ hours }} - Business hours dict (e.g., {"Monday": "8AM-5PM", "Tuesday": "8AM-5PM", ...})
+- {{ is_24_7 }} - Boolean, true if business operates 24/7 (based on scraped hours showing "Open 24 hours" every day)
+- {{ photos }} - List of up to 6 photo objects, each with 'local_path' attribute (photos that relate to the business - we don't know exactly what they show, so keep text in the section about them general)
+- {{ has_photos }} - Boolean, true if photos are available
+- {{ reviews }} - List of exactly 3 real customer review objects from Google Maps, each with:
+  - 'name' - Reviewer's name (string)
+  - 'rating' - Star rating (integer 1-5)
+  - 'text' - Review text (string)
+
+IMPORTANT - 24/7 REFERENCES:
+If you include ANY reference to "24/7", "24 hours", "around the clock", or similar 24-hour availability messaging, it MUST be wrapped in a conditional:
+{% if is_24_7 %}24/7 Emergency Service{% endif %}
+NOT all businesses are open 24/7, so hardcoding this text would be inaccurate for many businesses.
+
+Use Jinja2 conditionals for optional fields, e.g.:
+{% if description %}{{ description }}{% endif %}
+{% if has_photos %}{% for photo in photos %}<img src="{{ photo.local_path }}">{% endfor %}{% endif %}
+
+JINJA2 SYNTAX - CRITICAL:
+- This is Jinja2, NOT Django templates. The syntax is different!
+- Filters use parentheses: {{ value|default(fallback) }} NOT {{ value|default:fallback }}
+- Slicing uses Python syntax: {{ photos[:6] }} NOT {{ photos|slice:":6" }}
+- Common filters: default(value), upper, lower, title, length
+- Example: {{ phone_formatted|default(phone) }} is CORRECT
+- Example: {{ phone_formatted|default:phone }} is WRONG and will cause errors
+- Example: {% for photo in photos[:6] %} is CORRECT
+- Example: {% for photo in photos|slice:":6" %} is WRONG and will cause errors
+
+REQUIRED CSS (inline in <style> tag):
+- Use CSS variables: --primary-color, --secondary-color, --accent-color
+- Mobile-responsive using flexbox/grid
+- Sticky header with navigation
+- Professional footer with contact info
+- Smooth hover effects and transitions
+- Modern typography (use Google Fonts)
+
+IMPORTANT: Make sure no elements overlap or cover each other. If using a fixed/sticky navbar, add appropriate padding-top to the body or main content so the navbar doesn't cover the hero section or other elements.
+
+ADDITIONAL FEATURES:
+Based on your research of real Plumber websites, add sections that would be valuable:
+- Service area coverage
+- Emergency services callout
+- Photo gallery showcasing work
+- Trust badges and certifications
+- FAQ section
+
+REAL CUSTOMER REVIEWS SECTION (HIGHLY RECOMMENDED):
+Include a testimonials/reviews section that displays REAL customer reviews from Google Maps.
+This section is optional but highly recommended - it builds trust with real social proof.
+If you include a reviews section, you MUST use this exact Jinja2 pattern:
+
+{% if reviews and reviews|length > 0 %}
+{{# Real reviews from Google Maps #}}
+{% for review in reviews %}
+<div class="testimonial-card">
+    <div class="testimonial-stars">
+        {% for i in range(review.rating|int) %}<span>★</span>{% endfor %}{% for i in range(5 - review.rating|int) %}<span style="opacity: 0.3;">★</span>{% endfor %}
+    </div>
+    <p class="testimonial-text">{{ review.text }}</p>
+    <div class="testimonial-author">
+        <div class="testimonial-avatar">{{ review.name[:2]|upper }}</div>
+        <div class="testimonial-name">{{ review.name }}</div>
+    </div>
+</div>
+{% endfor %}
+{% else %}
+{{# Fallback placeholder reviews when no real reviews available #}}
+<!-- Add 3 placeholder testimonial cards here with generic positive reviews -->
+{% endif %}
+
+The star rating loop dynamically shows filled stars (★) for the rating and faded stars for the remainder.
+Always include a fallback with 3 placeholder reviews in case real reviews aren't available.
+
+OUTPUT: Create a single file named index.html (NOT index.html.j2 - must be .html extension).
+The template should be visually impressive enough to make a local Plumber business owner say "I want that website!"

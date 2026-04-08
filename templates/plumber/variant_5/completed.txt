@@ -1,0 +1,14 @@
+Variant Style: Modern Industrial with Dark Sidebar Navigation
+
+Key Design Changes:
+1. Color Scheme: Bold red primary (#dc2626), dark backgrounds, cyan accents
+2. Navigation: Fixed left sidebar navigation with uppercase links, red accent bar
+3. Typography: Oswald for headings (bold, uppercase), Roboto for body text
+4. Layout: Asymmetric grid layouts, overlapping elements, industrial styling
+5. Hero: Dark gradient background with geometric patterns, no image (pattern-based)
+6. Services: Grid with hover reveal effects, borderless design
+7. Visual Elements: Sharp corners (no border radius), strong shadows, bold contrasts
+8. Form Styling: Dark forms with bottom borders, transparent backgrounds
+9. Sections: Dark alternating backgrounds, large typography, dramatic spacing
+
+This variant creates a bold, industrial aesthetic that strongly contrasts with typical plumber websites while maintaining professionalism and industry relevance. The sidebar navigation and dark theme create a unique, modern experience.

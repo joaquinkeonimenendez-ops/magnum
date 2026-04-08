@@ -1,6 +1,9 @@
-data/
-/templates/
-output/
+data/*
+!data/us_cities.txt
+/templates/*
+!/templates/plumber/
+output/*
+!output/_template_previews/
 logs/
 debug_dumps/
 leads/

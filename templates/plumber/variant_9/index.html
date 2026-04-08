@@ -1,0 +1,2909 @@
+<!-- VARIANT: variant_9 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ business_name }} | Expert Plumbing Solutions in {{ city }}</title>
+    <meta name="description" content="{{ business_name }} provides expert plumbing solutions in {{ city }}. {% if is_24_7 %}Available 24/7 for emergencies.{% endif %} Call {{ phone }} for reliable plumbing repairs, installations, and maintenance.">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Work+Sans:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #0d7377;
+            --primary-dark: #0a5d61;
+            --primary-light: #14919b;
+            --secondary-color: #1a1f2e;
+            --accent-color: #ff6f3c;
+            --accent-hover: #ff5722;
+            --text-dark: #1a1f2e;
+            --text-light: #6b7280;
+            --text-white: #ffffff;
+            --bg-light: #f5f7fa;
+            --bg-white: #ffffff;
+            --bg-card: #fafbfc;
+            --border-color: #e5e7eb;
+            --success-color: #22c55e;
+            --shadow-sm: 0 2px 4px rgba(0,0,0,0.06);
+            --shadow-md: 0 8px 16px rgba(0,0,0,0.08);
+            --shadow-lg: 0 16px 32px rgba(0,0,0,0.12);
+            --shadow-xl: 0 24px 48px rgba(0,0,0,0.16);
+            --radius-sm: 0.5rem;
+            --radius-md: 0.75rem;
+            --radius-lg: 1.25rem;
+            --radius-xl: 2rem;
+            --radius-full: 9999px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Work Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            color: var(--text-dark);
+            line-height: 1.6;
+            background-color: var(--bg-light);
+            padding-bottom: 80px; /* Space for bottom nav */
+        }
+
+        /* Typography */
+        h1, h2 {
+            font-family: 'Bebas Neue', cursive;
+            font-weight: 400;
+            line-height: 1.1;
+            letter-spacing: 0.02em;
+        }
+
+        h3, h4 {
+            font-family: 'Work Sans', sans-serif;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        /* Bottom Navigation Bar */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: var(--secondary-color);
+            box-shadow: 0 -4px 16px rgba(0,0,0,0.1);
+        }
+
+        .nav-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            height: 70px;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            color: var(--text-white);
+            text-decoration: none;
+            padding: 0.5rem;
+            transition: all 0.3s ease;
+            position: relative;
+            opacity: 0.7;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            opacity: 1;
+            transform: translateY(-2px);
+        }
+
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: 20%;
+            right: 20%;
+            height: 3px;
+            background: var(--accent-color);
+            border-radius: 2px;
+        }
+
+        .nav-item svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .nav-item span {
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        /* Floating Call Button */
+        .floating-call {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            z-index: 999;
+            width: 60px;
+            height: 60px;
+            background: var(--accent-color);
+            border-radius: var(--radius-full);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-white);
+            box-shadow: var(--shadow-lg);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            animation: pulse 2s infinite;
+        }
+
+        .floating-call:hover {
+            background: var(--accent-hover);
+            transform: scale(1.1);
+            animation: none;
+        }
+
+        .floating-call svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Top Bar */
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: var(--primary-dark);
+            color: var(--text-white);
+            z-index: 1001;
+            padding: 0.75rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-family: 'Work Sans', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 900;
+            color: var(--text-white);
+            text-decoration: none;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 1rem 2rem;
+            font-size: 1rem;
+            font-weight: 700;
+            text-decoration: none;
+            border-radius: var(--radius-full);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: var(--text-white);
+            box-shadow: 0 4px 12px rgba(13, 115, 119, 0.3);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(13, 115, 119, 0.4);
+        }
+
+        .btn-accent {
+            background: var(--accent-color);
+            color: var(--text-white);
+            box-shadow: 0 4px 12px rgba(255, 111, 60, 0.3);
+        }
+
+        .btn-accent:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 111, 60, 0.4);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--text-white);
+            border: 3px solid var(--text-white);
+            position: relative;
+        }
+
+        .btn-outline:hover {
+            background: var(--text-white);
+            color: var(--primary-color);
+            transform: translateY(-2px);
+        }
+
+        .btn-lg {
+            padding: 1.25rem 2.5rem;
+            font-size: 1.1rem;
+        }
+
+        /* No mobile menu button needed with bottom nav */
+
+        /* Hero Section */
+        #hero {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: stretch;
+            padding-top: 60px;
+            overflow: hidden;
+            background: var(--secondary-color);
+        }
+
+        .hero-container {
+            width: 100%;
+            display: flex;
+            position: relative;
+        }
+
+        .hero-text-section {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            padding: 4rem 2rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-text {
+            max-width: 600px;
+            color: var(--text-white);
+        }
+
+        .hero-badge {
+            display: inline-block;
+            background: var(--accent-color);
+            color: var(--text-white);
+            padding: 0.5rem 1.5rem;
+            border-radius: var(--radius-full);
+            font-size: 0.875rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero-title {
+            font-size: clamp(3rem, 7vw, 5.5rem);
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+        }
+
+        .hero-title span {
+            display: block;
+            color: var(--primary-light);
+            font-size: 0.85em;
+        }
+
+        .hero-description {
+            font-size: 1.25rem;
+            opacity: 0.85;
+            margin-bottom: 2.5rem;
+            font-weight: 500;
+            line-height: 1.7;
+        }
+
+        .hero-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .hero-features {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .hero-feature {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: rgba(255,255,255,0.05);
+            padding: 1rem;
+            border-radius: var(--radius-lg);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .hero-feature svg {
+            width: 24px;
+            height: 24px;
+            color: var(--primary-light);
+        }
+
+        .hero-image-section {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            clip-path: polygon(10% 0, 100% 0, 100% 100%, 0% 100%);
+        }
+
+        .hero-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+
+        .hero-bg img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scale(1.1);
+        }
+
+        .hero-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(13, 115, 119, 0.7) 0%, rgba(26, 31, 46, 0.4) 100%);
+        }
+
+        .hero-card {
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--bg-white);
+            border-radius: var(--radius-xl);
+            padding: 2rem;
+            box-shadow: var(--shadow-xl);
+            max-width: 400px;
+        }
+
+        .hero-card h3 {
+            color: var(--text-dark);
+            font-size: 1.75rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            font-family: 'Bebas Neue', cursive;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .quick-contact-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .form-group {
+            position: relative;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 1rem 1.25rem;
+            border: none;
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            background: var(--bg-white);
+            box-shadow: 0 0 0 3px rgba(13, 115, 119, 0.15), inset 0 2px 4px rgba(0,0,0,0.05);
+            transform: translateY(-1px);
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        /* Sections */
+        section {
+            padding: 4rem 1.5rem;
+            position: relative;
+        }
+
+        section:nth-child(odd) {
+            background: var(--bg-white);
+        }
+
+        .section-header {
+            max-width: 800px;
+            margin: 0 auto 4rem;
+            position: relative;
+        }
+
+        .section-label {
+            display: inline-block;
+            background: var(--primary-color);
+            color: var(--text-white);
+            padding: 0.5rem 1.5rem;
+            border-radius: var(--radius-full);
+            font-weight: 700;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 1rem;
+        }
+
+        .section-title {
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            color: var(--secondary-color);
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .section-description {
+            color: var(--text-light);
+            font-size: 1.25rem;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Decorative Elements */
+        .section-decoration {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: var(--primary-light);
+            opacity: 0.1;
+            border-radius: 50%;
+            z-index: 0;
+        }
+
+        .section-decoration.top-left {
+            top: -50px;
+            left: -50px;
+        }
+
+        .section-decoration.bottom-right {
+            bottom: -50px;
+            right: -50px;
+            background: var(--accent-color);
+        }
+
+        /* Services Section */
+        #services {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .service-card {
+            background: var(--bg-white);
+            border-radius: var(--radius-xl);
+            overflow: hidden;
+            transition: all 0.4s ease;
+            box-shadow: var(--shadow-md);
+            position: relative;
+        }
+
+        .service-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, var(--primary-color), var(--primary-light));
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.4s ease;
+        }
+
+        .service-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .service-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: var(--shadow-xl);
+        }
+
+        .service-content {
+            padding: 2.5rem;
+        }
+
+        .service-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .service-icon::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: inherit;
+            border-radius: inherit;
+            opacity: 0.3;
+            transform: translate(10px, 10px);
+            z-index: -1;
+        }
+
+        .service-icon svg {
+            width: 30px;
+            height: 30px;
+            color: var(--text-white);
+        }
+
+        .service-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--secondary-color);
+            font-family: 'Work Sans', sans-serif;
+            font-weight: 800;
+        }
+
+        .service-card p {
+            color: var(--text-light);
+            font-size: 1rem;
+            margin-bottom: 1.5rem;
+            line-height: 1.7;
+        }
+
+        .service-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--primary-color);
+            font-weight: 700;
+            text-decoration: none;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            position: relative;
+        }
+
+        .service-link::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary-color);
+            transition: width 0.3s ease;
+        }
+
+        .service-link:hover::after {
+            width: 100%;
+        }
+
+        .service-link:hover svg {
+            transform: translateX(5px);
+        }
+
+        .service-link svg {
+            width: 20px;
+            height: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        /* Why Choose Us Section */
+        #why-us {
+            background: var(--primary-dark);
+            color: var(--text-white);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #why-us .section-label {
+            background: var(--accent-color);
+        }
+
+        #why-us .section-title,
+        #why-us .section-description {
+            color: var(--text-white);
+        }
+
+        .why-us-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .why-us-card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: var(--radius-xl);
+            padding: 2.5rem;
+            text-align: left;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .why-us-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .why-us-card:hover::before {
+            opacity: 1;
+        }
+
+        .why-us-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(255,255,255,0.2);
+        }
+
+        .why-us-icon {
+            width: 70px;
+            height: 70px;
+            background: var(--accent-color);
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .why-us-icon::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: var(--accent-color);
+            border-radius: inherit;
+            opacity: 0.3;
+            transform: translate(8px, 8px);
+            z-index: -1;
+        }
+
+        .why-us-icon svg {
+            width: 35px;
+            height: 35px;
+            color: var(--text-white);
+        }
+
+        .why-us-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--text-white);
+            font-weight: 800;
+        }
+
+        .why-us-card p {
+            color: rgba(255,255,255,0.8);
+            font-size: 1.05rem;
+            line-height: 1.7;
+        }
+
+        /* Decorative wave */
+        .why-us-wave {
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 100px;
+            background: var(--bg-white);
+            clip-path: polygon(0 50%, 100% 30%, 100% 100%, 0 100%);
+        }
+
+        /* About Section */
+        #about {
+            position: relative;
+            padding: 6rem 1.5rem;
+        }
+
+        .about-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .about-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .about-content {
+            order: 1;
+        }
+
+        .about-content .section-label {
+            margin-bottom: 1rem;
+        }
+
+        .about-content h2 {
+            font-size: clamp(2.5rem, 5vw, 3.5rem);
+            color: var(--secondary-color);
+            margin-bottom: 2rem;
+            text-align: left;
+        }
+
+        .about-content .description {
+            color: var(--text-light);
+            font-size: 1.15rem;
+            margin-bottom: 2rem;
+            line-height: 1.8;
+        }
+
+        .about-stats {
+            display: flex;
+            gap: 3rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .about-stat {
+            text-align: center;
+        }
+
+        .about-stat .number {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 3rem;
+            color: var(--primary-color);
+            line-height: 1;
+            display: block;
+        }
+
+        .about-stat .label {
+            color: var(--text-light);
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+        }
+
+        .about-features {
+            display: grid;
+            gap: 1.25rem;
+        }
+
+        .about-feature {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: var(--bg-card);
+            padding: 1.25rem;
+            border-radius: var(--radius-lg);
+            transition: all 0.3s ease;
+        }
+
+        .about-feature:hover {
+            background: var(--primary-light);
+            color: var(--text-white);
+            transform: translateX(10px);
+        }
+
+        .about-feature:hover svg {
+            color: var(--text-white);
+        }
+
+        .about-feature:hover span {
+            color: var(--text-white);
+        }
+
+        .about-feature svg {
+            width: 28px;
+            height: 28px;
+            color: var(--primary-color);
+            flex-shrink: 0;
+            transition: color 0.3s ease;
+        }
+
+        .about-feature span {
+            font-weight: 600;
+            color: var(--text-dark);
+            transition: color 0.3s ease;
+        }
+
+        .about-image {
+            position: relative;
+            order: 2;
+        }
+
+        .about-image-wrapper {
+            position: relative;
+            border-radius: var(--radius-xl);
+            overflow: hidden;
+            box-shadow: var(--shadow-xl);
+        }
+
+        .about-image-wrapper::before {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: -20px;
+            right: -20px;
+            bottom: -20px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            border-radius: var(--radius-xl);
+            z-index: -1;
+            transform: rotate(3deg);
+        }
+
+        .about-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .about-badge {
+            position: absolute;
+            bottom: 2rem;
+            right: -1rem;
+            background: var(--accent-color);
+            color: var(--text-white);
+            padding: 1.5rem 2rem;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            transform: rotate(-5deg);
+        }
+
+        .about-badge .number {
+            display: block;
+            font-family: 'Bebas Neue', cursive;
+            font-size: 3rem;
+            line-height: 1;
+        }
+
+        .about-badge .text {
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Testimonials Section */
+        #testimonials {
+            background: linear-gradient(135deg, var(--bg-light) 0%, var(--bg-white) 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .testimonials-container {
+            position: relative;
+            z-index: 1;
+        }
+
+        .testimonials-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2.5rem;
+            position: relative;
+        }
+
+        .testimonial-card {
+            background: var(--bg-white);
+            border-radius: var(--radius-xl);
+            padding: 2.5rem;
+            box-shadow: var(--shadow-md);
+            position: relative;
+            transition: all 0.4s ease;
+            border: 2px solid transparent;
+        }
+
+        .testimonial-card::before {
+            content: '"';
+            position: absolute;
+            top: -20px;
+            left: 20px;
+            font-size: 6rem;
+            font-family: Georgia, serif;
+            color: var(--primary-light);
+            opacity: 0.2;
+            z-index: 0;
+        }
+
+        .testimonial-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-xl);
+            border-color: var(--primary-light);
+        }
+
+        .testimonial-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .testimonial-stars {
+            display: flex;
+            gap: 0.25rem;
+            margin-bottom: 1.25rem;
+            color: var(--accent-color);
+            font-size: 1.25rem;
+        }
+
+        .testimonial-text {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            margin-bottom: 2rem;
+            color: var(--text-dark);
+            font-style: italic;
+        }
+
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            padding-top: 1.5rem;
+            border-top: 2px solid var(--border-color);
+        }
+
+        .testimonial-avatar {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--text-white);
+            text-transform: uppercase;
+            box-shadow: 0 4px 12px rgba(13, 115, 119, 0.3);
+        }
+
+        .testimonial-info {
+            flex: 1;
+        }
+
+        .testimonial-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--text-dark);
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .testimonial-role {
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        /* Floating shapes */
+        .testimonials-bg-shape {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, var(--primary-light) 0%, transparent 70%);
+            opacity: 0.1;
+            border-radius: 50%;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .testimonials-bg-shape:nth-child(1) {
+            top: -150px;
+            left: -150px;
+        }
+
+        .testimonials-bg-shape:nth-child(2) {
+            bottom: -150px;
+            right: -150px;
+            animation-delay: -10s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-20px) rotate(5deg); }
+            50% { transform: translateY(0) rotate(-5deg); }
+            75% { transform: translateY(20px) rotate(3deg); }
+        }
+
+        /* Gallery Section */
+        #gallery {
+            background: var(--secondary-color);
+            padding: 6rem 1.5rem;
+        }
+
+        #gallery .section-label {
+            background: var(--accent-color);
+        }
+
+        #gallery .section-title,
+        #gallery .section-description {
+            color: var(--text-white);
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            grid-auto-rows: 300px;
+        }
+
+        .gallery-item {
+            position: relative;
+            border-radius: var(--radius-xl);
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .gallery-item:nth-child(1) {
+            grid-column: span 2;
+        }
+
+        .gallery-item:nth-child(4) {
+            grid-row: span 2;
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+
+        .gallery-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, transparent 0%, rgba(13, 115, 119, 0.8) 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            display: flex;
+            align-items: flex-end;
+            padding: 1.5rem;
+        }
+
+        .gallery-item:hover .gallery-overlay {
+            opacity: 1;
+        }
+
+        .gallery-item:hover img {
+            transform: scale(1.1);
+        }
+
+        .gallery-caption {
+            color: var(--text-white);
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        /* CTA Section */
+        .cta-section {
+            background: var(--accent-color);
+            position: relative;
+            overflow: hidden;
+            padding: 5rem 1.5rem;
+        }
+
+        .cta-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            transform: rotate(45deg);
+            animation: drift 20s linear infinite;
+        }
+
+        @keyframes drift {
+            from { transform: rotate(45deg) translate(0, 0); }
+            to { transform: rotate(45deg) translate(20px, 20px); }
+        }
+
+        .cta-content {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .cta-section h2 {
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            margin-bottom: 1.5rem;
+            color: var(--text-white);
+            text-transform: uppercase;
+        }
+
+        .cta-section p {
+            font-size: 1.25rem;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 3rem;
+            font-weight: 500;
+        }
+
+        .cta-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            justify-content: center;
+        }
+
+        .cta-section .btn-primary {
+            background: var(--secondary-color);
+            color: var(--text-white);
+            box-shadow: 0 4px 20px rgba(26, 31, 46, 0.3);
+        }
+
+        .cta-section .btn-primary:hover {
+            background: var(--text-dark);
+        }
+
+        .cta-section .btn-outline {
+            border-color: var(--text-white);
+            color: var(--text-white);
+            background: rgba(255,255,255,0.1);
+        }
+
+        .cta-section .btn-outline:hover {
+            background: var(--text-white);
+            color: var(--accent-color);
+        }
+
+        /* Contact Section */
+        #contact {
+            background: linear-gradient(to bottom, var(--bg-light) 0%, var(--bg-white) 100%);
+            padding: 6rem 1.5rem;
+        }
+
+        .contact-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .contact-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            margin-top: 4rem;
+        }
+
+        .contact-info {
+            background: var(--secondary-color);
+            color: var(--text-white);
+            padding: 3rem;
+            border-radius: var(--radius-xl);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .contact-info::before {
+            content: '';
+            position: absolute;
+            top: -50px;
+            right: -50px;
+            width: 200px;
+            height: 200px;
+            background: var(--primary-color);
+            opacity: 0.1;
+            border-radius: 50%;
+        }
+
+        .contact-info h3 {
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            color: var(--text-white);
+            font-family: 'Bebas Neue', cursive;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .contact-item {
+            display: flex;
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .contact-icon {
+            width: 56px;
+            height: 56px;
+            background: var(--accent-color);
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(255, 111, 60, 0.3);
+        }
+
+        .contact-icon svg {
+            width: 28px;
+            height: 28px;
+            color: var(--text-white);
+        }
+
+        .contact-item h4 {
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.7);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .contact-item p,
+        .contact-item a {
+            font-size: 1.15rem;
+            color: var(--text-white);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .contact-item a:hover {
+            color: var(--accent-color);
+        }
+
+        .business-hours {
+            margin-top: 3rem;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .business-hours h4 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--text-white);
+            font-family: 'Work Sans', sans-serif;
+            font-weight: 800;
+        }
+
+        .hours-list {
+            list-style: none;
+        }
+
+        .hours-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 1rem;
+        }
+
+        .hours-list li:last-child {
+            border-bottom: none;
+        }
+
+        .hours-list .day {
+            color: var(--text-white);
+            font-weight: 600;
+        }
+
+        .hours-list .time {
+            color: rgba(255,255,255,0.8);
+        }
+
+        .contact-form-wrapper {
+            background: var(--bg-white);
+            padding: 3rem;
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-lg);
+            position: relative;
+        }
+
+        .contact-form-wrapper::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+            border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+        }
+
+        .contact-form-wrapper h3 {
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            color: var(--secondary-color);
+            font-family: 'Bebas Neue', cursive;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .contact-form {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .form-status {
+            display: none;
+            padding: 1.25rem;
+            border-radius: var(--radius-lg);
+            margin-top: 1.5rem;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .form-status.success {
+            display: block;
+            background: rgba(34, 197, 94, 0.1);
+            color: var(--success-color);
+            border: 2px solid var(--success-color);
+        }
+
+        .form-status.error {
+            display: block;
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            border: 2px solid #ef4444;
+        }
+
+        /* Footer */
+        .footer {
+            background: linear-gradient(to bottom, var(--secondary-color) 0%, #0a0d16 100%);
+            color: var(--text-white);
+            padding: 5rem 1.5rem 8rem;
+            position: relative;
+        }
+
+        .footer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-color), var(--accent-color), var(--primary-color));
+        }
+
+        .footer-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 3rem;
+            margin-bottom: 4rem;
+        }
+
+        .footer-brand .logo {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 2rem;
+            color: var(--text-white);
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .footer-brand p {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1rem;
+            margin-bottom: 2rem;
+            line-height: 1.7;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .social-links a {
+            width: 48px;
+            height: 48px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-white);
+            transition: all 0.3s ease;
+        }
+
+        .social-links a:hover {
+            background: var(--accent-color);
+            border-color: var(--accent-color);
+            transform: translateY(-3px);
+        }
+
+        .social-links svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .footer-column h4 {
+            font-size: 1.25rem;
+            margin-bottom: 1.75rem;
+            color: var(--text-white);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 1rem;
+        }
+
+        .footer-links a {
+            color: rgba(255, 255, 255, 0.7);
+            text-decoration: none;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            position: relative;
+            padding-left: 0;
+        }
+
+        .footer-links a:hover {
+            color: var(--accent-color);
+            padding-left: 10px;
+        }
+
+        .footer-links a::before {
+            content: '→';
+            position: absolute;
+            left: -15px;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .footer-links a:hover::before {
+            left: -5px;
+            opacity: 1;
+        }
+
+        .footer-bottom {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding-top: 3rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+        }
+
+        .footer-bottom p {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.95rem;
+        }
+
+        .footer-bottom-links {
+            display: flex;
+            gap: 2.5rem;
+        }
+
+        .footer-bottom-links a {
+            color: rgba(255, 255, 255, 0.6);
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: color 0.3s ease;
+        }
+
+        .footer-bottom-links a:hover {
+            color: var(--accent-color);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .hero-container {
+                flex-direction: column;
+            }
+
+            .hero-text-section {
+                padding: 3rem 2rem;
+            }
+
+            .hero-image-section {
+                min-height: 400px;
+                clip-path: none;
+            }
+
+            .hero-card {
+                position: relative;
+                bottom: auto;
+                right: auto;
+                margin-top: 2rem;
+                max-width: 100%;
+            }
+
+            .about-grid {
+                grid-template-columns: 1fr;
+                gap: 3rem;
+            }
+
+            .about-content {
+                order: 2;
+            }
+
+            .about-image {
+                order: 1;
+                max-width: 600px;
+                margin: 0 auto;
+            }
+
+            .about-stats {
+                justify-content: space-around;
+            }
+
+            .why-us-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .contact-grid {
+                grid-template-columns: 1fr;
+                gap: 3rem;
+            }
+
+            .gallery-grid {
+                grid-template-columns: repeat(2, 1fr);
+                grid-auto-rows: 250px;
+            }
+
+            .gallery-item:nth-child(1) {
+                grid-column: span 1;
+            }
+
+            .gallery-item:nth-child(4) {
+                grid-row: span 1;
+            }
+
+            .footer-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 2.5rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding-bottom: 70px;
+            }
+
+            .top-bar {
+                padding: 0.5rem 1rem;
+            }
+
+            .logo {
+                font-size: 1.1rem;
+            }
+
+            .floating-call {
+                width: 56px;
+                height: 56px;
+                bottom: 80px;
+                right: 15px;
+            }
+
+            .hero-title {
+                font-size: clamp(2.5rem, 8vw, 3.5rem);
+            }
+
+            .hero-features {
+                grid-template-columns: 1fr;
+            }
+
+            .services-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .about-stats {
+                flex-wrap: wrap;
+                gap: 2rem;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .footer-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+                text-align: center;
+            }
+
+            .social-links {
+                justify-content: center;
+            }
+
+            .footer-bottom {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .footer-bottom-links {
+                gap: 1.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            section {
+                padding: 3rem 1rem;
+            }
+
+            #hero {
+                padding-top: 50px;
+            }
+
+            .hero-text-section {
+                padding: 2rem 1rem;
+            }
+
+            .hero-buttons {
+                flex-direction: column;
+            }
+
+            .hero-buttons .btn {
+                width: 100%;
+            }
+
+            .section-title {
+                font-size: clamp(2rem, 8vw, 2.5rem);
+            }
+
+            .about-features {
+                gap: 0.75rem;
+            }
+
+            .cta-buttons {
+                flex-direction: column;
+            }
+
+            .cta-buttons .btn {
+                width: 100%;
+            }
+
+            .gallery-grid {
+                grid-template-columns: 1fr;
+                grid-auto-rows: 200px;
+            }
+
+            .testimonials-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .contact-info {
+                padding: 2rem;
+            }
+
+            .contact-form-wrapper {
+                padding: 2rem;
+            }
+
+            .nav-container {
+                height: 60px;
+            }
+
+            .bottom-nav {
+                box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            }
+
+            .nav-item span {
+                font-size: 0.7rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Bar -->
+    <div class="top-bar">
+        <a href="#" class="logo">{{ business_name }}</a>
+        <div class="top-bar-info">
+            <span>{{ city }}</span>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <div class="nav-container">
+            <a href="#hero" class="nav-item active">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a2 2 0 002 2h10a2 2 0 002-2V10" />
+                </svg>
+                <span>Home</span>
+            </a>
+            <a href="#services" class="nav-item">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                <span>Services</span>
+            </a>
+            <a href="#about" class="nav-item">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>About</span>
+            </a>
+            <a href="#contact" class="nav-item">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                </svg>
+                <span>Contact</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Floating Call Button -->
+    <a href="tel:{{ phone_formatted|default(phone) }}" class="floating-call" aria-label="Call now">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+        </svg>
+    </a>
+
+    <!-- Hero Section -->
+    <section id="hero">
+        <div class="hero-container">
+            <div class="hero-text-section">
+                <div class="hero-text">
+                    {% if is_24_7 %}
+                    <div class="hero-badge">Emergency Service 24/7</div>
+                    {% else %}
+                    <div class="hero-badge">Expert Plumbing Service</div>
+                    {% endif %}
+
+                    <h1 class="hero-title">
+                        {{ business_name }}
+                        <span>Master Plumbers</span>
+                    </h1>
+
+                    <p class="hero-description">
+                        {% if description %}
+                        {{ description }}
+                        {% else %}
+                        Reliable plumbing solutions in {{ city }}. From urgent repairs to complete system upgrades, we handle it all with precision and care.
+                        {% endif %}
+                    </p>
+
+                    <div class="hero-buttons">
+                        <a href="tel:{{ phone_formatted|default(phone) }}" class="btn btn-accent btn-lg">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                            </svg>
+                            Call {{ phone }}
+                        </a>
+                        <a href="#contact" class="btn btn-outline btn-lg">
+                            Free Quote
+                        </a>
+                    </div>
+
+                    <div class="hero-features">
+                        <div class="hero-feature">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                            </svg>
+                            <span>Licensed & Insured</span>
+                        </div>
+                        {% if rating %}
+                        <div class="hero-feature">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                            </svg>
+                            <span>{{ rating }} Stars Rating</span>
+                        </div>
+                        {% endif %}
+                        <div class="hero-feature">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Fair Pricing</span>
+                        </div>
+                        <div class="hero-feature">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
+                            <span>Fast Response</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hero-image-section">
+                <div class="hero-bg">
+                    <img src="https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?w=1920&q=80" alt="Expert plumbing work">
+                </div>
+                <div class="hero-overlay"></div>
+
+                <div class="hero-card">
+                    <h3>Quick Quote Request</h3>
+                    <form class="quick-contact-form" id="contactForm" data-api-url="https://magnum-email-api.joaquinkeonimenendez.workers.dev" data-business-name="{{ business_name }}">
+                        <div class="form-group">
+                            <input type="text" name="name" placeholder="Full Name *" required>
+                        </div>
+                        <div class="form-group">
+                            <input type="tel" name="phone" placeholder="Phone Number *" required>
+                        </div>
+                        <div class="form-group">
+                            <select name="service">
+                                <option value="">Service Type</option>
+                                <option value="Emergency Repair">Emergency Repair</option>
+                                <option value="Drain Cleaning">Drain Cleaning</option>
+                                <option value="Water Heater">Water Heater</option>
+                                <option value="Leak Detection">Leak Detection</option>
+                                <option value="Pipe Repair">Pipe Repair</option>
+                                <option value="Installation">New Installation</option>
+                                <option value="Other">Other Service</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <input type="email" name="email" placeholder="Email Address *" required>
+                        </div>
+                        <div class="form-group">
+                            <textarea name="message" placeholder="Brief description of issue *" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">Get Quote</button>
+                    </form>
+                    <div id="formStatus" class="form-status"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="services">
+        <div class="section-decoration top-left"></div>
+        <div class="section-decoration bottom-right"></div>
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">What We Do</span>
+                <h2 class="section-title">Complete Plumbing Services</h2>
+                <p class="section-description">Comprehensive plumbing solutions for homes and businesses. No job too big or small.</p>
+            </div>
+
+            <div class="services-grid">
+                <div class="service-card">
+                    <div class="service-content">
+                        <div class="service-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <h3>Emergency Response</h3>
+                        <p>Immediate assistance for urgent plumbing disasters. Burst pipes, flooding, and critical repairs handled swiftly.</p>
+                        <a href="tel:{{ phone_formatted|default(phone) }}" class="service-link">
+                            Call Immediately
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-content">
+                        <div class="service-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                            </svg>
+                        </div>
+                        <h3>Drain Solutions</h3>
+                        <p>Complete drain services including cleaning, repair, and replacement. We eliminate clogs and restore flow.</p>
+                        <a href="#contact" class="service-link">
+                            Get Service
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-content">
+                        <div class="service-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
+                            </svg>
+                        </div>
+                        <h3>Hot Water Systems</h3>
+                        <p>Expert water heater services - repairs, installations, and upgrades for both tank and tankless systems.</p>
+                        <a href="#contact" class="service-link">
+                            Schedule Service
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-content">
+                        <div class="service-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                        </div>
+                        <h3>Leak Detection</h3>
+                        <p>State-of-the-art technology to locate hidden leaks. Save water and prevent costly damage.</p>
+                        <a href="#contact" class="service-link">
+                            Book Inspection
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-content">
+                        <div class="service-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+                            </svg>
+                        </div>
+                        <h3>Pipe Services</h3>
+                        <p>Complete pipe solutions - repair, replacement, and repiping. Modern materials for lasting results.</p>
+                        <a href="#contact" class="service-link">
+                            Get Estimate
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-content">
+                        <div class="service-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                            </svg>
+                        </div>
+                        <h3>Fixture Upgrades</h3>
+                        <p>Professional installation of modern fixtures. Transform your kitchen and bathroom with quality products.</p>
+                        <a href="#contact" class="service-link">
+                            View Options
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Why Choose Us Section -->
+    <section id="why-us">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">Our Promise</span>
+                <h2 class="section-title">Why {{ business_name }} Leads</h2>
+                <p class="section-description">Experience the difference of working with dedicated professionals who put your needs first.</p>
+            </div>
+
+            <div class="why-us-grid">
+                <div class="why-us-card">
+                    <div class="why-us-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                        </svg>
+                    </div>
+                    <h3>Master Certified</h3>
+                    <p>Licensed master plumbers with advanced certifications. Continuous training ensures we stay ahead of industry standards and technologies.</p>
+                </div>
+
+                <div class="why-us-card">
+                    <div class="why-us-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <h3>Honest Quotes</h3>
+                    <p>Clear, detailed pricing with zero surprises. Get written estimates that include all costs - no hidden charges or unexpected fees.</p>
+                </div>
+
+                <div class="why-us-card">
+                    <div class="why-us-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    </div>
+                    <h3>Rapid Service</h3>
+                    <p>Same-day service for most calls. Our fleet is strategically located throughout {{ city }} for the fastest possible response times.</p>
+                </div>
+
+                <div class="why-us-card">
+                    <div class="why-us-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                        </svg>
+                    </div>
+                    <h3>Iron-Clad Guarantee</h3>
+                    <p>Every job backed by our workmanship warranty. If something isn't right, we'll make it right - at no additional cost to you.</p>
+                </div>
+            </div>
+        </div>
+        <div class="why-us-wave"></div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about">
+        <div class="about-container">
+            <div class="section-decoration top-left"></div>
+            <div class="about-grid">
+                <div class="about-content">
+                    <span class="section-label">Our Story</span>
+                    <h2>{{ city }}'s Trusted Plumbing Team</h2>
+                    <p class="description">
+                        {% if description %}
+                        {{ description }}
+                        {% else %}
+                        {{ business_name }} delivers premier plumbing services throughout {{ city }}. Our skilled technicians combine years of experience with cutting-edge techniques to solve any plumbing challenge.
+                        {% endif %}
+                    </p>
+                    <p class="description">
+                        From emergency repairs to major renovations, we bring expertise and dedication to every project, ensuring lasting solutions that exceed expectations.
+                    </p>
+
+                    <div class="about-stats">
+                        <div class="about-stat">
+                            <span class="number">15+</span>
+                            <span class="label">Years Serving</span>
+                        </div>
+                        <div class="about-stat">
+                            <span class="number">5K+</span>
+                            <span class="label">Happy Clients</span>
+                        </div>
+                        <div class="about-stat">
+                            <span class="number">24/7</span>
+                            <span class="label">Availability</span>
+                        </div>
+                    </div>
+
+                    <div class="about-features">
+                        <div class="about-feature">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a2 2 0 002 2h10a2 2 0 002-2V10" />
+                            </svg>
+                            <span>Residential Specialists</span>
+                        </div>
+                        <div class="about-feature">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                            <span>Commercial Experts</span>
+                        </div>
+                        <div class="about-feature">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <span>Advanced Equipment</span>
+                        </div>
+                        <div class="about-feature">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                            </svg>
+                            <span>Expert Team</span>
+                        </div>
+                    </div>
+
+                    <a href="#contact" class="btn btn-primary btn-lg">Request Free Quote</a>
+                </div>
+
+                <div class="about-image">
+                    <div class="about-image-wrapper">
+                        <img src="https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?w=800&q=80" alt="Professional plumber at work">
+                    </div>
+                    <div class="about-badge">
+                        <span class="number">100%</span>
+                        <span class="text">Satisfaction</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Photo Gallery Section -->
+    {% if has_photos %}
+    <section id="gallery">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">Portfolio</span>
+                <h2 class="section-title">Quality Work Gallery</h2>
+                <p class="section-description">View examples of our professional plumbing installations and repairs.</p>
+            </div>
+
+            <div class="gallery-grid">
+                {% for photo in photos[:6] %}
+                <div class="gallery-item">
+                    <img src="{{ photo.local_path }}" alt="Professional plumbing work">
+                    <div class="gallery-overlay">
+                        <span class="gallery-caption">Quality Workmanship</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Testimonials Section -->
+    <section id="testimonials">
+        <div class="testimonials-bg-shape"></div>
+        <div class="testimonials-bg-shape"></div>
+        <div class="container testimonials-container">
+            <div class="section-header">
+                <span class="section-label">Client Feedback</span>
+                <h2 class="section-title">Real Reviews from Real People</h2>
+                <p class="section-description">Hear directly from our customers about their experience with {{ business_name }}.</p>
+            </div>
+
+            <div class="testimonials-grid">
+                {% if reviews and reviews|length > 0 %}
+                {% for review in reviews %}
+                <div class="testimonial-card">
+                    <div class="testimonial-content">
+                        <div class="testimonial-stars">
+                            {% for i in range(review.rating|int) %}<span>★</span>{% endfor %}{% for i in range(5 - review.rating|int) %}<span style="opacity: 0.3;">★</span>{% endfor %}
+                        </div>
+                        <p class="testimonial-text">{{ review.text }}</p>
+                        <div class="testimonial-author">
+                            <div class="testimonial-avatar">{{ review.name[:2]|upper }}</div>
+                            <div class="testimonial-info">
+                                <div class="testimonial-name">{{ review.name }}</div>
+                                <div class="testimonial-role">Verified Customer</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="testimonial-card">
+                    <div class="testimonial-content">
+                        <div class="testimonial-stars">
+                            <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+                        </div>
+                        <p class="testimonial-text">Exceptional service! They responded to my emergency call within 30 minutes and resolved the issue professionally. The technician was knowledgeable and explained everything clearly.</p>
+                        <div class="testimonial-author">
+                            <div class="testimonial-avatar">MR</div>
+                            <div class="testimonial-info">
+                                <div class="testimonial-name">Michael R.</div>
+                                <div class="testimonial-role">Homeowner</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="testimonial-card">
+                    <div class="testimonial-content">
+                        <div class="testimonial-stars">
+                            <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+                        </div>
+                        <p class="testimonial-text">I've used them multiple times and they never disappoint. Fair pricing, quality work, and they always clean up after themselves. My go-to plumbers!</p>
+                        <div class="testimonial-author">
+                            <div class="testimonial-avatar">LT</div>
+                            <div class="testimonial-info">
+                                <div class="testimonial-name">Lisa T.</div>
+                                <div class="testimonial-role">Property Manager</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="testimonial-card">
+                    <div class="testimonial-content">
+                        <div class="testimonial-stars">
+                            <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+                        </div>
+                        <p class="testimonial-text">Replaced our entire home plumbing system. The team was professional, efficient, and kept us informed throughout the project. Excellent workmanship!</p>
+                        <div class="testimonial-author">
+                            <div class="testimonial-avatar">DW</div>
+                            <div class="testimonial-info">
+                                <div class="testimonial-name">David W.</div>
+                                <div class="testimonial-role">Business Owner</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section">
+        <div class="cta-content">
+            <h2>Need Plumbing Help Now?</h2>
+            <p>Don't wait for small problems to become big disasters. Get professional plumbing service today with transparent pricing and guaranteed satisfaction.</p>
+            <div class="cta-buttons">
+                <a href="tel:{{ phone_formatted|default(phone) }}" class="btn btn-primary btn-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                    </svg>
+                    Call {{ phone }}
+                </a>
+                <a href="#contact" class="btn btn-outline btn-lg">Get Free Estimate</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact">
+        <div class="contact-container">
+            <div class="section-header">
+                <span class="section-label">Let's Connect</span>
+                <h2 class="section-title">Ready to Get Started?</h2>
+                <p class="section-description">Contact us for immediate assistance or to schedule a convenient appointment.</p>
+            </div>
+
+            <div class="contact-grid">
+                <div class="contact-info">
+                    <h3>Get in Touch Today</h3>
+
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h4>Call Us</h4>
+                            <a href="tel:{{ phone_formatted|default(phone) }}">{{ phone }}</a>
+                        </div>
+                    </div>
+
+                    {% if address %}
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h4>Location</h4>
+                            <p>{{ address }}{% if city %}, {{ city }}{% endif %}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h4>Coverage Area</h4>
+                            <p>{{ city }} & Surrounding Communities</p>
+                        </div>
+                    </div>
+
+                    {% if hours %}
+                    <div class="business-hours">
+                        <h4>Service Hours</h4>
+                        <ul class="hours-list">
+                            {% for day, time in hours.items() %}
+                            <li>
+                                <span class="day">{{ day }}</span>
+                                <span class="time">{{ time }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="contact-form-wrapper">
+                    <h3>Request Service</h3>
+                    <form class="contact-form" id="contactFormAlt" data-api-url="https://magnum-email-api.joaquinkeonimenendez.workers.dev" data-business-name="{{ business_name }}">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <input type="text" name="name" placeholder="Full Name *" required>
+                            </div>
+                            <div class="form-group">
+                                <input type="email" name="email" placeholder="Email *" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <input type="tel" name="phone" placeholder="Phone Number">
+                            </div>
+                            <div class="form-group">
+                                <select name="service">
+                                    <option value="">Service Needed</option>
+                                    <option value="Emergency Service">Emergency Service</option>
+                                    <option value="Drain Cleaning">Drain Cleaning</option>
+                                    <option value="Water Heater">Water Heater</option>
+                                    <option value="Leak Detection">Leak Detection</option>
+                                    <option value="Pipe Repair">Pipe Repair</option>
+                                    <option value="Installation">Installation</option>
+                                    <option value="Sewer Service">Sewer Service</option>
+                                    <option value="Other">Other Service</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <textarea name="message" placeholder="Describe your plumbing needs... *" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-accent btn-lg" style="width: 100%;">Submit Request</button>
+                    </form>
+                    <div id="formStatusAlt" class="form-status"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <a href="#" class="logo">{{ business_name }}</a>
+                <p>Expert plumbing solutions for {{ city }}. Fully licensed, insured, and dedicated to excellence in every job.</p>
+                <div class="social-links">
+                    {% if google_maps_url %}
+                    <a href="{{ google_maps_url }}" target="_blank" rel="noopener noreferrer" aria-label="Find us on Google Maps">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+                        </svg>
+                    </a>
+                    {% endif %}
+                    {% if website %}
+                    <a href="{{ website }}" target="_blank" rel="noopener noreferrer" aria-label="Visit our website">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+                        </svg>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="footer-column">
+                <h4>Our Services</h4>
+                <ul class="footer-links">
+                    <li><a href="#services">Emergency Response</a></li>
+                    <li><a href="#services">Drain Solutions</a></li>
+                    <li><a href="#services">Hot Water Systems</a></li>
+                    <li><a href="#services">Leak Detection</a></li>
+                    <li><a href="#services">Pipe Services</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-column">
+                <h4>Company</h4>
+                <ul class="footer-links">
+                    <li><a href="#hero">Home</a></li>
+                    <li><a href="#services">Services</a></li>
+                    <li><a href="#about">About</a></li>
+                    <li><a href="#testimonials">Reviews</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-column">
+                <h4>Connect</h4>
+                <ul class="footer-links">
+                    <li><a href="tel:{{ phone_formatted|default(phone) }}">{{ phone }}</a></li>
+                    {% if address %}
+                    <li>{{ address }}</li>
+                    {% endif %}
+                    <li>{{ city }}</li>
+                    {% if is_24_7 %}
+                    <li>24/7 Emergency Service</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <p>&copy; {{ business_name }}. All rights reserved.</p>
+            <div class="footer-bottom-links">
+                <a href="#">Privacy</a>
+                <a href="#">Terms</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+    // Bottom navigation active state
+    const navItems = document.querySelectorAll('.nav-item');
+    const sections = document.querySelectorAll('section[id]');
+
+    // Update active nav item based on scroll position
+    window.addEventListener('scroll', function() {
+        let current = '';
+        const scrollPosition = window.pageYOffset + window.innerHeight / 2;
+
+        sections.forEach(section => {
+            const sectionTop = section.offsetTop;
+            const sectionHeight = section.clientHeight;
+
+            if (scrollPosition >= sectionTop && scrollPosition <= sectionTop + sectionHeight) {
+                current = section.getAttribute('id');
+            }
+        });
+
+        navItems.forEach(item => {
+            item.classList.remove('active');
+            if (item.getAttribute('href').substring(1) === current) {
+                item.classList.add('active');
+            }
+        });
+    });
+
+    // Smooth scroll for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                const headerOffset = 60;
+                const elementPosition = target.getBoundingClientRect().top;
+                const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+
+                window.scrollTo({
+                    top: offsetPosition,
+                    behavior: 'smooth'
+                });
+            }
+        });
+    });
+
+    // Add animation to sections on scroll
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -100px 0px'
+    };
+
+    const observer = new IntersectionObserver(function(entries) {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, observerOptions);
+
+    sections.forEach(section => {
+        section.style.opacity = '0';
+        section.style.transform = 'translateY(20px)';
+        section.style.transition = 'all 0.6s ease';
+        observer.observe(section);
+    });
+    </script>
+
+    <!-- Contact Form Handler -->
+    <script>
+/**
+ * Contact Form Handler for Magnum Templates
+ *
+ * This script handles form submissions and sends them to the email API.
+ * The destination email is read from owner.txt in the same directory.
+ *
+ * REQUIRED: The form must have these attributes:
+ *   - id="contactForm"
+ *   - data-api-url="https://your-worker.workers.dev" (the Cloudflare worker URL)
+ *
+ * REQUIRED form fields (use these exact name attributes):
+ *   - name="name" (customer's name)
+ *   - name="email" (customer's email - becomes reply-to)
+ *   - name="phone" (customer's phone, optional)
+ *   - name="service" (service type, optional)
+ *   - name="message" (customer's message)
+ *
+ * OPTIONAL: Add an element with id="formStatus" to show success/error messages
+ *
+ * The business name is read from the <title> tag or data-business-name attribute.
+ * The destination email is fetched from owner.txt in the same directory.
+ */
+
+(function() {
+    'use strict';
+
+    var contactForm = document.getElementById('contactForm');
+    if (!contactForm) return;
+
+    var formStatus = document.getElementById('formStatus');
+
+    // Read configuration from data attributes
+    var apiUrl = contactForm.dataset.apiUrl;
+    var businessName = contactForm.dataset.businessName || document.title || 'Website Contact';
+
+    // Validate required configuration
+    if (!apiUrl) {
+        console.error('Contact form missing required data-api-url attribute');
+        return;
+    }
+
+    // Cache for owner email (fetched once)
+    var ownerEmail = null;
+
+    function showStatus(message, isError) {
+        if (formStatus) {
+            formStatus.textContent = message;
+            formStatus.className = 'form-status ' + (isError ? 'error' : 'success');
+            formStatus.style.display = 'block';
+
+            // Auto-hide after 8 seconds
+            setTimeout(function() {
+                formStatus.style.display = 'none';
+                formStatus.className = 'form-status';
+            }, 8000);
+        }
+    }
+
+    function formatMessage(formData) {
+        var lines = [];
+
+        if (formData.name) {
+            lines.push('Name: ' + formData.name);
+        }
+        if (formData.email) {
+            lines.push('Email: ' + formData.email);
+        }
+        if (formData.phone) {
+            lines.push('Phone: ' + formData.phone);
+        }
+        if (formData.service) {
+            lines.push('Service Needed: ' + formData.service);
+        }
+        if (formData.message) {
+            lines.push('');
+            lines.push('Message:');
+            lines.push(formData.message);
+        }
+
+        return lines.join('\n');
+    }
+
+    async function getOwnerEmail() {
+        // Return cached value if available
+        if (ownerEmail) {
+            return ownerEmail;
+        }
+
+        try {
+            // Fetch owner.txt from the same directory as the page
+            var response = await fetch('owner.txt');
+            if (response.ok) {
+                ownerEmail = (await response.text()).trim();
+                return ownerEmail;
+            }
+        } catch (e) {
+            console.warn('Could not fetch owner.txt:', e);
+        }
+
+        // Fallback - check data attribute
+        if (contactForm.dataset.contactEmail) {
+            ownerEmail = contactForm.dataset.contactEmail;
+            return ownerEmail;
+        }
+
+        return null;
+    }
+
+    contactForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        var submitBtn = this.querySelector('button[type="submit"]');
+        var originalBtnText = submitBtn ? submitBtn.innerHTML : '';
+
+        // Disable button and show loading state
+        if (submitBtn) {
+            submitBtn.innerHTML = 'Sending...';
+            submitBtn.disabled = true;
+        }
+
+        // Get destination email
+        var toEmail = await getOwnerEmail();
+        if (!toEmail) {
+            showStatus('Form configuration error. Please call us directly.', true);
+            if (submitBtn) {
+                submitBtn.innerHTML = originalBtnText;
+                submitBtn.disabled = false;
+            }
+            return;
+        }
+
+        // Collect form data
+        var formDataObj = new FormData(this);
+        var formData = {};
+        formDataObj.forEach(function(value, key) {
+            formData[key] = value;
+        });
+
+        // Validate required fields
+        if (!formData.name || !formData.email || !formData.message) {
+            showStatus('Please fill in all required fields.', true);
+            if (submitBtn) {
+                submitBtn.innerHTML = originalBtnText;
+                submitBtn.disabled = false;
+            }
+            return;
+        }
+
+        // Basic email validation
+        var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(formData.email)) {
+            showStatus('Please enter a valid email address.', true);
+            if (submitBtn) {
+                submitBtn.innerHTML = originalBtnText;
+                submitBtn.disabled = false;
+            }
+            return;
+        }
+
+        // Build the API payload
+        var payload = {
+            to: toEmail,
+            reply_to: formData.email,
+            subject: 'New Contact from ' + formData.name + ' via ' + businessName,
+            message: formatMessage(formData),
+            business_name: businessName
+        };
+
+        try {
+            var response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            var result = await response.json();
+
+            if (response.ok && result.success) {
+                showStatus('Thank you! Your message has been sent. We\'ll get back to you shortly.', false);
+                contactForm.reset();
+            } else if (response.status === 429) {
+                // Rate limit exceeded (10 emails per hour per IP)
+                showStatus('You\'ve sent too many messages. Please wait an hour or call us directly.', true);
+            } else {
+                var errorMsg = result.error || 'Failed to send message. Please try again.';
+                showStatus(errorMsg, true);
+            }
+        } catch (error) {
+            console.error('Form submission error:', error);
+            showStatus('Unable to send message. Please try again or call us directly.', true);
+        }
+
+        // Restore button state
+        if (submitBtn) {
+            submitBtn.innerHTML = originalBtnText;
+            submitBtn.disabled = false;
+        }
+    });
+})();
+
+// Also handle the alternative contact form in the contact section
+(function() {
+    'use strict';
+
+    var contactForm = document.getElementById('contactFormAlt');
+    if (!contactForm) return;
+
+    var formStatus = document.getElementById('formStatusAlt');
+
+    var apiUrl = contactForm.dataset.apiUrl;
+    var businessName = contactForm.dataset.businessName || document.title || 'Website Contact';
+
+    if (!apiUrl) {
+        console.error('Contact form missing required data-api-url attribute');
+        return;
+    }
+
+    var ownerEmail = null;
+
+    function showStatus(message, isError) {
+        if (formStatus) {
+            formStatus.textContent = message;
+            formStatus.className = 'form-status ' + (isError ? 'error' : 'success');
+            formStatus.style.display = 'block';
+
+            setTimeout(function() {
+                formStatus.style.display = 'none';
+                formStatus.className = 'form-status';
+            }, 8000);
+        }
+    }
+
+    function formatMessage(formData) {
+        var lines = [];
+        if (formData.name) lines.push('Name: ' + formData.name);
+        if (formData.email) lines.push('Email: ' + formData.email);
+        if (formData.phone) lines.push('Phone: ' + formData.phone);
+        if (formData.service) lines.push('Service Needed: ' + formData.service);
+        if (formData.message) {
+            lines.push('');
+            lines.push('Message:');
+            lines.push(formData.message);
+        }
+        return lines.join('\n');
+    }
+
+    async function getOwnerEmail() {
+        if (ownerEmail) return ownerEmail;
+        try {
+            var response = await fetch('owner.txt');
+            if (response.ok) {
+                ownerEmail = (await response.text()).trim();
+                return ownerEmail;
+            }
+        } catch (e) {
+            console.warn('Could not fetch owner.txt:', e);
+        }
+        if (contactForm.dataset.contactEmail) {
+            ownerEmail = contactForm.dataset.contactEmail;
+            return ownerEmail;
+        }
+        return null;
+    }
+
+    contactForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        var submitBtn = this.querySelector('button[type="submit"]');
+        var originalBtnText = submitBtn ? submitBtn.innerHTML : '';
+
+        if (submitBtn) {
+            submitBtn.innerHTML = 'Sending...';
+            submitBtn.disabled = true;
+        }
+
+        var toEmail = await getOwnerEmail();
+        if (!toEmail) {
+            showStatus('Form configuration error. Please call us directly.', true);
+            if (submitBtn) {
+                submitBtn.innerHTML = originalBtnText;
+                submitBtn.disabled = false;
+            }
+            return;
+        }
+
+        var formDataObj = new FormData(this);
+        var formData = {};
+        formDataObj.forEach(function(value, key) {
+            formData[key] = value;
+        });
+
+        if (!formData.name || !formData.email || !formData.message) {
+            showStatus('Please fill in all required fields.', true);
+            if (submitBtn) {
+                submitBtn.innerHTML = originalBtnText;
+                submitBtn.disabled = false;
+            }
+            return;
+        }
+
+        var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(formData.email)) {
+            showStatus('Please enter a valid email address.', true);
+            if (submitBtn) {
+                submitBtn.innerHTML = originalBtnText;
+                submitBtn.disabled = false;
+            }
+            return;
+        }
+
+        var payload = {
+            to: toEmail,
+            reply_to: formData.email,
+            subject: 'New Contact from ' + formData.name + ' via ' + businessName,
+            message: formatMessage(formData),
+            business_name: businessName
+        };
+
+        try {
+            var response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            var result = await response.json();
+
+            if (response.ok && result.success) {
+                showStatus('Thank you! Your message has been sent. We\'ll get back to you shortly.', false);
+                contactForm.reset();
+            } else if (response.status === 429) {
+                showStatus('You\'ve sent too many messages. Please wait an hour or call us directly.', true);
+            } else {
+                var errorMsg = result.error || 'Failed to send message. Please try again.';
+                showStatus(errorMsg, true);
+            }
+        } catch (error) {
+            console.error('Form submission error:', error);
+            showStatus('Unable to send message. Please try again or call us directly.', true);
+        }
+
+        if (submitBtn) {
+            submitBtn.innerHTML = originalBtnText;
+            submitBtn.disabled = false;
+        }
+    });
+})();
+    </script>
+</body>
+</html>

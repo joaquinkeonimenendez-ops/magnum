@@ -1,0 +1,46 @@
+Variant 10: Industrial Professional Design
+
+This variant transforms the plumber website template with a modern industrial aesthetic:
+
+COLOR SCHEME:
+- Deep navy blues (#0a1628, #1e3a5f) as primary colors
+- Copper/bronze accents (#b87333, #d4924a) for CTAs and highlights
+- Warm grays throughout for professional feel
+- Crisp white backgrounds with subtle gray accents
+
+TYPOGRAPHY:
+- Bebas Neue for headings - bold, industrial, uppercase style
+- Roboto for body text - clean, modern, technical feel
+- Increased letter-spacing on headings for impact
+- All headings in uppercase for strong industrial vibe
+
+NAVIGATION:
+- Fixed header with simplified logo and phone CTA
+- Unique sticky bottom navigation bar (mobile app style)
+- Icon-based navigation items with labels
+- Active state highlighting with copper accent
+
+LAYOUT CHANGES:
+- Hero section with side-by-side grid layout
+- Floating form card with glassmorphism effect
+- Card-based service sections with hover animations
+- Asymmetric about section with experience badge
+- Gallery with hover overlays
+- Testimonials with quote icons and modern styling
+
+UNIQUE FEATURES:
+- Bottom navigation bar instead of traditional menu
+- Hero stats display (years/customers/availability)
+- Pulsing animation on benefit icons
+- Industrial-style form fields with icons
+- Service boxes with top border animation on hover
+- Copper accent throughout for plumbing industry feel
+
+CONTENT CHANGES:
+- All static text rephrased while preserving Jinja2 variables
+- "Master Plumbers" tagline
+- "Expert Plumbing Solutions" throughout
+- Service names updated (e.g., "Drain Solutions", "Water Heating Systems")
+- More technical, professional tone overall
+
+The design achieves a completely different look from the original template with its industrial aesthetic, unique bottom navigation, and copper accents that match the plumbing industry vibe.
