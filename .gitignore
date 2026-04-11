@@ -4,6 +4,7 @@ data/*
 !/templates/plumber/
 output/*
 !output/_template_previews/
+!output/leadInfo/
 logs/
 debug_dumps/
 __pycache__/
