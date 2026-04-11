@@ -6,7 +6,6 @@ output/*
 !output/_template_previews/
 logs/
 debug_dumps/
-leads/
 __pycache__/
 *.pyc
 inProgressLeads/
