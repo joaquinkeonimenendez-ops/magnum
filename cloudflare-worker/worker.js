@@ -1,7 +1,11 @@
 /**
- * Cloudflare Worker - Email API Endpoint
+ * Cloudflare Worker - Email API + Lead Storage
  *
- * Sends emails via Resend API with validation and rate limiting.
+ * Routes:
+ *   POST /email  - Send emails via Resend API (existing)
+ *   POST /leads  - Store lead data in KV (API key required)
+ *   GET  /leads  - Retrieve stored leads as JSON
+ *
  * Deploy to Cloudflare Workers, then call from your frontend.
  */
 
@@ -9,9 +13,15 @@
 const FROM_EMAIL = 'hello@mail.keonidesign.com';
 const ALLOWED_ORIGINS = [
   'https://web-demos.pages.dev',
+  'https://website-demo.pages.dev',
+  'https://website-demo-7tq.pages.dev',
+  'https://keonidesign.com',
+  'https://www.keonidesign.com',
   'http://localhost:8000',
   'http://localhost:3000',
 ];
+
+const MAX_LEADS = 50;
 
 // Simple in-memory rate limiting (resets when worker restarts)
 // For production, use Cloudflare KV or Durable Objects
@@ -21,41 +31,162 @@ const RATE_LIMIT_WINDOW = 60 * 60 * 1000; // 1 hour in ms
 
 export default {
   async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
     // Handle CORS preflight
     if (request.method === 'OPTIONS') {
       return handleCORS(request);
     }
 
-    // Only allow POST
-    if (request.method !== 'POST') {
-      return jsonResponse({ error: 'Method not allowed' }, 405, request);
+    // Route: POST /leads — store lead data
+    if (path === '/leads' && request.method === 'POST') {
+      return handlePostLead(request, env);
     }
 
-    // Check origin
-    const origin = request.headers.get('Origin');
-    if (origin && !ALLOWED_ORIGINS.includes(origin)) {
-      return jsonResponse({ error: 'Origin not allowed' }, 403, request);
+    // Route: GET /leads — retrieve stored leads
+    if (path === '/leads' && request.method === 'GET') {
+      return handleGetLeads(request, env);
     }
 
-    // Rate limiting by IP
-    const clientIP = request.headers.get('CF-Connecting-IP') || 'unknown';
-    if (isRateLimited(clientIP)) {
-      return jsonResponse({ error: 'Rate limit exceeded. Try again later.' }, 429, request);
+    // Route: POST /email (or POST / for backwards compat) — send email
+    if (request.method === 'POST' && (path === '/email' || path === '/')) {
+      return handleSendEmail(request, env);
     }
 
-    try {
-      const body = await request.json();
+    return jsonResponse({ error: 'Not found' }, 404, request);
+  },
+};
 
-      // Validate required fields
-      const validation = validateInput(body);
-      if (!validation.valid) {
-        return jsonResponse({ error: validation.error }, 400, request);
+// ─── Lead Storage ───────────────────────────────────────────────────────────
+
+async function handlePostLead(request, env) {
+  // Verify API key
+  const apiKey = request.headers.get('X-API-Key');
+  if (!apiKey || apiKey !== env.LEAD_API_KEY) {
+    return jsonResponse({ error: 'Unauthorized' }, 401, request);
+  }
+
+  try {
+    const leadData = await request.json();
+
+    if (!leadData.business_name) {
+      return jsonResponse({ error: 'Missing business_name' }, 400, request);
+    }
+
+    // Add timestamp
+    const timestamp = Date.now();
+    leadData.timestamp = timestamp;
+    leadData.id = `lead_${timestamp}`;
+
+    // Get existing leads index
+    const indexRaw = await env.LEAD_STORE.get('leads_index');
+    let index = indexRaw ? JSON.parse(indexRaw) : [];
+
+    // Add new lead at the front
+    index.unshift(leadData.id);
+
+    // Trim to MAX_LEADS — delete old ones from KV
+    if (index.length > MAX_LEADS) {
+      const removed = index.splice(MAX_LEADS);
+      for (const oldId of removed) {
+        await env.LEAD_STORE.delete(oldId);
       }
+    }
 
-      const { to, reply_to, subject, message, business_name } = body;
+    // Store lead data and updated index
+    await env.LEAD_STORE.put(leadData.id, JSON.stringify(leadData));
+    await env.LEAD_STORE.put('leads_index', JSON.stringify(index));
 
-      // Send email to business owner
-      const resendResponse = await fetch('https://api.resend.com/emails', {
+    return jsonResponse({ success: true, id: leadData.id }, 200, request);
+  } catch (error) {
+    console.error('Post lead error:', error);
+    return jsonResponse({ error: 'Failed to store lead' }, 500, request);
+  }
+}
+
+async function handleGetLeads(request, env) {
+  try {
+    const indexRaw = await env.LEAD_STORE.get('leads_index');
+    const index = indexRaw ? JSON.parse(indexRaw) : [];
+
+    // Fetch all leads in parallel
+    const leads = await Promise.all(
+      index.map(async (id) => {
+        const raw = await env.LEAD_STORE.get(id);
+        return raw ? JSON.parse(raw) : null;
+      })
+    );
+
+    return jsonResponse({
+      success: true,
+      leads: leads.filter(Boolean),
+      count: leads.filter(Boolean).length,
+    }, 200, request);
+  } catch (error) {
+    console.error('Get leads error:', error);
+    return jsonResponse({ error: 'Failed to retrieve leads' }, 500, request);
+  }
+}
+
+// ─── Email Sending (existing) ───────────────────────────────────────────────
+
+async function handleSendEmail(request, env) {
+  // Check origin
+  const origin = request.headers.get('Origin');
+  if (origin && !ALLOWED_ORIGINS.includes(origin)) {
+    return jsonResponse({ error: 'Origin not allowed' }, 403, request);
+  }
+
+  // Rate limiting by IP
+  const clientIP = request.headers.get('CF-Connecting-IP') || 'unknown';
+  if (isRateLimited(clientIP)) {
+    return jsonResponse({ error: 'Rate limit exceeded. Try again later.' }, 429, request);
+  }
+
+  try {
+    const body = await request.json();
+
+    // Validate required fields
+    const validation = validateInput(body);
+    if (!validation.valid) {
+      return jsonResponse({ error: validation.error }, 400, request);
+    }
+
+    const { to, reply_to, subject, message, business_name } = body;
+
+    // Send email to business owner
+    const resendResponse = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: FROM_EMAIL,
+        to: [to],
+        reply_to: reply_to,
+        subject: subject,
+        html: buildEmailHTML(business_name, message),
+        headers: {
+          'X-Entity-Ref-ID': crypto.randomUUID(), // Prevent threading
+        },
+      }),
+    });
+
+    const resendData = await resendResponse.json();
+
+    if (!resendResponse.ok) {
+      console.error('Resend API error:', resendData);
+      return jsonResponse({
+        success: false,
+        error: resendData.message || 'Failed to send email'
+      }, 500, request);
+    }
+
+    // Send confirmation email to customer
+    try {
+      const confirmResponse = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${env.RESEND_API_KEY}`,
@@ -63,71 +194,42 @@ export default {
         },
         body: JSON.stringify({
           from: FROM_EMAIL,
-          to: [to],
-          reply_to: reply_to,
-          subject: subject,
-          html: buildEmailHTML(business_name, message),
+          to: [reply_to],
+          reply_to: to,
+          subject: `Thanks for contacting ${business_name}!`,
+          html: buildConfirmationEmailHTML(business_name, message),
           headers: {
-            'X-Entity-Ref-ID': crypto.randomUUID(), // Prevent threading
+            'X-Entity-Ref-ID': crypto.randomUUID(),
           },
         }),
       });
-
-      const resendData = await resendResponse.json();
-
-      if (!resendResponse.ok) {
-        console.error('Resend API error:', resendData);
-        return jsonResponse({
-          success: false,
-          error: resendData.message || 'Failed to send email'
-        }, 500, request);
+      const confirmData = await confirmResponse.json();
+      if (!confirmResponse.ok) {
+        console.error('Confirmation email failed:', confirmData);
       }
-
-      // Send confirmation email to customer
-      try {
-        const confirmResponse = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${env.RESEND_API_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            from: FROM_EMAIL,
-            to: [reply_to],
-            reply_to: to,
-            subject: `Thanks for contacting ${business_name}!`,
-            html: buildConfirmationEmailHTML(business_name, message),
-            headers: {
-              'X-Entity-Ref-ID': crypto.randomUUID(),
-            },
-          }),
-        });
-        const confirmData = await confirmResponse.json();
-        if (!confirmResponse.ok) {
-          console.error('Confirmation email failed:', confirmData);
-        }
-      } catch (confirmError) {
-        // Don't fail the whole request if confirmation email fails
-        console.error('Failed to send confirmation email:', confirmError);
-      }
-
-      // Track rate limit
-      trackRequest(clientIP);
-
-      return jsonResponse({
-        success: true,
-        email_id: resendData.id
-      }, 200, request);
-
-    } catch (error) {
-      console.error('Worker error:', error);
-      return jsonResponse({
-        success: false,
-        error: 'Internal server error'
-      }, 500, request);
+    } catch (confirmError) {
+      // Don't fail the whole request if confirmation email fails
+      console.error('Failed to send confirmation email:', confirmError);
     }
-  },
-};
+
+    // Track rate limit
+    trackRequest(clientIP);
+
+    return jsonResponse({
+      success: true,
+      email_id: resendData.id
+    }, 200, request);
+
+  } catch (error) {
+    console.error('Worker error:', error);
+    return jsonResponse({
+      success: false,
+      error: 'Internal server error'
+    }, 500, request);
+  }
+}
+
+// ─── Helpers ────────────────────────────────────────────────────────────────
 
 // Validate input fields
 function validateInput(body) {
@@ -282,8 +384,8 @@ function handleCORS(request) {
     status: 204,
     headers: {
       'Access-Control-Allow-Origin': allowedOrigin,
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, X-API-Key',
       'Access-Control-Max-Age': '86400',
     },
   });
