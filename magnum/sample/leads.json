@@ -1,0 +1,1678 @@
+[
+  {
+    "business_type": "plumber",
+    "name": "Ridgeline Plumbing",
+    "city": "Sacramento, CA",
+    "phone": "(916) 555-0183",
+    "address": "3180 Folsom Blvd, Sacramento, CA 95827",
+    "rating": 4.9,
+    "review_count": 212,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Local plumbing repair for Sacramento homeowners. Same-week appointments, honest quotes, and work that is done right the first time.",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {
+      "Monday": "7 AM to 5 PM",
+      "Tuesday": "7 AM to 5 PM",
+      "Wednesday": "7 AM to 5 PM",
+      "Thursday": "7 AM to 5 PM",
+      "Friday": "7 AM to 5 PM",
+      "Saturday": "Closed",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Monica H.",
+        "rating": 5,
+        "text": "Honest, fast and fair. He replaced a corroded shutoff valve and a leaking supply line under the kitchen sink in about an hour. Worth every penny."
+      },
+      {
+        "name": "Gloria T.",
+        "rating": 5,
+        "text": "I was bracing for a big bill and it came in under the quote. They fixed a toilet that two other people had told us to replace, and it has worked perfectly since. Will not call anyone else from now on."
+      },
+      {
+        "name": "Carmen R.",
+        "rating": 4,
+        "text": "Had them out last month and again this week for a different job. He tracked a slow leak to a bad fitting behind the washer and had it dry the same afternoon. Five stars is not enough."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Delgado & Sons Plumbing",
+    "city": "Sacramento, CA",
+    "phone": "(916) 555-0110",
+    "address": "4341 Folsom Blvd, Sacramento, CA 95817",
+    "rating": 4.8,
+    "review_count": 96,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Sacramento water heater specialists. Honest advice on repair versus replace, quality tanks, and installs that pass inspection the first time.",
+    "categories": [
+      "Plumber",
+      "Water heater installation service"
+    ],
+    "hours": {
+      "Monday": "8 AM to 6 PM",
+      "Tuesday": "8 AM to 6 PM",
+      "Wednesday": "8 AM to 6 PM",
+      "Thursday": "8 AM to 6 PM",
+      "Friday": "8 AM to 6 PM",
+      "Saturday": "9 AM to 2 PM",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Brian T.",
+        "rating": 5,
+        "text": "We have used Delgado & Sons Plumbing twice now and both visits went the same way: on time and no surprises. Our 14 year old water heater started leaking and the new one was in before dinner. Already recommended them to two neighbors."
+      },
+      {
+        "name": "Russ K.",
+        "rating": 5,
+        "text": "Called on a Sunday morning and Rafael was at the house by lunch. He replaced the thermocouple for a fraction of what a new tank would have cost."
+      },
+      {
+        "name": "Trent L.",
+        "rating": 5,
+        "text": "Delgado & Sons Plumbing came out the same day I called. They installed a tankless unit, rerouted the gas line properly, and walked me through the maintenance. Fair price and he cleaned up after himself."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "River Park Rooter",
+    "city": "Sacramento, CA",
+    "phone": "(916) 555-0199",
+    "address": "",
+    "rating": 4.7,
+    "review_count": 148,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Clogged drain or backed-up sewer in Sacramento? Tony clears it fast and shows you what caused it on camera.",
+    "categories": [
+      "Plumber",
+      "Drainage service"
+    ],
+    "hours": {
+      "Monday": "Open 24 hours",
+      "Tuesday": "Open 24 hours",
+      "Wednesday": "Open 24 hours",
+      "Thursday": "Open 24 hours",
+      "Friday": "Open 24 hours",
+      "Saturday": "Open 24 hours",
+      "Sunday": "Open 24 hours"
+    },
+    "reviews": [
+      {
+        "name": "Gloria M.",
+        "rating": 5,
+        "text": "Called on a Monday morning and Tony was at the house by lunch. He cleared a main line that had backed up into the tub and showed me the roots on the camera. Good people doing good work."
+      },
+      {
+        "name": "Angela J.",
+        "rating": 5,
+        "text": "We have used River Park Rooter twice now and both visits went the same way: on time and no surprises. The kitchen drain had been slow for a year and it now empties in seconds."
+      },
+      {
+        "name": "Beth S.",
+        "rating": 5,
+        "text": "Could not be happier with how this went. They ran the camera, found a belly in the line, and explained my options without pushing the expensive one. Five stars is not enough."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Tanque Verde Plumbing",
+    "city": "Tucson, AZ",
+    "phone": "(520) 555-0150",
+    "address": "6428 E Speedway Blvd, Tucson, AZ 85709",
+    "rating": 4.9,
+    "review_count": 131,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "No hot water? Hector repairs and installs tank and tankless water heaters across Tucson, with old tank haul-away included.",
+    "categories": [
+      "Plumber",
+      "Water heater installation service"
+    ],
+    "hours": {
+      "Monday": "7 AM to 5 PM",
+      "Tuesday": "7 AM to 5 PM",
+      "Wednesday": "7 AM to 5 PM",
+      "Thursday": "7 AM to 5 PM",
+      "Friday": "7 AM to 5 PM",
+      "Saturday": "Closed",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Chris D.",
+        "rating": 5,
+        "text": "Third plumber I called and the only one who gave me a straight answer over the phone. He flushed the tank, changed the anode rod, and the rotten egg smell is gone. Price was exactly what he quoted."
+      },
+      {
+        "name": "Jordan H.",
+        "rating": 5,
+        "text": "Hector showed up when he said he would, which already put him ahead of the last two companies. The old tank was hauled away and the closet was cleaner than when they started. He even sent a text the next day to check that everything was still dry."
+      },
+      {
+        "name": "Irene S.",
+        "rating": 5,
+        "text": "We have used Tanque Verde Plumbing twice now and both visits went the same way: on time and no surprises. They brought the venting up to code and the inspector signed off on the first visit. Already recommended them to two neighbors."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Old Pueblo Drain Works",
+    "city": "Tucson, AZ",
+    "phone": "(520) 555-0179",
+    "address": "6917 S Kolb Rd, Tucson, AZ 85716",
+    "rating": 4.6,
+    "review_count": 74,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Clogged drain or backed-up sewer in Tucson? Luis clears it fast and shows you what caused it on camera.",
+    "categories": [
+      "Plumber",
+      "Drainage service"
+    ],
+    "hours": {
+      "Monday": "Open 24 hours",
+      "Tuesday": "Open 24 hours",
+      "Wednesday": "Open 24 hours",
+      "Thursday": "Open 24 hours",
+      "Friday": "Open 24 hours",
+      "Saturday": "Open 24 hours",
+      "Sunday": "Open 24 hours"
+    },
+    "reviews": [
+      {
+        "name": "Gloria B.",
+        "rating": 4,
+        "text": "Third plumber I called and the only one who gave me a straight answer over the phone. He got a toy out of the toilet trap without pulling the toilet, and my four year old was very impressed. Worth every penny."
+      },
+      {
+        "name": "Yolanda M.",
+        "rating": 5,
+        "text": "Called on a Monday morning and Luis was at the house by lunch. Sewer was backing up at 10 at night and it was flowing again before midnight. Price was exactly what he quoted."
+      },
+      {
+        "name": "Pete A.",
+        "rating": 5,
+        "text": "Found Old Pueblo Drain Works through a neighbor and I am glad I did. They jetted the line from the cleanout and left the yard exactly how they found it. Worth every penny."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Saguaro Pipe & Leak",
+    "city": "Tucson, AZ",
+    "phone": "(520) 555-0130",
+    "address": "",
+    "rating": 4.8,
+    "review_count": 58,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Find it, fix it, patch it. Danny tracks down hidden leaks in Tucson homes and repairs them with as little damage as possible.",
+    "categories": [
+      "Plumber",
+      "Leak detection service"
+    ],
+    "hours": {
+      "Monday": "8 AM to 6 PM",
+      "Tuesday": "8 AM to 6 PM",
+      "Wednesday": "8 AM to 6 PM",
+      "Thursday": "8 AM to 6 PM",
+      "Friday": "8 AM to 6 PM",
+      "Saturday": "9 AM to 2 PM",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Olivia K.",
+        "rating": 5,
+        "text": "Danny picked up the phone himself and talked me through shutting the water off before he even got here. He found a slab leak with the listening gear in twenty minutes and only had to open one small section of floor. Wore boot covers in the house and explained everything in plain English."
+      },
+      {
+        "name": "Monica R.",
+        "rating": 4,
+        "text": "Our landlord sent Saguaro Pipe & Leak out and I ended up saving the number for my parents. Our water bill had doubled and he traced it to a pinhole in the line to the back bathroom. No upsell, no pressure."
+      },
+      {
+        "name": "Gloria D.",
+        "rating": 5,
+        "text": "Had them out last month and again this week for a different job. They pressure tested the whole house before cutting anything, which I appreciated. Price was exactly what he quoted."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Osage Hills Plumbing",
+    "city": "Tulsa, OK",
+    "phone": "(918) 555-0105",
+    "address": "3337 S Memorial Dr, Tulsa, OK 74117",
+    "rating": 4.9,
+    "review_count": 187,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Local plumbing repair for Tulsa homeowners. Same-week appointments, honest quotes, and work that is done right the first time.",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {
+      "Monday": "8 AM to 6 PM",
+      "Tuesday": "8 AM to 6 PM",
+      "Wednesday": "8 AM to 6 PM",
+      "Thursday": "8 AM to 6 PM",
+      "Friday": "8 AM to 6 PM",
+      "Saturday": "9 AM to 2 PM",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Jordan M.",
+        "rating": 5,
+        "text": "Had them out last month and again this week for a different job. They swapped out the old hose bibs and a pressure regulator and the banging in the pipes is gone. Worth every penny."
+      },
+      {
+        "name": "Miguel C.",
+        "rating": 5,
+        "text": "Our landlord sent Osage Hills Plumbing out and I ended up saving the number for my parents. He rebuilt the shower valve instead of selling me a new one. He even sent a text the next day to check that everything was still dry."
+      },
+      {
+        "name": "Steve S.",
+        "rating": 5,
+        "text": "Third plumber I called and the only one who gave me a straight answer over the phone. They replaced the garbage disposal and fixed the drain slope while they were under there. Fair price and he cleaned up after himself."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Brookside Drain Service",
+    "city": "Tulsa, OK",
+    "phone": "(918) 555-0109",
+    "address": "6870 S Memorial Dr, Tulsa, OK 74124",
+    "rating": 4.7,
+    "review_count": 63,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Drain cleaning and sewer repair in Tulsa. Camera inspections, hydro jetting and main line clearing, day or night.",
+    "categories": [
+      "Plumber",
+      "Drainage service"
+    ],
+    "hours": {
+      "Monday": "Open 24 hours",
+      "Tuesday": "Open 24 hours",
+      "Wednesday": "Open 24 hours",
+      "Thursday": "Open 24 hours",
+      "Friday": "Open 24 hours",
+      "Saturday": "Open 24 hours",
+      "Sunday": "Open 24 hours"
+    },
+    "reviews": [
+      {
+        "name": "Yolanda G.",
+        "rating": 5,
+        "text": "Curtis picked up the phone himself and talked me through shutting the water off before he even got here. He cleared the laundry drain that kept flooding the garage and added a cleanout so it is easy next time. He even sent a text the next day to check that everything was still dry."
+      },
+      {
+        "name": "Victor B.",
+        "rating": 5,
+        "text": "We have used Brookside Drain Service twice now and both visits went the same way: on time and no surprises. They dug up and replaced six feet of collapsed clay pipe and had the lawn back in place by evening. Highly recommend."
+      },
+      {
+        "name": "Victor N.",
+        "rating": 5,
+        "text": "Curtis showed up when he said he would, which already put him ahead of the last two companies. The shower drain was full of years of hair and soap and he had it running in fifteen minutes. Five stars is not enough."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Redbud Plumbing Co",
+    "city": "Tulsa, OK",
+    "phone": "(918) 555-0132",
+    "address": "6494 S Memorial Dr, Tulsa, OK 74113",
+    "rating": 4.8,
+    "review_count": 109,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Travis has plumbed Tulsa kitchens and bathrooms for years: sinks, tubs, showers, disposals and everything behind the wall.",
+    "categories": [
+      "Plumber",
+      "Bathroom remodeler"
+    ],
+    "hours": {
+      "Monday": "7 AM to 5 PM",
+      "Tuesday": "7 AM to 5 PM",
+      "Wednesday": "7 AM to 5 PM",
+      "Thursday": "7 AM to 5 PM",
+      "Friday": "7 AM to 5 PM",
+      "Saturday": "Closed",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Lupe C.",
+        "rating": 4,
+        "text": "Had them out last month and again this week for a different job. He roughed in the plumbing for our bathroom remodel and the tile guy said it was the cleanest he had seen. This is who you call."
+      },
+      {
+        "name": "Brian W.",
+        "rating": 5,
+        "text": "Travis picked up the phone himself and talked me through shutting the water off before he even got here. They moved the sink drain for a new vanity and installed the faucet and tub filler."
+      },
+      {
+        "name": "Angela C.",
+        "rating": 5,
+        "text": "Travis showed up when he said he would, which already put him ahead of the last two companies. He replaced all the old galvanized under the kitchen and set the new sink and dishwasher. Good people doing good work."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "JR Plumbing",
+    "city": "Tulsa, OK",
+    "phone": "(918) 555-0196",
+    "address": "",
+    "rating": 5.0,
+    "review_count": 1,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {},
+    "reviews": [
+      {
+        "name": "Carmen S.",
+        "rating": 5,
+        "text": "Good guy, fixed my sink."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Smoky Ridge Plumbing",
+    "city": "Knoxville, TN",
+    "phone": "(865) 555-0125",
+    "address": "7722 Chapman Hwy, Knoxville, TN 37922",
+    "rating": 4.9,
+    "review_count": 164,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Licensed and insured residential plumber in Knoxville. Dale and the crew handle everything from a dripping faucet to a full repipe, and they clean up before they leave.",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {
+      "Monday": "7 AM to 5 PM",
+      "Tuesday": "7 AM to 5 PM",
+      "Wednesday": "7 AM to 5 PM",
+      "Thursday": "7 AM to 5 PM",
+      "Friday": "7 AM to 5 PM",
+      "Saturday": "Closed",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Frank A.",
+        "rating": 5,
+        "text": "Had them out last month and again this week for a different job. He found the running toilet was a two dollar flapper and did not charge me for more than that. No upsell, no pressure."
+      },
+      {
+        "name": "Hank W.",
+        "rating": 5,
+        "text": "Could not be happier with how this went. They replaced a burst pipe in the crawl space on a freezing night and insulated the run so it will not happen again. Already recommended them to two neighbors."
+      },
+      {
+        "name": "Priya M.",
+        "rating": 5,
+        "text": "Honest, fast and fair. He installed two new outdoor spigots and a main shutoff I can actually turn by hand. Price was exactly what he quoted."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Fountain City Pipe Works",
+    "city": "Knoxville, TN",
+    "phone": "(865) 555-0191",
+    "address": "1936 Kingston Pike, Knoxville, TN 37904",
+    "rating": 4.7,
+    "review_count": 82,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Knoxville leak repair done carefully. Pressure tests, pinpoint detection and clean repairs to copper, PEX and galvanized lines.",
+    "categories": [
+      "Plumber",
+      "Leak detection service"
+    ],
+    "hours": {
+      "Monday": "8 AM to 6 PM",
+      "Tuesday": "8 AM to 6 PM",
+      "Wednesday": "8 AM to 6 PM",
+      "Thursday": "8 AM to 6 PM",
+      "Friday": "8 AM to 6 PM",
+      "Saturday": "9 AM to 2 PM",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Monica S.",
+        "rating": 5,
+        "text": "Honest, fast and fair. He repaired the leak in the wall and patched the drywall so well I cannot find the spot. Wore boot covers in the house and explained everything in plain English."
+      },
+      {
+        "name": "Omar K.",
+        "rating": 5,
+        "text": "Found Fountain City Pipe Works through a neighbor and I am glad I did. The leak was in the irrigation tie-in, not the house, and he told me so instead of billing for a search."
+      },
+      {
+        "name": "Jordan P.",
+        "rating": 5,
+        "text": "Jesse showed up when he said he would, which already put him ahead of the last two companies. They rerouted the line through the attic and the job was finished in a day. Will not call anyone else from now on."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Volunteer Water Heater Service",
+    "city": "Knoxville, TN",
+    "phone": "(865) 555-0102",
+    "address": "",
+    "rating": 4.8,
+    "review_count": 47,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "No hot water? Brent repairs and installs tank and tankless water heaters across Knoxville, with old tank haul-away included.",
+    "categories": [
+      "Plumber",
+      "Water heater installation service"
+    ],
+    "hours": {
+      "Monday": "8 AM to 6 PM",
+      "Tuesday": "8 AM to 6 PM",
+      "Wednesday": "8 AM to 6 PM",
+      "Thursday": "8 AM to 6 PM",
+      "Friday": "8 AM to 6 PM",
+      "Saturday": "9 AM to 2 PM",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Omar W.",
+        "rating": 5,
+        "text": "Honest, fast and fair. Our 14 year old water heater started leaking and the new one was in before dinner."
+      },
+      {
+        "name": "Carmen L.",
+        "rating": 4,
+        "text": "Third plumber I called and the only one who gave me a straight answer over the phone. He replaced the thermocouple for a fraction of what a new tank would have cost. Fair price and he cleaned up after himself."
+      },
+      {
+        "name": "Zach M.",
+        "rating": 5,
+        "text": "Found Volunteer Water Heater Service through a neighbor and I am glad I did. They installed a tankless unit, rerouted the gas line properly, and walked me through the maintenance. Wore boot covers in the house and explained everything in plain English."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Inland Northwest Plumbing",
+    "city": "Spokane, WA",
+    "phone": "(509) 555-0168",
+    "address": "1523 N Division St, Spokane, WA 99209",
+    "rating": 4.8,
+    "review_count": 119,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Licensed and insured residential plumber in Spokane. Erik and the crew handle everything from a dripping faucet to a full repipe, and they clean up before they leave.",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {
+      "Monday": "7 AM to 5 PM",
+      "Tuesday": "7 AM to 5 PM",
+      "Wednesday": "7 AM to 5 PM",
+      "Thursday": "7 AM to 5 PM",
+      "Friday": "7 AM to 5 PM",
+      "Saturday": "Closed",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Pete G.",
+        "rating": 5,
+        "text": "Erik picked up the phone himself and talked me through shutting the water off before he even got here. They repiped the hall bathroom in a day and the water pressure upstairs is finally normal. Wore boot covers in the house and explained everything in plain English."
+      },
+      {
+        "name": "Tasha P.",
+        "rating": 4,
+        "text": "Our landlord sent Inland Northwest Plumbing out and I ended up saving the number for my parents. He fixed the leak at the water meter that the city said was my problem. This is who you call."
+      },
+      {
+        "name": "Renee H.",
+        "rating": 5,
+        "text": "Honest, fast and fair. They replaced a cracked cast iron stack in the basement and hauled every piece of it away. He even sent a text the next day to check that everything was still dry."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Lilac City Rooter",
+    "city": "Spokane, WA",
+    "phone": "(509) 555-0112",
+    "address": "9392 N Division St, Spokane, WA 99207",
+    "rating": 4.6,
+    "review_count": 55,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Drain cleaning and sewer repair in Spokane. Camera inspections, hydro jetting and main line clearing, day or night.",
+    "categories": [
+      "Plumber",
+      "Drainage service"
+    ],
+    "hours": {
+      "Monday": "Open 24 hours",
+      "Tuesday": "Open 24 hours",
+      "Wednesday": "Open 24 hours",
+      "Thursday": "Open 24 hours",
+      "Friday": "Open 24 hours",
+      "Saturday": "Open 24 hours",
+      "Sunday": "Open 24 hours"
+    },
+    "reviews": [
+      {
+        "name": "Beth K.",
+        "rating": 5,
+        "text": "I was bracing for a big bill and it came in under the quote. He snaked the floor drain in the basement and put the camera down it to be sure nothing was broken. Will not call anyone else from now on."
+      },
+      {
+        "name": "Monica A.",
+        "rating": 5,
+        "text": "Had them out last month and again this week for a different job. He cleared a main line that had backed up into the tub and showed me the roots on the camera. He even sent a text the next day to check that everything was still dry."
+      },
+      {
+        "name": "Yolanda T.",
+        "rating": 5,
+        "text": "Lilac City Rooter came out the same day I called. The kitchen drain had been slow for a year and it now empties in seconds. No upsell, no pressure."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "South Hill Pipe Repair",
+    "city": "Spokane, WA",
+    "phone": "(509) 555-0122",
+    "address": "",
+    "rating": 4.9,
+    "review_count": 38,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Find it, fix it, patch it. Nate tracks down hidden leaks in Spokane homes and repairs them with as little damage as possible.",
+    "categories": [
+      "Plumber",
+      "Leak detection service"
+    ],
+    "hours": {
+      "Monday": "7 AM to 5 PM",
+      "Tuesday": "7 AM to 5 PM",
+      "Wednesday": "7 AM to 5 PM",
+      "Thursday": "7 AM to 5 PM",
+      "Friday": "7 AM to 5 PM",
+      "Saturday": "Closed",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Renee A.",
+        "rating": 5,
+        "text": "Our landlord sent South Hill Pipe Repair out and I ended up saving the number for my parents. He found a slab leak with the listening gear in twenty minutes and only had to open one small section of floor. Highly recommend."
+      },
+      {
+        "name": "Miguel S.",
+        "rating": 5,
+        "text": "We have used South Hill Pipe Repair twice now and both visits went the same way: on time and no surprises. Our water bill had doubled and he traced it to a pinhole in the line to the back bathroom. Highly recommend."
+      },
+      {
+        "name": "Nolan C.",
+        "rating": 5,
+        "text": "Third plumber I called and the only one who gave me a straight answer over the phone. They pressure tested the whole house before cutting anything, which I appreciated."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Northside Pipe Guys",
+    "city": "Spokane, WA",
+    "phone": "(509) 555-0144",
+    "address": "",
+    "rating": 0.0,
+    "review_count": 0,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {},
+    "reviews": [],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Treasure Valley Plumbing",
+    "city": "Boise, ID",
+    "phone": "(208) 555-0132",
+    "address": "5086 S Vista Ave, Boise, ID 83728",
+    "rating": 4.9,
+    "review_count": 201,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Local plumbing repair for Boise homeowners. Same-week appointments, honest quotes, and work that is done right the first time.",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {
+      "Monday": "8 AM to 6 PM",
+      "Tuesday": "8 AM to 6 PM",
+      "Wednesday": "8 AM to 6 PM",
+      "Thursday": "8 AM to 6 PM",
+      "Friday": "8 AM to 6 PM",
+      "Saturday": "9 AM to 2 PM",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Russ T.",
+        "rating": 4,
+        "text": "Cody showed up when he said he would, which already put him ahead of the last two companies. He replaced a corroded shutoff valve and a leaking supply line under the kitchen sink in about an hour. No upsell, no pressure."
+      },
+      {
+        "name": "Frank K.",
+        "rating": 5,
+        "text": "Treasure Valley Plumbing came out the same day I called. They fixed a toilet that two other people had told us to replace, and it has worked perfectly since. Five stars is not enough."
+      },
+      {
+        "name": "Miguel H.",
+        "rating": 5,
+        "text": "Cody picked up the phone himself and talked me through shutting the water off before he even got here. He tracked a slow leak to a bad fitting behind the washer and had it dry the same afternoon. Five stars is not enough."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Bench Drain & Sewer",
+    "city": "Boise, ID",
+    "phone": "(208) 555-0115",
+    "address": "7312 W State St, Boise, ID 83706",
+    "rating": 4.7,
+    "review_count": 67,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Drain cleaning and sewer repair in Boise. Camera inspections, hydro jetting and main line clearing, day or night.",
+    "categories": [
+      "Plumber",
+      "Drainage service"
+    ],
+    "hours": {
+      "Monday": "Open 24 hours",
+      "Tuesday": "Open 24 hours",
+      "Wednesday": "Open 24 hours",
+      "Thursday": "Open 24 hours",
+      "Friday": "Open 24 hours",
+      "Saturday": "Open 24 hours",
+      "Sunday": "Open 24 hours"
+    },
+    "reviews": [
+      {
+        "name": "Russ L.",
+        "rating": 5,
+        "text": "Found Bench Drain & Sewer through a neighbor and I am glad I did. They ran the camera, found a belly in the line, and explained my options without pushing the expensive one."
+      },
+      {
+        "name": "Kayla A.",
+        "rating": 5,
+        "text": "Third plumber I called and the only one who gave me a straight answer over the phone. He got a toy out of the toilet trap without pulling the toilet, and my four year old was very impressed. Fair price and he cleaned up after himself."
+      },
+      {
+        "name": "Russ R.",
+        "rating": 5,
+        "text": "Ray picked up the phone himself and talked me through shutting the water off before he even got here. Sewer was backing up at 10 at night and it was flowing again before midnight. Price was exactly what he quoted."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Foothills Water Heaters",
+    "city": "Boise, ID",
+    "phone": "(208) 555-0129",
+    "address": "",
+    "rating": 4.8,
+    "review_count": 44,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Water heater repair and replacement in Boise. Tank and tankless, gas and electric, usually installed the same day.",
+    "categories": [
+      "Plumber",
+      "Water heater installation service"
+    ],
+    "hours": {
+      "Monday": "7 AM to 5 PM",
+      "Tuesday": "7 AM to 5 PM",
+      "Wednesday": "7 AM to 5 PM",
+      "Thursday": "7 AM to 5 PM",
+      "Friday": "7 AM to 5 PM",
+      "Saturday": "Closed",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Beth L.",
+        "rating": 5,
+        "text": "I was bracing for a big bill and it came in under the quote. He flushed the tank, changed the anode rod, and the rotten egg smell is gone."
+      },
+      {
+        "name": "Lupe N.",
+        "rating": 5,
+        "text": "Honest, fast and fair. The old tank was hauled away and the closet was cleaner than when they started. Good people doing good work."
+      },
+      {
+        "name": "Irene A.",
+        "rating": 5,
+        "text": "Our landlord sent Foothills Water Heaters out and I ended up saving the number for my parents. They brought the venting up to code and the inspector signed off on the first visit. Wore boot covers in the house and explained everything in plain English."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Valley Wide Plumbing",
+    "city": "Boise, ID",
+    "phone": "(208) 555-0167",
+    "address": "5791 W Fairview Ave, Boise, ID 83726",
+    "rating": 3.4,
+    "review_count": 7,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Family-owned plumbing company serving Boise and the surrounding neighborhoods. Leaks, clogs, fixtures, water heaters and repipes, with upfront pricing before any work starts.",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {
+      "Monday": "7 AM to 5 PM",
+      "Tuesday": "7 AM to 5 PM",
+      "Wednesday": "7 AM to 5 PM",
+      "Thursday": "7 AM to 5 PM",
+      "Friday": "7 AM to 5 PM",
+      "Saturday": "Closed",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Omar C.",
+        "rating": 3,
+        "text": "Okay for small jobs. He patched the pipe but said the rest was more than he could take on."
+      },
+      {
+        "name": "Trent A.",
+        "rating": 4,
+        "text": "Friendly and reasonably priced. The work area could have been left cleaner."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Dundee Plumbing Service",
+    "city": "Omaha, NE",
+    "phone": "(402) 555-0181",
+    "address": "3868 S 84th St, Omaha, NE 68128",
+    "rating": 4.8,
+    "review_count": 133,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Local plumbing repair for Omaha homeowners. Same-week appointments, honest quotes, and work that is done right the first time.",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {
+      "Monday": "7 AM to 5 PM",
+      "Tuesday": "7 AM to 5 PM",
+      "Wednesday": "7 AM to 5 PM",
+      "Thursday": "7 AM to 5 PM",
+      "Friday": "7 AM to 5 PM",
+      "Saturday": "Closed",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Jordan D.",
+        "rating": 5,
+        "text": "Dundee Plumbing Service came out the same day I called. They swapped out the old hose bibs and a pressure regulator and the banging in the pipes is gone. Already recommended them to two neighbors."
+      },
+      {
+        "name": "Renee J.",
+        "rating": 5,
+        "text": "Third plumber I called and the only one who gave me a straight answer over the phone. He rebuilt the shower valve instead of selling me a new one. No upsell, no pressure."
+      },
+      {
+        "name": "Chris H.",
+        "rating": 5,
+        "text": "Paul showed up when he said he would, which already put him ahead of the last two companies. They replaced the garbage disposal and fixed the drain slope while they were under there. This is who you call."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Benson Sewer & Drain",
+    "city": "Omaha, NE",
+    "phone": "(402) 555-0133",
+    "address": "6013 Maple St, Omaha, NE 68127",
+    "rating": 4.6,
+    "review_count": 91,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Omaha drain specialists. Kitchen and bathroom clogs, root removal, sewer line repair and camera inspections at a fair flat rate.",
+    "categories": [
+      "Plumber",
+      "Drainage service"
+    ],
+    "hours": {
+      "Monday": "Open 24 hours",
+      "Tuesday": "Open 24 hours",
+      "Wednesday": "Open 24 hours",
+      "Thursday": "Open 24 hours",
+      "Friday": "Open 24 hours",
+      "Saturday": "Open 24 hours",
+      "Sunday": "Open 24 hours"
+    },
+    "reviews": [
+      {
+        "name": "Zach H.",
+        "rating": 5,
+        "text": "Could not be happier with how this went. They jetted the line from the cleanout and left the yard exactly how they found it. Five stars is not enough."
+      },
+      {
+        "name": "Monica J.",
+        "rating": 5,
+        "text": "Had them out last month and again this week for a different job. He cleared the laundry drain that kept flooding the garage and added a cleanout so it is easy next time."
+      },
+      {
+        "name": "Irene K.",
+        "rating": 5,
+        "text": "Mitch picked up the phone himself and talked me through shutting the water off before he even got here. They dug up and replaced six feet of collapsed clay pipe and had the lawn back in place by evening."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Kowalski Family Plumbing",
+    "city": "Omaha, NE",
+    "phone": "(402) 555-0104",
+    "address": "8179 L St, Omaha, NE 68129",
+    "rating": 4.9,
+    "review_count": 76,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Stan has plumbed Omaha kitchens and bathrooms for years: sinks, tubs, showers, disposals and everything behind the wall.",
+    "categories": [
+      "Plumber",
+      "Bathroom remodeler"
+    ],
+    "hours": {
+      "Monday": "8 AM to 6 PM",
+      "Tuesday": "8 AM to 6 PM",
+      "Wednesday": "8 AM to 6 PM",
+      "Thursday": "8 AM to 6 PM",
+      "Friday": "8 AM to 6 PM",
+      "Saturday": "9 AM to 2 PM",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Brian D.",
+        "rating": 5,
+        "text": "I was bracing for a big bill and it came in under the quote. They installed a new shower valve and trim and protected the floors the whole time. This is who you call."
+      },
+      {
+        "name": "Priya D.",
+        "rating": 5,
+        "text": "Stan picked up the phone himself and talked me through shutting the water off before he even got here. He hooked up a freestanding tub that the big box store installers would not touch."
+      },
+      {
+        "name": "Monica C.",
+        "rating": 5,
+        "text": "Found Kowalski Family Plumbing through a neighbor and I am glad I did. They added a utility sink in the garage and tied it in without tearing up the wall. This is who you call."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Gem City Plumbing",
+    "city": "Dayton, OH",
+    "phone": "(937) 555-0147",
+    "address": "1282 Salem Ave, Dayton, OH 45402",
+    "rating": 4.8,
+    "review_count": 142,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Family-owned plumbing company serving Dayton and the surrounding neighborhoods. Leaks, clogs, fixtures, water heaters and repipes, with upfront pricing before any work starts.",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {
+      "Monday": "8 AM to 6 PM",
+      "Tuesday": "8 AM to 6 PM",
+      "Wednesday": "8 AM to 6 PM",
+      "Thursday": "8 AM to 6 PM",
+      "Friday": "8 AM to 6 PM",
+      "Saturday": "9 AM to 2 PM",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Leo H.",
+        "rating": 4,
+        "text": "Honest, fast and fair. He found the running toilet was a two dollar flapper and did not charge me for more than that. Already recommended them to two neighbors."
+      },
+      {
+        "name": "Trent C.",
+        "rating": 5,
+        "text": "Darnell picked up the phone himself and talked me through shutting the water off before he even got here. They replaced a burst pipe in the crawl space on a freezing night and insulated the run so it will not happen again. Will not call anyone else from now on."
+      },
+      {
+        "name": "Kayla P.",
+        "rating": 5,
+        "text": "Found Gem City Plumbing through a neighbor and I am glad I did. He installed two new outdoor spigots and a main shutoff I can actually turn by hand. Good people doing good work."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Miami Valley Drain Pros",
+    "city": "Dayton, OH",
+    "phone": "(937) 555-0135",
+    "address": "",
+    "rating": 4.7,
+    "review_count": 59,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Drain cleaning and sewer repair in Dayton. Camera inspections, hydro jetting and main line clearing, day or night.",
+    "categories": [
+      "Plumber",
+      "Drainage service"
+    ],
+    "hours": {
+      "Monday": "Open 24 hours",
+      "Tuesday": "Open 24 hours",
+      "Wednesday": "Open 24 hours",
+      "Thursday": "Open 24 hours",
+      "Friday": "Open 24 hours",
+      "Saturday": "Open 24 hours",
+      "Sunday": "Open 24 hours"
+    },
+    "reviews": [
+      {
+        "name": "Beth J.",
+        "rating": 5,
+        "text": "Kevin picked up the phone himself and talked me through shutting the water off before he even got here. The shower drain was full of years of hair and soap and he had it running in fifteen minutes. Highly recommend."
+      },
+      {
+        "name": "Wendy C.",
+        "rating": 5,
+        "text": "Our landlord sent Miami Valley Drain Pros out and I ended up saving the number for my parents. He snaked the floor drain in the basement and put the camera down it to be sure nothing was broken. Price was exactly what he quoted."
+      },
+      {
+        "name": "Kayla N.",
+        "rating": 5,
+        "text": "Honest, fast and fair. He cleared a main line that had backed up into the tub and showed me the roots on the camera. Already recommended them to two neighbors."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Oakwood Pipe & Fixture",
+    "city": "Dayton, OH",
+    "phone": "(937) 555-0143",
+    "address": "3885 Wilmington Pike, Dayton, OH 45419",
+    "rating": 4.9,
+    "review_count": 33,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Kitchen and bath plumbing in Dayton. Fixture installs, rough-ins for remodels, and repairs for older homes.",
+    "categories": [
+      "Plumber",
+      "Bathroom remodeler"
+    ],
+    "hours": {
+      "Monday": "7 AM to 5 PM",
+      "Tuesday": "7 AM to 5 PM",
+      "Wednesday": "7 AM to 5 PM",
+      "Thursday": "7 AM to 5 PM",
+      "Friday": "7 AM to 5 PM",
+      "Saturday": "Closed",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Tasha P.",
+        "rating": 5,
+        "text": "Had them out last month and again this week for a different job. He roughed in the plumbing for our bathroom remodel and the tile guy said it was the cleanest he had seen. Highly recommend."
+      },
+      {
+        "name": "Leo C.",
+        "rating": 5,
+        "text": "Greg picked up the phone himself and talked me through shutting the water off before he even got here. They moved the sink drain for a new vanity and installed the faucet and tub filler. Five stars is not enough."
+      },
+      {
+        "name": "Zach B.",
+        "rating": 5,
+        "text": "Our landlord sent Oakwood Pipe & Fixture out and I ended up saving the number for my parents. He replaced all the old galvanized under the kitchen and set the new sink and dishwasher. Price was exactly what he quoted."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Dayton Discount Drain",
+    "city": "Dayton, OH",
+    "phone": "(937) 555-0190",
+    "address": "",
+    "rating": 2.6,
+    "review_count": 11,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Clogged drain or backed-up sewer in Dayton? Rick clears it fast and shows you what caused it on camera.",
+    "categories": [
+      "Plumber",
+      "Drainage service"
+    ],
+    "hours": {
+      "Monday": "7 AM to 5 PM",
+      "Tuesday": "7 AM to 5 PM",
+      "Wednesday": "7 AM to 5 PM",
+      "Thursday": "7 AM to 5 PM",
+      "Friday": "7 AM to 5 PM",
+      "Saturday": "Closed",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Yolanda N.",
+        "rating": 1,
+        "text": "Charged a diagnostic fee, said he would come back with parts, and never did."
+      },
+      {
+        "name": "Irene W.",
+        "rating": 2,
+        "text": "Left three voicemails before anyone called back. The repair itself has held so far."
+      },
+      {
+        "name": "Jordan C.",
+        "rating": 2,
+        "text": "Work was fine but they left mud through the hallway and a pile of old parts on the porch."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Paris Mountain Plumbing",
+    "city": "Greenville, SC",
+    "phone": "(864) 555-0135",
+    "address": "5471 Poinsett Hwy, Greenville, SC 29617",
+    "rating": 4.9,
+    "review_count": 156,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Licensed and insured residential plumber in Greenville. Wesley and the crew handle everything from a dripping faucet to a full repipe, and they clean up before they leave.",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {
+      "Monday": "7 AM to 5 PM",
+      "Tuesday": "7 AM to 5 PM",
+      "Wednesday": "7 AM to 5 PM",
+      "Thursday": "7 AM to 5 PM",
+      "Friday": "7 AM to 5 PM",
+      "Saturday": "Closed",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Nolan D.",
+        "rating": 5,
+        "text": "I was bracing for a big bill and it came in under the quote. They repiped the hall bathroom in a day and the water pressure upstairs is finally normal. He even sent a text the next day to check that everything was still dry."
+      },
+      {
+        "name": "Gloria K.",
+        "rating": 5,
+        "text": "We have used Paris Mountain Plumbing twice now and both visits went the same way: on time and no surprises. He fixed the leak at the water meter that the city said was my problem. Worth every penny."
+      },
+      {
+        "name": "Omar A.",
+        "rating": 5,
+        "text": "Our landlord sent Paris Mountain Plumbing out and I ended up saving the number for my parents. They replaced a cracked cast iron stack in the basement and hauled every piece of it away. Already recommended them to two neighbors."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Reedy River Rooter",
+    "city": "Greenville, SC",
+    "phone": "(864) 555-0161",
+    "address": "9435 Poinsett Hwy, Greenville, SC 29610",
+    "rating": 4.7,
+    "review_count": 88,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Clogged drain or backed-up sewer in Greenville? Andre clears it fast and shows you what caused it on camera.",
+    "categories": [
+      "Plumber",
+      "Drainage service"
+    ],
+    "hours": {
+      "Monday": "Open 24 hours",
+      "Tuesday": "Open 24 hours",
+      "Wednesday": "Open 24 hours",
+      "Thursday": "Open 24 hours",
+      "Friday": "Open 24 hours",
+      "Saturday": "Open 24 hours",
+      "Sunday": "Open 24 hours"
+    },
+    "reviews": [
+      {
+        "name": "Elena B.",
+        "rating": 5,
+        "text": "I was bracing for a big bill and it came in under the quote. The kitchen drain had been slow for a year and it now empties in seconds. This is who you call."
+      },
+      {
+        "name": "Jordan B.",
+        "rating": 5,
+        "text": "Could not be happier with how this went. They ran the camera, found a belly in the line, and explained my options without pushing the expensive one. Will not call anyone else from now on."
+      },
+      {
+        "name": "Beth M.",
+        "rating": 5,
+        "text": "We have used Reedy River Rooter twice now and both visits went the same way: on time and no surprises. He got a toy out of the toilet trap without pulling the toilet, and my four year old was very impressed. No upsell, no pressure."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Upstate Leak Detection",
+    "city": "Greenville, SC",
+    "phone": "(864) 555-0105",
+    "address": "",
+    "rating": 4.8,
+    "review_count": 41,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Find it, fix it, patch it. Carl tracks down hidden leaks in Greenville homes and repairs them with as little damage as possible.",
+    "categories": [
+      "Plumber",
+      "Leak detection service"
+    ],
+    "hours": {
+      "Monday": "8 AM to 6 PM",
+      "Tuesday": "8 AM to 6 PM",
+      "Wednesday": "8 AM to 6 PM",
+      "Thursday": "8 AM to 6 PM",
+      "Friday": "8 AM to 6 PM",
+      "Saturday": "9 AM to 2 PM",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Carmen H.",
+        "rating": 5,
+        "text": "Had them out last month and again this week for a different job. He repaired the leak in the wall and patched the drywall so well I cannot find the spot. Already recommended them to two neighbors."
+      },
+      {
+        "name": "Beth B.",
+        "rating": 5,
+        "text": "Third plumber I called and the only one who gave me a straight answer over the phone. The leak was in the irrigation tie-in, not the house, and he told me so instead of billing for a search. Highly recommend."
+      },
+      {
+        "name": "Dee W.",
+        "rating": 5,
+        "text": "Called on a Tuesday morning and Carl was at the house by lunch. They rerouted the line through the attic and the job was finished in a day. Already recommended them to two neighbors."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Sandia Plumbing & Gas",
+    "city": "Albuquerque, NM",
+    "phone": "(505) 555-0187",
+    "address": "6447 Coors Blvd SW, Albuquerque, NM 87117",
+    "rating": 4.8,
+    "review_count": 124,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Family-owned plumbing company serving Albuquerque and the surrounding neighborhoods. Leaks, clogs, fixtures, water heaters and repipes, with upfront pricing before any work starts.",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {
+      "Monday": "8 AM to 6 PM",
+      "Tuesday": "8 AM to 6 PM",
+      "Wednesday": "8 AM to 6 PM",
+      "Thursday": "8 AM to 6 PM",
+      "Friday": "8 AM to 6 PM",
+      "Saturday": "9 AM to 2 PM",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Pete D.",
+        "rating": 5,
+        "text": "We have used Sandia Plumbing & Gas twice now and both visits went the same way: on time and no surprises. He replaced a corroded shutoff valve and a leaking supply line under the kitchen sink in about an hour."
+      },
+      {
+        "name": "Derek P.",
+        "rating": 5,
+        "text": "Honest, fast and fair. They fixed a toilet that two other people had told us to replace, and it has worked perfectly since. Already recommended them to two neighbors."
+      },
+      {
+        "name": "Chris T.",
+        "rating": 5,
+        "text": "Manny picked up the phone himself and talked me through shutting the water off before he even got here. He tracked a slow leak to a bad fitting behind the washer and had it dry the same afternoon. Will not call anyone else from now on."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "North Valley Drain Co",
+    "city": "Albuquerque, NM",
+    "phone": "(505) 555-0180",
+    "address": "1802 4th St NW, Albuquerque, NM 87109",
+    "rating": 4.6,
+    "review_count": 52,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Albuquerque drain specialists. Kitchen and bathroom clogs, root removal, sewer line repair and camera inspections at a fair flat rate.",
+    "categories": [
+      "Plumber",
+      "Drainage service"
+    ],
+    "hours": {
+      "Monday": "Open 24 hours",
+      "Tuesday": "Open 24 hours",
+      "Wednesday": "Open 24 hours",
+      "Thursday": "Open 24 hours",
+      "Friday": "Open 24 hours",
+      "Saturday": "Open 24 hours",
+      "Sunday": "Open 24 hours"
+    },
+    "reviews": [
+      {
+        "name": "Victor P.",
+        "rating": 5,
+        "text": "Third plumber I called and the only one who gave me a straight answer over the phone. Sewer was backing up at 10 at night and it was flowing again before midnight. No upsell, no pressure."
+      },
+      {
+        "name": "Monica L.",
+        "rating": 5,
+        "text": "Felix picked up the phone himself and talked me through shutting the water off before he even got here. They jetted the line from the cleanout and left the yard exactly how they found it. Worth every penny."
+      },
+      {
+        "name": "Kayla J.",
+        "rating": 4,
+        "text": "Found North Valley Drain Co through a neighbor and I am glad I did. He cleared the laundry drain that kept flooding the garage and added a cleanout so it is easy next time."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "A-1 Budget Rooter",
+    "city": "Albuquerque, NM",
+    "phone": "(505) 555-0135",
+    "address": "",
+    "rating": 2.9,
+    "review_count": 14,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Clogged drain or backed-up sewer in Albuquerque? Gary clears it fast and shows you what caused it on camera.",
+    "categories": [
+      "Plumber",
+      "Drainage service"
+    ],
+    "hours": {
+      "Monday": "Open 24 hours",
+      "Tuesday": "Open 24 hours",
+      "Wednesday": "Open 24 hours",
+      "Thursday": "Open 24 hours",
+      "Friday": "Open 24 hours",
+      "Saturday": "Open 24 hours",
+      "Sunday": "Open 24 hours"
+    },
+    "reviews": [
+      {
+        "name": "Elena M.",
+        "rating": 3,
+        "text": "He was polite and the drain is clear for now. Felt rushed and I never got a receipt."
+      },
+      {
+        "name": "Tasha C.",
+        "rating": 1,
+        "text": "Waited all afternoon and nobody showed up or called. Took another day off work for nothing."
+      },
+      {
+        "name": "Yolanda C.",
+        "rating": 3,
+        "text": "Got the job done eventually. Hard to reach and the price went up after he arrived."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Tower District Plumbing",
+    "city": "Fresno, CA",
+    "phone": "(559) 555-0179",
+    "address": "3857 E Belmont Ave, Fresno, CA 93724",
+    "rating": 4.9,
+    "review_count": 178,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Licensed and insured residential plumber in Fresno. Sergio and the crew handle everything from a dripping faucet to a full repipe, and they clean up before they leave.",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {
+      "Monday": "7 AM to 5 PM",
+      "Tuesday": "7 AM to 5 PM",
+      "Wednesday": "7 AM to 5 PM",
+      "Thursday": "7 AM to 5 PM",
+      "Friday": "7 AM to 5 PM",
+      "Saturday": "Closed",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Steve C.",
+        "rating": 5,
+        "text": "Called on a Tuesday morning and Sergio was at the house by lunch. They swapped out the old hose bibs and a pressure regulator and the banging in the pipes is gone. No upsell, no pressure."
+      },
+      {
+        "name": "Priya W.",
+        "rating": 5,
+        "text": "Could not be happier with how this went. He rebuilt the shower valve instead of selling me a new one. This is who you call."
+      },
+      {
+        "name": "Irene C.",
+        "rating": 5,
+        "text": "Had them out last month and again this week for a different job. They replaced the garbage disposal and fixed the drain slope while they were under there. He even sent a text the next day to check that everything was still dry."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Sierra Sky Water Heaters",
+    "city": "Fresno, CA",
+    "phone": "(559) 555-0109",
+    "address": "5028 W Shaw Ave, Fresno, CA 93720",
+    "rating": 4.7,
+    "review_count": 69,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Water heater repair and replacement in Fresno. Tank and tankless, gas and electric, usually installed the same day.",
+    "categories": [
+      "Plumber",
+      "Water heater installation service"
+    ],
+    "hours": {
+      "Monday": "8 AM to 6 PM",
+      "Tuesday": "8 AM to 6 PM",
+      "Wednesday": "8 AM to 6 PM",
+      "Thursday": "8 AM to 6 PM",
+      "Friday": "8 AM to 6 PM",
+      "Saturday": "9 AM to 2 PM",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Wendy M.",
+        "rating": 5,
+        "text": "Our landlord sent Sierra Sky Water Heaters out and I ended up saving the number for my parents. Our 14 year old water heater started leaking and the new one was in before dinner. Worth every penny."
+      },
+      {
+        "name": "Gloria T.",
+        "rating": 4,
+        "text": "Vince picked up the phone himself and talked me through shutting the water off before he even got here. He replaced the thermocouple for a fraction of what a new tank would have cost. Highly recommend."
+      },
+      {
+        "name": "Jordan T.",
+        "rating": 5,
+        "text": "Vince showed up when he said he would, which already put him ahead of the last two companies. They installed a tankless unit, rerouted the gas line properly, and walked me through the maintenance. Good people doing good work."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Quick Fix Plumbing",
+    "city": "Fresno, CA",
+    "phone": "(559) 555-0195",
+    "address": "",
+    "rating": 3.2,
+    "review_count": 9,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Local plumbing repair for Fresno homeowners. Same-week appointments, honest quotes, and work that is done right the first time.",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {},
+    "reviews": [
+      {
+        "name": "Gloria N.",
+        "rating": 2,
+        "text": "The clog was back in three days and they wanted a second trip charge to look at it again."
+      },
+      {
+        "name": "Frank A.",
+        "rating": 3,
+        "text": "Decent work on the faucet. Scheduling took a few tries and he only takes cash."
+      },
+      {
+        "name": "Jamal D.",
+        "rating": 1,
+        "text": "Quoted one price on the phone and the bill was almost double. No explanation for the difference."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Signal Point Plumbing",
+    "city": "Chattanooga, TN",
+    "phone": "(423) 555-0158",
+    "address": "5129 Rossville Blvd, Chattanooga, TN 37424",
+    "rating": 4.8,
+    "review_count": 113,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Local plumbing repair for Chattanooga homeowners. Same-week appointments, honest quotes, and work that is done right the first time.",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {
+      "Monday": "7 AM to 5 PM",
+      "Tuesday": "7 AM to 5 PM",
+      "Wednesday": "7 AM to 5 PM",
+      "Thursday": "7 AM to 5 PM",
+      "Friday": "7 AM to 5 PM",
+      "Saturday": "Closed",
+      "Sunday": "Closed"
+    },
+    "reviews": [
+      {
+        "name": "Wendy M.",
+        "rating": 4,
+        "text": "Had them out last month and again this week for a different job. He found the running toilet was a two dollar flapper and did not charge me for more than that. Five stars is not enough."
+      },
+      {
+        "name": "Wendy P.",
+        "rating": 4,
+        "text": "Third plumber I called and the only one who gave me a straight answer over the phone. They replaced a burst pipe in the crawl space on a freezing night and insulated the run so it will not happen again. Five stars is not enough."
+      },
+      {
+        "name": "Steve T.",
+        "rating": 5,
+        "text": "Honest, fast and fair. He installed two new outdoor spigots and a main shutoff I can actually turn by hand. Worth every penny."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Lookout Drain & Sewer",
+    "city": "Chattanooga, TN",
+    "phone": "(423) 555-0102",
+    "address": "",
+    "rating": 4.7,
+    "review_count": 46,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Drain cleaning and sewer repair in Chattanooga. Camera inspections, hydro jetting and main line clearing, day or night.",
+    "categories": [
+      "Plumber",
+      "Drainage service"
+    ],
+    "hours": {
+      "Monday": "Open 24 hours",
+      "Tuesday": "Open 24 hours",
+      "Wednesday": "Open 24 hours",
+      "Thursday": "Open 24 hours",
+      "Friday": "Open 24 hours",
+      "Saturday": "Open 24 hours",
+      "Sunday": "Open 24 hours"
+    },
+    "reviews": [
+      {
+        "name": "Brian P.",
+        "rating": 5,
+        "text": "Found Lookout Drain & Sewer through a neighbor and I am glad I did. They dug up and replaced six feet of collapsed clay pipe and had the lawn back in place by evening."
+      },
+      {
+        "name": "Priya R.",
+        "rating": 5,
+        "text": "We have used Lookout Drain & Sewer twice now and both visits went the same way: on time and no surprises. The shower drain was full of years of hair and soap and he had it running in fifteen minutes. Already recommended them to two neighbors."
+      },
+      {
+        "name": "Frank T.",
+        "rating": 4,
+        "text": "Darryl showed up when he said he would, which already put him ahead of the last two companies. He snaked the floor drain in the basement and put the camera down it to be sure nothing was broken. Will not call anyone else from now on."
+      }
+    ],
+    "photos": []
+  },
+  {
+    "business_type": "plumber",
+    "name": "Hixson Handyman & Plumbing",
+    "city": "Chattanooga, TN",
+    "phone": "(423) 555-0197",
+    "address": "7744 Rossville Blvd, Chattanooga, TN 37413",
+    "rating": 3.6,
+    "review_count": 5,
+    "maps_url": "",
+    "source": "sample",
+    "enriched": true,
+    "description": "Licensed and insured residential plumber in Chattanooga. Earl and the crew handle everything from a dripping faucet to a full repipe, and they clean up before they leave.",
+    "categories": [
+      "Plumber"
+    ],
+    "hours": {},
+    "reviews": [
+      {
+        "name": "Dee K.",
+        "rating": 4,
+        "text": "Fixed the leak and the price was fair. Showed up about two hours late without calling."
+      },
+      {
+        "name": "Olivia W.",
+        "rating": 5,
+        "text": "Helped me out on a Sunday when nobody else would answer."
+      }
+    ],
+    "photos": []
+  }
+]
