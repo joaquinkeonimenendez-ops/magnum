@@ -18,4 +18,4 @@ The first launch asks how to reach Claude, where to host the sites, and how chec
 
 ![Magnum running](docs/demo.gif)
 
-[Full video](docs/demo.mp4)
+The clip above is sped up 2x. The [full video](docs/demo.mp4) runs about two minutes.
