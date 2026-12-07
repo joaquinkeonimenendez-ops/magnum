@@ -1,0 +1,33 @@
+[project]
+name = "magnum"
+version = "1.0.0"
+description = "AI pipeline that finds local businesses without a website, builds them one, and helps you sell it."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "rich>=14.1",
+    "questionary>=2.0",
+    "readchar>=4.0",
+    "jinja2>=3.1",
+    "httpx>=0.27",
+    "anthropic>=2.17",
+    "playwright>=1.45",
+]
+
+[project.scripts]
+magnum = "magnum.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["magnum"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
