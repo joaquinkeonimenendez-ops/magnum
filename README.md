@@ -12,7 +12,7 @@ cd magnum
 ./run.sh          # windows: .\run
 ```
 
-It asks three questions on first launch (Claude, hosting, checkout). Hit Enter on all three to run the whole thing on sample data with no accounts. To see the AI part for real, pick your Claude Code login or an API key and run `magnum demo --live`.
+The first launch asks how to reach Claude, where to host the sites, and how checkout works. Press Enter on all three to run the full pipeline on sample data with no accounts. For a live run, choose your Claude Code login or an Anthropic API key, then run `magnum demo --live` to scrape Google Maps and have Claude qualify the leads and generate the sites.
 
 ## Demo
 
